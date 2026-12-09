@@ -421,6 +421,13 @@
   "Demo": {
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."
   },
+  "Visuals": {
+    "werkbank": "Zeichnung einer Werkbank: ein eingespanntes Brett, eine Säge im Schnitt und Sägespäne im Licht",
+    "kueche": "Zeichnung einer Küche mit grifflosen Fronten aus hellem Holz, beleuchteten offenen Regalen und einem Hochschrank",
+    "schrank": "Zeichnung eines Einbauschranks aus Holz mit drei Türen, schmalen Griffen und Sockel",
+    "tuer": "Zeichnung einer Holztür mit vier waagerechten Füllungen und Türdrücker im Sonnenlicht",
+    "ausbau": "Zeichnung eines Raums mit Wandverkleidung aus Holz, weißer Balkendecke und einer Türöffnung"
+  },
   "DevUi": {
     "metaTitle": "UI-Komponenten",
     "title": "UI-Komponenten",
@@ -433,7 +440,17 @@
       "steps": "Schrittnummern",
       "icons": "Icons",
       "sections": "Abschnitte",
-      "form": "Formular"
+      "form": "Formular",
+      "visuals": "Bilder aus Code"
+    },
+    "visuals": {
+      "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung, die anderen sind dekorativ wie in einer Karte.",
+      "frames": {
+        "card": "Karte 4:3",
+        "intro": "Seitenkopf 3:2",
+        "phone": "Telefon 4:5",
+        "small": "Kleine Karte, feste Höhe"
+      }
     },
     "sample": "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
     "statesNote": "Hover und Fokus sind hier festgehalten, damit man sie ohne Maus und Tastatur sieht.",

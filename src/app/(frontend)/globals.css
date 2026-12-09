@@ -53,6 +53,14 @@
   --color-tannengruen-dunkel: #15332a;
   --color-moos: #e4ebe6;
   --color-fehler: #b42318;
+  /*
+   * Wood, from the mockup's .ph stand-ins (docs/css-visuals-analysis.md, 2.2).
+   * Only for the pictures drawn in code (CodeVisual), never behind text.
+   */
+  --color-holz-hell: #d2bb92;
+  --color-holz: #b98d60;
+  --color-holz-dunkel: #7c5a40;
+  --color-werkstatt: #8e8378;
 
   /*
    * Type scale: size, line height and weight per step. Zilla Slab steps
@@ -284,6 +292,80 @@
  */
 @utility focus-ring-light {
   --focus-ring-color: var(--color-weiss);
+}
+
+/*
+ * Pictures drawn in code (src/components/ui/CodeVisual.tsx), the
+ * "Werkzeichnung" style of docs/css-visuals-analysis.md. The patterns below
+ * are background layers over a bg-* color from the tokens: every color in
+ * them is a token, the angles, steps and percentages are the geometry of
+ * the pattern.
+ *
+ * visual-frame: the frame is a size container, so a motif sizes its object
+ * by the frame's width and height (cqw, cqh) and hides small details in
+ * small frames (@max-xs:). Forced colors would drop the backgrounds and
+ * leave an empty frame: a picture keeps its colors, as a photo would.
+ */
+@utility visual-frame {
+  container-type: size;
+  forced-color-adjust: none;
+}
+
+/* Wood with the grain running up: doors, fronts, legs. The mockup's .ph. */
+@utility wood {
+  /* Set here, so a part inside a wood-across part does not inherit the turn. */
+  --grain-turn: 0deg;
+  background-image:
+    repeating-linear-gradient(
+      calc(var(--grain-turn) + 96deg),
+      color-mix(in oklab, var(--color-graphit) 12%, transparent) 0 1px,
+      transparent 1px 9px
+    ),
+    repeating-linear-gradient(
+      calc(var(--grain-turn) + 92deg),
+      color-mix(in oklab, var(--color-weiss) 10%, transparent) 0 2px,
+      transparent 2px 31px
+    ),
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--color-weiss) 28%, transparent),
+      color-mix(in oklab, var(--color-graphit) 10%, transparent)
+    );
+}
+
+/* Wood with the grain running across: shelves, worktops, beams, boards. */
+@utility wood-across {
+  @apply wood;
+  --grain-turn: 90deg;
+}
+
+/* Joints of upright boards (panelling), over a wood surface. */
+@utility panelling {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(var(--board, 6cqw) - 1px),
+    color-mix(in oklab, var(--color-holz-dunkel) 70%, transparent)
+      calc(var(--board, 6cqw) - 1px) var(--board, 6cqw)
+  );
+}
+
+/* Floor tiles: thin Linie joints, two rows in the floor band. */
+@utility tiles {
+  background-image:
+    linear-gradient(90deg, var(--color-linie) 1px, transparent 1px),
+    linear-gradient(var(--color-linie) 1px, transparent 1px);
+  background-size: 9cqw 50%;
+}
+
+/* A slanting band of daylight, laid over a whole picture. */
+@utility sunlight {
+  background-image: linear-gradient(
+    115deg,
+    transparent 18%,
+    color-mix(in oklab, var(--color-weiss) 38%, transparent) 34%,
+    color-mix(in oklab, var(--color-weiss) 12%, transparent) 50%,
+    transparent 62%
+  );
 }
 
 /*
