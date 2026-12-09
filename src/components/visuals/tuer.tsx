@@ -1,4 +1,4 @@
-import { Fill, Floor, Part, Stage } from "./parts";
+import { Daylight, Floor, Part, Stage } from "./parts";
 
 /** Top edges of the four horizontal panels (Füllungen). */
 const PANELS = [11, 32, 53, 74] as const;
@@ -27,7 +27,7 @@ export function Tuer() {
         <Part x={80} y={49} w={4} h={7} className="rounded bg-graphit" />
         <Part x={71} y={51.2} w={12} h={1.8} className="rounded bg-graphit" />
       </Stage>
-      <Fill className="sunlight" />
+      <Daylight />
     </>
   );
 }

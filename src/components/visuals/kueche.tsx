@@ -24,7 +24,7 @@ const SHELVES = [10, 31] as const;
 export function Kueche() {
   return (
     <>
-      <Floor className="tiles" />
+      <Floor surface="bg-linie tiles" />
       <Stage ratio={1.75} maxWidth={90} maxHeight={74}>
         {SHELVES.map((y) => (
           <Fragment key={y}>

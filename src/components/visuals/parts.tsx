@@ -82,13 +82,30 @@ export function Fill({ className }: { className: string }) {
   return <div className={cn("absolute inset-0", className)} />;
 }
 
-/** The floor band along the bottom of the frame. */
-export function Floor({ className }: { className?: string }) {
+/**
+ * Daylight on the wall: the sunlight band over the frame above the floor.
+ * On the floor it would lighten the bottom edge into the page's Papier.
+ */
+export function Daylight() {
+  return (
+    <div
+      className="absolute inset-x-0 top-0 sunlight"
+      style={{ bottom: pct(FLOOR) }}
+    />
+  );
+}
+
+/**
+ * The floor band along the bottom of the frame, with a Feldrand line where
+ * it meets the wall. Its surface (a bg-* token, a pattern) is darker than
+ * the wall and the page, so the bottom of the frame reads on Papier.
+ */
+export function Floor({ surface = "bg-linie" }: { surface?: string }) {
   return (
     <div
       className={cn(
-        "absolute inset-x-0 bottom-0 border-t border-linie bg-papier",
-        className,
+        "absolute inset-x-0 bottom-0 border-t border-feldrand",
+        surface,
       )}
       style={{ height: pct(FLOOR) }}
     />

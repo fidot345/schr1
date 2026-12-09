@@ -1,4 +1,4 @@
-import { Fill, Floor, Part, Stage } from "./parts";
+import { Daylight, Floor, Part, Stage } from "./parts";
 
 const BLADE_LENGTH = 62;
 const TOOTH = 3.1;
@@ -103,7 +103,7 @@ export function Werkbank() {
           />
         </div>
       </Stage>
-      <Fill className="sunlight" />
+      <Daylight />
     </>
   );
 }

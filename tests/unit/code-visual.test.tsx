@@ -85,12 +85,43 @@ describe("CodeVisual", () => {
       "overflow-hidden",
       "rounded",
       "bg-moos",
+      "border",
+      "border-linie",
       "h-80",
       "md:h-130",
     ]) {
       expect(frame).toContain(name);
     }
   });
+
+  it.each(VISUAL_MOTIFS)(
+    "%s: the edges read on a Papier page: no Papier surface, a floor darker than the wall",
+    (motif) => {
+      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
+
+      expect(classesOf(html)).not.toContain("bg-papier");
+      const floor = [...html.matchAll(/<div class="([^"]*)" style="([^"]*)"/g)]
+        .filter(([, , style]) => /height:14%/.test(style))
+        .map(([, classes]) => classes.split(" "))
+        .find((classes) => classes.includes("bottom-0"));
+      expect(floor).toBeDefined();
+      expect(floor).toContain("border-feldrand");
+      expect(floor?.some((name) => /^bg-(linie|holz)/.test(name))).toBe(true);
+    },
+  );
+
+  it.each(VISUAL_MOTIFS)(
+    "%s: daylight falls on the wall and stops at the floor",
+    (motif) => {
+      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
+
+      for (const [, classes] of html.matchAll(/<div class="([^"]*)"/g)) {
+        if (classes.split(" ").includes("sunlight")) {
+          expect(classes).not.toContain("inset-0");
+        }
+      }
+    },
+  );
 
   it.each(VISUAL_MOTIFS)(
     "%s: no image files, no links, nothing from other domains",

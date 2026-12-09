@@ -31,8 +31,11 @@ export function CodeVisual({
 }: CodeVisualProps) {
   const t = useTranslations("Visuals");
   const Motif = MOTIFS[motif];
+  // The Linie border keeps the edge of the frame visible where the drawing
+  // meets a page of the same light color (Papier). It sits inside the
+  // frame's size, so swapping CmsImage for CodeVisual keeps the layout.
   const frame = cn(
-    "visual-frame relative overflow-hidden rounded bg-moos",
+    "visual-frame relative overflow-hidden rounded border border-linie bg-moos",
     frameClassName,
   );
 
