@@ -8,6 +8,7 @@ import {
   orderField,
   slugField,
   textListField,
+  visualField,
 } from "./shared/fields";
 
 export const Services: CollectionConfig = {
@@ -69,6 +70,13 @@ export const Services: CollectionConfig = {
         description: "Zum Beispiel „8–10 Wochen vom Aufmaß bis zur Montage“.",
       },
     },
+    visualField({
+      required: true,
+      description: {
+        de: "Erscheint auf den Karten der Leistung und oben auf ihrer Seite. Gilt für beide Sprachen.",
+        en: "Appears on the service's cards and at the top of its page. Applies to both languages.",
+      },
+    }),
     coverField(),
     galleryField(),
     orderField(),

@@ -7,6 +7,7 @@ import {
   metaField,
   orderField,
   slugField,
+  visualField,
 } from "./shared/fields";
 
 export const Projects: CollectionConfig = {
@@ -101,6 +102,13 @@ export const Projects: CollectionConfig = {
       required: true,
       localized: true,
     },
+    visualField({
+      required: true,
+      description: {
+        de: "Erscheint auf den Karten der Referenz und oben auf ihrer Seite. Gilt für beide Sprachen.",
+        en: "Appears on the project's cards and at the top of its page. Applies to both languages.",
+      },
+    }),
     coverField(),
     galleryField(),
     orderField(),

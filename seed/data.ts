@@ -3,6 +3,7 @@
  * German first, English second. Slugs follow the addresses in the brief.
  */
 
+import type { VisualMotif } from "../src/lib/visuals";
 import type { Job } from "../src/payload-types";
 import { type RichText, richText } from "./lexical";
 
@@ -27,6 +28,8 @@ export type PhotoFile = (typeof PHOTOS)[number];
 export type Localized<T> = { de: T; en: T };
 
 export type ServiceSeed = {
+  /** The drawing (CodeVisual) that takes over from the cover photo. */
+  visual: VisualMotif;
   cover: PhotoFile;
   gallery: PhotoFile[];
   order: number;
@@ -45,6 +48,8 @@ export type ProjectSeed = {
   /** German slug of the service. */
   service: string;
   year: number;
+  /** The drawing (CodeVisual) that takes over from the cover photo. */
+  visual: VisualMotif;
   cover: PhotoFile;
   gallery: PhotoFile[];
   order: number;
@@ -95,6 +100,7 @@ export type TestimonialSeed = {
 
 export const services: ServiceSeed[] = [
   {
+    visual: "kueche",
     cover: "service-kueche.jpg",
     gallery: ["projekt-wohnkueche.jpg"],
     order: 1,
@@ -146,6 +152,7 @@ export const services: ServiceSeed[] = [
     },
   },
   {
+    visual: "schrank",
     cover: "service-schrank.jpg",
     gallery: [
       "projekt-dachschraege.jpg",
@@ -201,6 +208,7 @@ export const services: ServiceSeed[] = [
     },
   },
   {
+    visual: "tuer",
     cover: "service-tueren.jpg",
     gallery: ["projekt-altbau-tueren.jpg"],
     order: 3,
@@ -252,6 +260,7 @@ export const services: ServiceSeed[] = [
     },
   },
   {
+    visual: "ausbau",
     cover: "service-ausbau.jpg",
     gallery: ["projekt-buecherwand.jpg"],
     order: 4,
@@ -308,6 +317,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "kuechen",
     year: 2025,
+    visual: "kueche",
     cover: "projekt-wohnkueche.jpg",
     gallery: [],
     order: 1,
@@ -339,6 +349,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2025,
+    visual: "schrank",
     cover: "projekt-dachschraege.jpg",
     gallery: [],
     order: 2,
@@ -370,6 +381,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2024,
+    visual: "schrank",
     cover: "projekt-garderobe.jpg",
     gallery: [],
     order: 3,
@@ -401,6 +413,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "tueren",
     year: 2024,
+    visual: "tuer",
     cover: "projekt-altbau-tueren.jpg",
     gallery: [],
     order: 4,
@@ -432,6 +445,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "innenausbau",
     year: 2023,
+    visual: "ausbau",
     cover: "projekt-buecherwand.jpg",
     gallery: [],
     order: 5,
@@ -463,6 +477,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2023,
+    visual: "schrank",
     cover: "projekt-badmoebel.jpg",
     gallery: [],
     order: 6,
@@ -798,6 +813,13 @@ export const testimonials: TestimonialSeed[] = [
 ];
 
 export const homePage = {
+  /*
+   * The drawings that take over from the photos. Workshop and careers get
+   * their own motifs (werkstatt, hobel) once they are drawn.
+   */
+  heroVisual: "werkbank" as VisualMotif,
+  aboutVisual: "werkbank" as VisualMotif,
+  careersVisual: "werkbank" as VisualMotif,
   heroImage: "hero-1.jpg" as PhotoFile,
   aboutImage: "about-werkstatt.jpg" as PhotoFile,
   careersImage: "karriere.jpg" as PhotoFile,

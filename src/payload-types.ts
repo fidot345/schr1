@@ -165,7 +165,11 @@ export interface Service {
    * Zum Beispiel „8–10 Wochen vom Aufmaß bis zur Montage“.
    */
   duration?: string | null;
-  cover: number | Media;
+  /**
+   * Appears on the service's cards and at the top of its page. Applies to both languages.
+   */
+  visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+  cover?: (number | null) | Media;
   gallery?: (number | Media)[] | null;
   /**
    * Kleinere Zahl steht weiter vorn.
@@ -264,7 +268,11 @@ export interface Project {
   material: string;
   challenge: string;
   solution: string;
-  cover: number | Media;
+  /**
+   * Appears on the project's cards and at the top of its page. Applies to both languages.
+   */
+  visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+  cover?: (number | null) | Media;
   gallery?: (number | Media)[] | null;
   /**
    * Kleinere Zahl steht weiter vorn.
@@ -523,6 +531,7 @@ export interface ServicesSelect<T extends boolean = true> {
         id?: T;
       };
   duration?: T;
+  visual?: T;
   cover?: T;
   gallery?: T;
   order?: T;
@@ -549,6 +558,7 @@ export interface ProjectsSelect<T extends boolean = true> {
   material?: T;
   challenge?: T;
   solution?: T;
+  visual?: T;
   cover?: T;
   gallery?: T;
   order?: T;
@@ -761,9 +771,13 @@ export interface HomePage {
     title: string;
     text: string;
     /**
+     * The large picture of the first screen. Applies to both languages.
+     */
+    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+    /**
      * Großes Querformat, etwa die Werkstatt oder eine fertige Küche.
      */
-    image: number | Media;
+    image?: (number | null) | Media;
     /**
      * Bis zu drei kurze Zeilen, zum Beispiel „Meisterbetrieb“ + „seit 1989“. Ohne Einträge entfällt die Zeile.
      */
@@ -805,6 +819,10 @@ export interface HomePage {
      */
     text: string;
     /**
+     * Appears on the home page and on “About us”. Applies to both languages.
+     */
+    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+    /**
      * Die Werkstatt oder die Arbeit darin, ohne Personen, die in die Kamera schauen. Erscheint auf der Startseite und auf „Über uns“.
      */
     image?: (number | null) | Media;
@@ -825,6 +843,10 @@ export interface HomePage {
      * Kurz über die Arbeit bei uns. Die offenen Stellen erscheinen darunter von selbst.
      */
     text: string;
+    /**
+     * Appears on the home page and on “Careers”. Applies to both languages.
+     */
+    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
     /**
      * Jemand bei der Arbeit in der Werkstatt. Erscheint auf der Startseite und auf „Karriere“.
      */
@@ -957,6 +979,7 @@ export interface HomePageSelect<T extends boolean = true> {
     | {
         title?: T;
         text?: T;
+        visual?: T;
         image?: T;
         facts?:
           | T
@@ -986,6 +1009,7 @@ export interface HomePageSelect<T extends boolean = true> {
     | {
         title?: T;
         text?: T;
+        visual?: T;
         image?: T;
         principles?:
           | T
@@ -1000,6 +1024,7 @@ export interface HomePageSelect<T extends boolean = true> {
     | {
         title?: T;
         text?: T;
+        visual?: T;
         image?: T;
         benefits?:
           | T
