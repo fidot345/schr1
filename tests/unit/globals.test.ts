@@ -116,7 +116,6 @@ const requiredFields: Record<string, string[]> = {
     "hero.title",
     "hero.text",
     "hero.visual",
-    "hero.image",
     "hero.facts.highlight",
     "hero.facts.text",
     "featuredProjects",
@@ -127,13 +126,11 @@ const requiredFields: Record<string, string[]> = {
     "about.title",
     "about.text",
     "about.visual",
-    "about.image",
     "about.principles.title",
     "about.principles.text",
     "careers.title",
     "careers.text",
     "careers.visual",
-    "careers.image",
     "careers.benefits.text",
     "careers.faq.question",
     "careers.faq.answer",
@@ -367,14 +364,13 @@ describe("home page", () => {
     expect(prop(field, "required")).not.toBe(true);
   });
 
-  it.each(["hero.image", "about.image", "careers.image"])(
-    "has an optional photo from the media library at %s",
-    (path) => {
-      const image = find(HomePage, path);
-      expect(image.type).toBe("upload");
-      expect(prop(image, "relationTo")).toBe("media");
-      // The drawing (visual) took over; the photos go in session D6.
-      expect(prop(image, "required")).not.toBe(true);
+  it.each(globals)(
+    "$slug has no photo fields: the pictures are drawn in code",
+    (global) => {
+      const uploads = fieldsOf(global).filter(
+        ({ field }) => field.type === "upload",
+      );
+      expect(uploads.map(({ path }) => path)).toEqual([]);
     },
   );
 

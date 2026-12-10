@@ -72,7 +72,6 @@ export interface Config {
     jobs: Job;
     team: Team;
     testimonials: Testimonial;
-    media: Media;
     users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -86,7 +85,6 @@ export interface Config {
     jobs: JobsSelect<false> | JobsSelect<true>;
     team: TeamSelect<false> | TeamSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -168,9 +166,7 @@ export interface Service {
   /**
    * Appears on the service's cards and at the top of its page. Applies to both languages.
    */
-  visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
-  cover?: (number | null) | Media;
-  gallery?: (number | Media)[] | null;
+  visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
   /**
    * Kleinere Zahl steht weiter vorn.
    */
@@ -184,65 +180,6 @@ export interface Service {
   };
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Beschreibt, was auf dem Bild zu sehen ist – für Screenreader und wenn das Bild nicht lädt.
-   */
-  alt: string;
-  /**
-   * Name der Fotografin oder des Fotografen.
-   */
-  credit?: string | null;
-  /**
-   * Link zur Seite, von der das Bild stammt.
-   */
-  source?: string | null;
-  license: 'unsplash' | 'pexels' | 'cc0' | 'own';
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    w960?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    w1600?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    w2400?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -271,9 +208,7 @@ export interface Project {
   /**
    * Appears on the project's cards and at the top of its page. Applies to both languages.
    */
-  visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
-  cover?: (number | null) | Media;
-  gallery?: (number | Media)[] | null;
+  visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
   /**
    * Kleinere Zahl steht weiter vorn.
    */
@@ -460,10 +395,6 @@ export interface PayloadLockedDocument {
         value: number | Testimonial;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
         relationTo: 'users';
         value: number | User;
       } | null);
@@ -532,8 +463,6 @@ export interface ServicesSelect<T extends boolean = true> {
       };
   duration?: T;
   visual?: T;
-  cover?: T;
-  gallery?: T;
   order?: T;
   meta?:
     | T
@@ -559,8 +488,6 @@ export interface ProjectsSelect<T extends boolean = true> {
   challenge?: T;
   solution?: T;
   visual?: T;
-  cover?: T;
-  gallery?: T;
   order?: T;
   meta?:
     | T
@@ -643,63 +570,6 @@ export interface TestimonialsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  credit?: T;
-  source?: T;
-  license?: T;
-  prefix?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-  sizes?:
-    | T
-    | {
-        w960?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        w1600?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        w2400?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -773,11 +643,7 @@ export interface HomePage {
     /**
      * The large picture of the first screen. Applies to both languages.
      */
-    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
-    /**
-     * Großes Querformat, etwa die Werkstatt oder eine fertige Küche.
-     */
-    image?: (number | null) | Media;
+    visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
     /**
      * Bis zu drei kurze Zeilen, zum Beispiel „Meisterbetrieb“ + „seit 1989“. Ohne Einträge entfällt die Zeile.
      */
@@ -823,10 +689,6 @@ export interface HomePage {
      */
     visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
     /**
-     * Die Werkstatt oder die Arbeit darin, ohne Personen, die in die Kamera schauen. Erscheint auf der Startseite und auf „Über uns“.
-     */
-    image?: (number | null) | Media;
-    /**
      * Drei kurze Grundsätze für die Seite „Über uns“. Ohne Einträge entfällt der Block.
      */
     principles?:
@@ -847,10 +709,6 @@ export interface HomePage {
      * Appears on the home page and on “Careers”. Applies to both languages.
      */
     visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
-    /**
-     * Jemand bei der Arbeit in der Werkstatt. Erscheint auf der Startseite und auf „Karriere“.
-     */
-    image?: (number | null) | Media;
     /**
      * Bis zu vier Punkte für die Seite „Karriere“, in der Du-Form. Ohne Einträge entfällt der Block.
      */
@@ -980,7 +838,6 @@ export interface HomePageSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         visual?: T;
-        image?: T;
         facts?:
           | T
           | {
@@ -1010,7 +867,6 @@ export interface HomePageSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         visual?: T;
-        image?: T;
         principles?:
           | T
           | {
@@ -1025,7 +881,6 @@ export interface HomePageSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         visual?: T;
-        image?: T;
         benefits?:
           | T
           | {

@@ -7,7 +7,6 @@ import type {
   SelectFieldSingleValidation,
   TextField,
   TextFieldSingleValidation,
-  UploadField,
 } from "payload";
 import { SLUG_PATTERN, slugify } from "../../lib/slugify";
 import { VISUAL_MOTIFS, type VisualMotif } from "../../lib/visuals";
@@ -120,18 +119,6 @@ export const textListField = ({
 });
 
 /**
- * Optional since the drawings (visualField) took over: a new entry needs a
- * drawing, not a photo. The photo fields go in session D6,
- * docs/css-visuals-analysis.md, 3.4.
- */
-export const coverField = (): UploadField => ({
-  name: "cover",
-  type: "upload",
-  label: "Titelbild",
-  relationTo: "media",
-});
-
-/**
  * Names of the motifs in the admin panel's select, in German and English.
  * Keyed by VisualMotif, so a new motif in src/lib/visuals.ts cannot miss
  * its name here. The captions for visitors live in messages (Visuals.*).
@@ -162,9 +149,8 @@ const validateVisual =
 
 /**
  * The picture of a page or a card: a motif drawn in code (CodeVisual), one
- * for both languages. A required drawing is required through validate, not
- * `required`: a NOT NULL column could not be added to the saved rows, and
- * the migration fills them in.
+ * for both languages, AGENTS.md rule 5. There are no photo fields: the
+ * drawing is the only picture (docs/css-visuals-analysis.md, 3.4).
  */
 export const visualField = ({
   required = false,
@@ -181,14 +167,7 @@ export const visualField = ({
     value: motif,
     label: VISUAL_MOTIF_LABELS[motif],
   })),
+  required,
   validate: validateVisual(required),
   admin: { description },
-});
-
-export const galleryField = (): UploadField => ({
-  name: "gallery",
-  type: "upload",
-  label: "Galerie",
-  relationTo: "media",
-  hasMany: true,
 });

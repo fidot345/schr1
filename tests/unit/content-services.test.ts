@@ -10,9 +10,8 @@ import {
  * The reads of services and projects against a Payload that is a plain
  * list of documents. Like Payload's select, `find` and `findByID` return
  * only the fields asked for, so a field the read forgets is missing here
- * too. Session D3: every card, service and project carries the motif of
- * its picture drawn in code (`visual`); a service no longer reads its
- * gallery, and since session D4 neither does a project.
+ * too. Every card, service and project carries the motif of its picture
+ * drawn in code (`visual`); since session D6 there are no photo fields.
  */
 
 type Doc = Record<string, unknown>;
@@ -24,16 +23,6 @@ type Query = {
   where?: { service?: { equals: number } };
 };
 
-const cover = (name: string) => ({
-  id: name.length,
-  url: `/api/media/file/${name}.jpg`,
-  width: 2400,
-  height: 1600,
-  alt: `Foto ${name}`,
-  focalX: 50,
-  focalY: 50,
-});
-
 const SERVICES: Doc[] = [
   {
     id: 1,
@@ -44,21 +33,17 @@ const SERVICES: Doc[] = [
     included: [{ id: "a", text: "Aufmaß" }],
     materials: [],
     duration: "8–10 Wochen",
-    cover: cover("service-kueche"),
-    gallery: [cover("projekt-wohnkueche")],
     visual: "kueche",
     meta: {},
   },
   {
-    // Saved before the field existed: no motif yet.
+    // A motif this code no longer draws.
     id: 2,
     title: "Türen",
     slug: "tueren",
     summary: "Innentüren.",
     intro: "Text.",
-    cover: null,
-    gallery: [],
-    visual: null,
+    visual: "sofa",
     meta: {},
   },
 ];
@@ -75,8 +60,6 @@ const PROJECTS: Doc[] = [
     material: "Eiche",
     challenge: "Aufgabe.",
     solution: "Lösung.",
-    cover: cover("projekt-wohnkueche"),
-    gallery: [cover("projekt-wohnkueche-detail")],
     visual: "kueche",
     meta: {},
   },
@@ -91,8 +74,6 @@ const PROJECTS: Doc[] = [
     material: "Eiche",
     challenge: "Aufgabe.",
     solution: "Lösung.",
-    cover: cover("projekt-altbau-tueren"),
-    gallery: [],
     visual: "tuer",
     meta: {},
   },
@@ -136,15 +117,14 @@ beforeEach(() => {
 });
 
 describe("getServices", () => {
-  it("gives every card its photo and the motif of its picture", async () => {
+  it("gives every card the motif of its picture, and no photo", async () => {
     const services = await getServices("de");
 
     expect(services.map(({ slug, visual }) => [slug, visual])).toEqual([
       ["kuechen", "kueche"],
       ["tueren", null],
     ]);
-    expect(services[0]?.photo?.alt).toBe("Foto service-kueche");
-    expect(services[1]?.photo).toBeNull();
+    expect(services[0]).not.toHaveProperty("photo");
   });
 });
 
@@ -158,19 +138,20 @@ describe("getService", () => {
     );
   });
 
-  it('no longer reads the gallery: the page has no "Bilder" section', async () => {
+  it("reads the drawing and no photo field", async () => {
     const service = await getService("de", "kuechen");
 
-    expect(service).not.toHaveProperty("gallery");
+    expect(service).not.toHaveProperty("photo");
     const read = queries.find(
       (query) =>
         (query as Query).collection === "services" && (query as Query).id === 1,
     ) as Query;
-    expect(read.select).toMatchObject({ cover: true, visual: true });
+    expect(read.select).toMatchObject({ visual: true });
+    expect(read.select).not.toHaveProperty("cover");
     expect(read.select).not.toHaveProperty("gallery");
   });
 
-  it("is null for a service saved without a motif", async () => {
+  it("is null for a motif this code does not draw", async () => {
     expect((await getService("de", "tueren"))?.visual).toBeNull();
   });
 });
@@ -200,15 +181,16 @@ describe("getProject", () => {
     });
   });
 
-  it("no longer reads the gallery: the page has no photo section", async () => {
+  it("reads the drawing and no photo field", async () => {
     const project = await getProject("de", "wohnkueche-in-eiche");
 
-    expect(project).not.toHaveProperty("gallery");
+    expect(project).not.toHaveProperty("photo");
     const read = queries.find(
       (query) =>
         (query as Query).collection === "projects" && (query as Query).id === 7,
     ) as Query;
-    expect(read.select).toMatchObject({ cover: true, visual: true });
+    expect(read.select).toMatchObject({ visual: true });
+    expect(read.select).not.toHaveProperty("cover");
     expect(read.select).not.toHaveProperty("gallery");
   });
 });

@@ -14,11 +14,10 @@ const nextConfig: NextConfig = {
   images: {
     // BRIEF.md section 3: AVIF first (smaller), WebP for browsers without it.
     formats: ["image/avif", "image/webp"],
-    localPatterns: [
-      {
-        pathname: "/api/media/file/**",
-      },
-    ],
+    // No photos: the pictures are drawn in code (AGENTS.md rule 5) and the
+    // logo mark is an SVG next/image does not optimize. An empty list keeps
+    // /_next/image closed to every path; add one here if photos come back.
+    localPatterns: [],
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
@@ -59,19 +58,19 @@ const noindexHeaders =
 /*
  * Security headers, BRIEF.md section 5 "Безопасность и приватность", on
  * every path. The browser may load and send things to our own domain only:
- * photos come through /_next/image and /api/media/file (Payload streams
- * them from Vercel Blob on the server, uploads go through the server too),
- * so no other host is allowed. The admin panel works under the same policy
- * (its Gravatar pictures are off in payload.config.ts); /_next/image keeps
- * the stricter policy Next.js gives it.
+ * the pictures are drawn in code, the logo mark and the 3D textures are
+ * files of the site, so no other host is allowed. The admin panel works
+ * under the same policy (its Gravatar pictures are off in
+ * payload.config.ts); /_next/image keeps the stricter policy Next.js gives
+ * it.
  *
  * 'unsafe-inline' in script-src: the pages are built ahead and updated from
  * the admin panel, and Next.js writes the data of each page into inline
  * scripts (self.__next_f.push). A nonce works only when every page is
  * rendered per request; hashes would differ per page and per build. So the
  * brief keeps 'unsafe-inline' and the static pages.
- * 'unsafe-inline' in style-src: style attributes in the HTML, such as the
- * photo position from the admin panel and those of next/image.
+ * 'unsafe-inline' in style-src: style attributes in the HTML, such as those
+ * of next/image and of the pictures drawn in code.
  * 'unsafe-eval' in development only: React rebuilds server error stacks
  * with eval there. The production build has no eval.
  */

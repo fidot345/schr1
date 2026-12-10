@@ -3,8 +3,8 @@ import type { SlugTranslations } from "@/i18n/locale-switch-href";
 import { type Locale, routing } from "@/i18n/routing";
 import type { Job, Project, SiteSetting } from "@/payload-types";
 import { type JobPay, toJobPay } from "./job-pay";
-import { isPopulated, type Photo, populated, toPhoto } from "./media";
 import { payloadClient, readOptions } from "./payload";
+import { isPopulated, populated } from "./relations";
 import { firstParagraphText } from "./rich-text";
 import {
   filled,
@@ -20,7 +20,7 @@ import { toVisual, type VisualMotif } from "./visuals";
  *
  * Every function takes the page's locale; empty English fields fall back to
  * German (see readOptions). Results are plain view data for the components,
- * with photos already resolved. React's cache() runs each read once per
+ * with relations already resolved. React's cache() runs each read once per
  * render, so the layout and the page can both ask for the site settings.
  *
  * Pages are built ahead (generateStaticParams); after a save in the admin
@@ -179,7 +179,6 @@ export type ServiceCard = {
   title: string;
   slug: string;
   summary: string;
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
 };
@@ -191,14 +190,13 @@ export const getServices = cache(
     const { docs } = await payload.find({
       collection: "services",
       ...readOptions(locale),
-      depth: 1,
+      depth: 0,
       sort: "order",
       pagination: false,
       select: {
         title: true,
         slug: true,
         summary: true,
-        cover: true,
         visual: true,
       },
     });
@@ -208,7 +206,6 @@ export const getServices = cache(
       title: service.title,
       slug: service.slug,
       summary: service.summary,
-      photo: toPhoto(service.cover),
       visual: toVisual(service.visual),
     }));
   },
@@ -220,7 +217,6 @@ export type ProjectCard = {
   slug: string;
   objectType: string;
   year: number;
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
 };
@@ -229,7 +225,7 @@ export type ProjectCard = {
 type ProjectCardFields = Pick<
   Project,
   "id" | "title" | "slug" | "objectType" | "year"
-> & { cover?: Project["cover"] | null; visual?: Project["visual"] };
+> & { visual?: Project["visual"] };
 
 const toProjectCard = (project: ProjectCardFields): ProjectCard => ({
   id: project.id,
@@ -237,7 +233,6 @@ const toProjectCard = (project: ProjectCardFields): ProjectCard => ({
   slug: project.slug,
   objectType: project.objectType,
   year: project.year,
-  photo: toPhoto(project.cover),
   visual: toVisual(project.visual),
 });
 
@@ -263,7 +258,6 @@ export type ServiceDetail = {
   included: ListItem[];
   materials: ListItem[];
   duration: string | null;
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
   /** Projects of this service from "Referenzen", in their order. */
@@ -322,7 +316,7 @@ export const getService = cache(
         collection: "services",
         id: match.id,
         ...readOptions(locale),
-        depth: 1,
+        depth: 0,
         disableErrors: true,
         select: {
           title: true,
@@ -331,7 +325,6 @@ export const getService = cache(
           included: true,
           materials: true,
           duration: true,
-          cover: true,
           visual: true,
           meta: true,
         },
@@ -339,7 +332,7 @@ export const getService = cache(
       payload.find({
         collection: "projects",
         ...readOptions(locale),
-        depth: 1,
+        depth: 0,
         sort: "order",
         pagination: false,
         where: { service: { equals: match.id } },
@@ -348,7 +341,6 @@ export const getService = cache(
           slug: true,
           objectType: true,
           year: true,
-          cover: true,
           visual: true,
         },
       }),
@@ -364,7 +356,6 @@ export const getService = cache(
       included: listItems(service.included),
       materials: listItems(service.materials),
       duration: service.duration?.trim() || null,
-      photo: toPhoto(service.cover),
       visual: toVisual(service.visual),
       projects: projects.map(toProjectCard),
       slugs: slugsOf(serviceSlugs, match.id, slug),
@@ -388,8 +379,8 @@ export const getProjects = cache(
     const { docs } = await payload.find({
       collection: "projects",
       ...readOptions(locale),
-      // depth 1 for the cover; of the service only its id is needed.
-      depth: 1,
+      // depth 0: of the service only its id is needed.
+      depth: 0,
       sort: "order",
       pagination: false,
       select: {
@@ -398,10 +389,8 @@ export const getProjects = cache(
         service: true,
         objectType: true,
         year: true,
-        cover: true,
         visual: true,
       },
-      populate: { services: { slug: true } },
     });
 
     return docs.map((project) => ({
@@ -429,7 +418,6 @@ export type ProjectDetail = {
   challenge: string[];
   /** "Unsere Lösung", in paragraphs. */
   solution: string[];
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
   /** The service the project belongs to, for the link to its page. */
@@ -461,7 +449,7 @@ export const getProject = cache(
         collection: "projects",
         id: match.id,
         ...readOptions(locale),
-        depth: 1,
+        depth: 0,
         disableErrors: true,
         select: {
           title: true,
@@ -471,7 +459,6 @@ export const getProject = cache(
           material: true,
           challenge: true,
           solution: true,
-          cover: true,
           visual: true,
           meta: true,
         },
@@ -500,7 +487,6 @@ export const getProject = cache(
       },
       challenge: paragraphs(project.challenge),
       solution: paragraphs(project.solution),
-      photo: toPhoto(project.cover),
       visual: toVisual(project.visual),
       service: service ? { title: service.title, slug: service.slug } : null,
       previous: neighbour(index - 1),
@@ -786,7 +772,6 @@ export type TitledText = {
 export type AboutBlock = {
   title: string;
   paragraphs: string[];
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
   /** "So arbeiten wir": up to three, none when the admin panel has none. */
@@ -796,7 +781,6 @@ export type AboutBlock = {
 export type CareersBlock = {
   title: string;
   paragraphs: string[];
-  photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
   /** Why it is good to work here: up to four lines. */
@@ -809,7 +793,6 @@ export type HomeContent = {
   hero: {
     title: string;
     text: string;
-    photo: Photo | null;
     /** The picture drawn in code (CodeVisual); null when none is chosen. */
     visual: VisualMotif | null;
     facts: HeroFact[];
@@ -831,18 +814,18 @@ const rowId = (id: string | null | undefined, index: number): string =>
   id ?? String(index);
 
 /**
- * The HomePage global with its photos, its pictures drawn in code and the
- * three chosen projects. Its
+ * The HomePage global with its pictures drawn in code and the three chosen
+ * projects. Its
  * "Über uns" and "Karriere" blocks also fill the about and careers pages.
  */
 export const getHomePage = cache(
   async (locale: Locale): Promise<HomeContent> => {
     const payload = await payloadClient();
-    // depth 2: home page → project → its cover photo.
+    // depth 1: the chosen projects come as documents.
     const home = await payload.findGlobal({
       slug: "home-page",
       ...readOptions(locale),
-      depth: 2,
+      depth: 1,
       populate: {
         projects: {
           title: true,
@@ -850,7 +833,6 @@ export const getHomePage = cache(
           objectType: true,
           year: true,
           duration: true,
-          cover: true,
           visual: true,
         },
       },
@@ -860,7 +842,6 @@ export const getHomePage = cache(
       hero: {
         title: home.hero.title,
         text: home.hero.text,
-        photo: toPhoto(home.hero.image),
         visual: toVisual(home.hero.visual),
         facts: (home.hero.facts ?? []).map((fact, index) => ({
           id: rowId(fact.id, index),
@@ -885,7 +866,6 @@ export const getHomePage = cache(
       about: {
         title: home.about.title,
         paragraphs: paragraphs(home.about.text),
-        photo: toPhoto(home.about.image),
         visual: toVisual(home.about.visual),
         principles: (home.about.principles ?? []).map((principle, index) => ({
           id: rowId(principle.id, index),
@@ -896,7 +876,6 @@ export const getHomePage = cache(
       careers: {
         title: home.careers.title,
         paragraphs: paragraphs(home.careers.text),
-        photo: toPhoto(home.careers.image),
         visual: toVisual(home.careers.visual),
         benefits: listItems(home.careers.benefits),
         faq: (home.careers.faq ?? []).map((entry, index) => ({

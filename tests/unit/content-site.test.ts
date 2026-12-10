@@ -55,21 +55,10 @@ const SETTINGS = {
   },
 };
 
-const media = (id: number, name: string) => ({
-  id,
-  url: `/api/media/file/${name}.jpg`,
-  width: 2400,
-  height: 1600,
-  alt: `Foto ${name}`,
-  focalX: 50,
-  focalY: 30,
-});
-
 const HOME = {
   hero: {
     title: "Möbel nach Maß",
     text: "Küchen und Türen.",
-    image: media(1, "hero-1"),
     visual: "werkbank",
     facts: [{ id: "f1", highlight: "Meisterbetrieb", text: "seit 1989" }],
   },
@@ -81,7 +70,6 @@ const HOME = {
       objectType: "Einfamilienhaus",
       year: 2025,
       duration: "9 Wochen",
-      cover: media(2, "projekt-wohnkueche"),
       visual: "kueche",
     },
     // A project that could not be read stays an id and is left out.
@@ -96,7 +84,6 @@ const HOME = {
   about: {
     title: "Familienbetrieb seit 1989",
     text: "Erster Absatz.\n\nZweiter Absatz.",
-    image: media(3, "about-werkstatt"),
     visual: "werkbank",
     principles: [
       { id: "g1", title: "Aus einer Werkstatt", text: "Alles bei uns." },
@@ -105,7 +92,6 @@ const HOME = {
   careers: {
     title: "Wir suchen Verstärkung",
     text: "Feste Arbeitszeiten.",
-    image: null,
     visual: null,
     benefits: [{ id: "b1", text: "Freitags ist um 12 Uhr Schluss" }],
     faq: [
@@ -210,17 +196,11 @@ describe("getSiteSettings", () => {
 });
 
 describe("getHomePage", () => {
-  it("has the first screen with its photo, its motif and facts", async () => {
+  it("has the first screen with its motif and facts, no photo", async () => {
     const { hero, meta } = await getHomePage("de");
 
     expect(hero.title).toBe("Möbel nach Maß");
-    expect(hero.photo).toEqual({
-      src: "/api/media/file/hero-1.jpg",
-      alt: "Foto hero-1",
-      width: 2400,
-      height: 1600,
-      position: "50% 30%",
-    });
+    expect(hero).not.toHaveProperty("photo");
     expect(hero.visual).toBe("werkbank");
     expect(hero.facts).toEqual([
       { id: "f1", highlight: "Meisterbetrieb", text: "seit 1989" },
@@ -250,7 +230,6 @@ describe("getHomePage", () => {
     expect(featuredProjects[0]).toMatchObject({
       slug: "wohnkueche-in-eiche",
       duration: "9 Wochen",
-      photo: { alt: "Foto projekt-wohnkueche" },
       visual: "kueche",
     });
     expect(calls).toContainEqual(
@@ -259,7 +238,6 @@ describe("getHomePage", () => {
         populate: {
           projects: expect.objectContaining({
             duration: true,
-            cover: true,
             visual: true,
           }),
         },
@@ -267,21 +245,19 @@ describe("getHomePage", () => {
     );
   });
 
-  it("has the about block with photo, motif and principles", async () => {
+  it("has the about block with its motif and principles", async () => {
     const { about } = await getHomePage("de");
 
     expect(about.paragraphs).toEqual(["Erster Absatz.", "Zweiter Absatz."]);
-    expect(about.photo?.alt).toBe("Foto about-werkstatt");
     expect(about.visual).toBe("werkbank");
     expect(about.principles).toEqual([
       { id: "g1", title: "Aus einer Werkstatt", text: "Alles bei uns." },
     ]);
   });
 
-  it("has the careers block with reasons and questions, without a photo or motif", async () => {
+  it("has the careers block with reasons and questions, without a motif", async () => {
     const { careers } = await getHomePage("de");
 
-    expect(careers.photo).toBeNull();
     expect(careers.visual).toBeNull();
     expect(careers.benefits).toEqual([
       { id: "b1", text: "Freitags ist um 12 Uhr Schluss" },

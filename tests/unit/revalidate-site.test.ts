@@ -6,7 +6,6 @@ vi.mock("next/cache", () => ({ revalidatePath }));
 
 const { revalidateSite } = await import("../../src/hooks/revalidate-site");
 const { Jobs } = await import("../../src/collections/Jobs");
-const { Media } = await import("../../src/collections/Media");
 const { Projects } = await import("../../src/collections/Projects");
 const { Services } = await import("../../src/collections/Services");
 const { Team } = await import("../../src/collections/Team");
@@ -60,7 +59,6 @@ describe.each<CollectionConfig>([
   Jobs,
   Team,
   Testimonials,
-  Media,
   Users,
 ])("collection $slug", (collection) => {
   it("refreshes the site after every save and delete", () => {

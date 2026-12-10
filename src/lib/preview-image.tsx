@@ -8,7 +8,8 @@ import { PREVIEW_SIZE, type PreviewContent } from "./preview";
  * BRIEF.md section 5: drawn by code (next/og) in the site's colors, with
  * Zilla Slab from a local file (src/assets/fonts, SIL Open Font License).
  * The logo row from the header on Papier, the page's title and a line
- * under it, a Tannengrün strip along the bottom.
+ * under it, along the bottom a board of oak (the wood of the pictures drawn
+ * in code, docs/css-visuals-analysis.md 3.7) on a Tannengrün strip.
  */
 
 /**
@@ -23,10 +24,26 @@ export const PREVIEW_COLORS = {
   schiefer: "#5b6266",
   tannengruen: "#1f4537",
   moos: "#e4ebe6",
+  "holz-hell": "#d2bb92",
+  holz: "#b98d60",
+  "holz-dunkel": "#7c5a40",
 } as const;
 
 /** The one radius of the design, --radius: 4px. */
 const RADIUS = 4;
+
+const GREEN_STRIP = 24;
+const BOARD = 32;
+
+/**
+ * Grain along the board, as the `wood-across` pattern of globals.css draws
+ * it: thin dark lines and wider light ones, slightly slanted. Satori has
+ * no color-mix(), so the lines take the token colors as they are.
+ */
+const GRAIN = [
+  `repeating-linear-gradient(178deg, transparent 0px, transparent 7px, ${PREVIEW_COLORS["holz-dunkel"]} 7px, ${PREVIEW_COLORS["holz-dunkel"]} 8px, transparent 8px, transparent 11px)`,
+  `repeating-linear-gradient(179deg, transparent 0px, transparent 13px, ${PREVIEW_COLORS["holz-hell"]} 13px, ${PREVIEW_COLORS["holz-hell"]} 17px, transparent 17px, transparent 29px)`,
+].join(", ");
 
 const FONT_FAMILY = "Zilla Slab";
 
@@ -99,7 +116,7 @@ function Preview({
         gap: 32,
         width: "100%",
         height: "100%",
-        padding: "56px 80px 72px",
+        padding: `56px 80px ${GREEN_STRIP + BOARD + 40}px`,
         backgroundColor: PREVIEW_COLORS.papier,
         fontFamily: FONT_FAMILY,
         fontWeight: 600,
@@ -183,8 +200,19 @@ function Preview({
           position: "absolute",
           left: 0,
           right: 0,
+          bottom: GREEN_STRIP,
+          height: BOARD,
+          backgroundColor: PREVIEW_COLORS.holz,
+          backgroundImage: GRAIN,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
           bottom: 0,
-          height: 24,
+          height: GREEN_STRIP,
           backgroundColor: PREVIEW_COLORS.tannengruen,
         }}
       />

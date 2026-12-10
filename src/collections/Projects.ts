@@ -1,14 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { revalidateSiteHooks } from "../hooks/revalidate-site";
 import { publicRead } from "./shared/access";
-import {
-  coverField,
-  galleryField,
-  metaField,
-  orderField,
-  slugField,
-  visualField,
-} from "./shared/fields";
+import { metaField, orderField, slugField, visualField } from "./shared/fields";
 
 export const Projects: CollectionConfig = {
   slug: "projects",
@@ -109,8 +102,6 @@ export const Projects: CollectionConfig = {
         en: "Appears on the project's cards and at the top of its page. Applies to both languages.",
       },
     }),
-    coverField(),
-    galleryField(),
     orderField(),
     metaField(),
   ],

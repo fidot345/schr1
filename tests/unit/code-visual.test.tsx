@@ -92,7 +92,7 @@ describe("CodeVisual", () => {
     },
   );
 
-  it("keeps the frame of CmsImage and adds the classes of the page", () => {
+  it("draws its frame and adds the classes of the page", () => {
     const html = render(
       <CodeVisual motif="kueche" frameClassName="h-80 md:h-130" />,
     );

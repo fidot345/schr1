@@ -9,7 +9,7 @@ Demo: https://schr1.vercel.app. Search engines are kept out (see [Demo mode](#de
 - Node.js 26, npm
 - Next.js 16 (App Router), React 19, TypeScript in strict mode
 - Payload CMS 3.93.0 inside the same app: admin panel at `/admin`, pages read their data through the Local API
-- PostgreSQL on Neon, photos in Vercel Blob
+- PostgreSQL on Neon; no photos: the pictures are drawn in code (`CodeVisual`, `src/components/visuals/`)
 - Tailwind CSS 4, fonts through `next/font` (served from our own domain)
 - next-intl: German without a prefix in the address, English under `/en`
 - 3D: three.js, `@react-three/fiber`, `@react-three/drei`; scrolling with GSAP ScrollTrigger and Lenis
@@ -29,7 +29,7 @@ Why this stack:
 ## Key decisions
 
 - **Static pages, refreshed from the admin panel.** Pages are built ahead in both languages (`generateStaticParams`) and served ready-made. Any save or delete in the admin panel calls `revalidatePath("/", "layout")`, so the whole site is up to date a few seconds later. The project list is the one page rendered per request: its filter lives in the address.
-- **No cookies, no requests to other domains.** Public pages set no cookie at all (next-intl's language cookie is off; the language comes from the address only). The visitor's browser talks to our domain only: fonts are self-hosted through `next/font`, photos are streamed from Blob through `/api/media/file`, the 3D scene's light is drawn in the browser instead of loading an HDR file. No analytics, maps, video embeds or widgets. A Content-Security-Policy and the other security headers come from `next.config.ts`; e2e tests check every page for foreign requests, cookies and CSP violations.
+- **No cookies, no requests to other domains.** Public pages set no cookie at all (next-intl's language cookie is off; the language comes from the address only). The visitor's browser talks to our domain only: fonts are self-hosted through `next/font`, the pictures are drawn in code with HTML and CSS, the 3D scene's light is drawn in the browser instead of loading an HDR file. No analytics, maps, video embeds or widgets. A Content-Security-Policy and the other security headers come from `next.config.ts`; e2e tests check every page for foreign requests, cookies and CSP violations.
 - **3D without ready-made models.** The wardrobe is 16 parts built in code from boxes, with oak and maple textures (CC0, Poly Haven). One GSAP timeline, driven by the scroll, moves each part from the stack into the wardrobe in six steps. The captions of the steps are a real `<ol>` in the HTML; the canvas is hidden from screen readers.
 - **A fallback for weak devices.** The 3D code (three.js, fiber, drei, GSAP) is not in the first load: it loads only when the section is about one screen away. With "reduce motion", without WebGL 2 or without JavaScript, the visitor gets a still picture of the finished wardrobe and all six captions as a list. Devices with little memory or few cores start with a lighter scene; if the WebGL context is lost, the scene is rebuilt lighter, and after three failed rebuilds the still picture takes its place.
 
@@ -52,7 +52,7 @@ Lighthouse, mobile, median of three runs on a local production build with `SITE_
 | Impressum | 99 / 99 | 100 | 100 | 100 |
 | Privacy | 99 / 99 | 100 | 100 | 100 |
 
-- CLS is 0 on every page. Pages with a photo on the first screen score 90–94 on performance, the others 96–99. The first-load JavaScript is 164–199 KB gzip, about 136 KB of it React and Next.js.
+- CLS is 0 on every page. Pages with a photo on the first screen scored 90–94 on performance, the others 96–99. These runs are from before the photos were replaced by pictures drawn in code (December 2026) and have not been repeated since. The first-load JavaScript is 164–199 KB gzip, about 136 KB of it React and Next.js.
 - axe: zero violations on every page type in both languages, the thank-you pages and the 404 page included. The e2e suite runs axe on each of them.
 - Zero broken links (linkinator over the whole site).
 
@@ -74,8 +74,6 @@ Fill in `.env.local` (each variable is explained in the next section). For your 
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`;
 - `MAIL_TRANSPORT=log`: form mail is written to the server console and sent nowhere;
 - `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
-
-`BLOB_READ_WRITE_TOKEN` may stay empty: photos are then stored in the `media/` folder of the project (it is in `.gitignore`).
 
 Fill the empty database with the demo content and start the site:
 
@@ -99,7 +97,7 @@ The repository holds only [`.env.example`](.env.example), without values. The va
 |---|---|
 | `DATABASE_URI` | PostgreSQL connection string; for Neon, the pooled address (it contains `-pooler`) |
 | `PAYLOAD_SECRET` | Payload's secret that signs admin logins; a long random string |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob key for photo uploads; empty: photos go to the local `media/` folder |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob key; not read by the code since the photos were removed, may stay empty |
 | `RESEND_API_KEY` | Resend key, needed with `MAIL_TRANSPORT=resend` |
 | `MAIL_TO` | the address that receives requests and applications; the same as the Resend account's |
 | `MAIL_TRANSPORT` | `log`: mail is written to the server console (development, tests); `resend`: sent through Resend; empty or anything else: the forms do not send and show the phone number |
@@ -118,7 +116,7 @@ The repository holds only [`.env.example`](.env.example), without values. The va
 | `npm run format` | Biome: formatting |
 | `npm run test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright tests with axe accessibility checks, against the production build |
-| `npm run seed` | demo content into an empty database (see [Where the texts and photos live](#where-the-texts-and-photos-live)) |
+| `npm run seed` | demo content into an empty database (see [Where the texts and pictures live](#where-the-texts-and-pictures-live)) |
 | `npm run generate:types` | update `src/payload-types.ts` from the Payload schema |
 | `npm run generate:importmap` | update the admin panel's import map after adding your own components to it |
 
@@ -144,16 +142,16 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 - Vercel builds with the `vercel-build` script: `payload migrate && next build`. The migrations from `src/migrations` are applied to the database first, then the site is built.
 - The Neon database has branches: `production` for production, `preview` for previews, `dev` for your own computer. `DATABASE_URI` in Vercel is set separately for the Production and Preview environments.
 - Server functions run in Frankfurt (`fra1`), next to the Neon database.
-- Environment variables are set in the Vercel project settings (Settings → Environment Variables). `BLOB_READ_WRITE_TOKEN` is added there by hand. `SITE_INDEXING` is read at build time, so changing it needs a new deploy.
+- Environment variables are set in the Vercel project settings (Settings → Environment Variables). `SITE_INDEXING` is read at build time, so changing it needs a new deploy.
 - Node.js on Vercel is 26 (`engines` in `package.json`).
 - After a change of the Payload schema: `npx payload migrate:create`, the migration file goes into the same commit as the schema, then `npm run generate:types`.
 
-## Where the texts and photos live
+## Where the texts and pictures live
 
 - Content is edited in the admin panel at `/admin` (Payload), in both languages: services, projects, jobs, team, testimonials, company details, opening hours, Impressum and privacy policy, the home page texts and the captions of the 3D scene's steps. After a save the site refreshes by itself.
-- Photos are in the admin panel's Media section; each one requires an alt text, an author and a source. The files are stored in Vercel Blob.
+- There are no photos. Every picture is drawn in code in the site's colors; the admin panel only picks which drawing a service, a project or a home page block shows (field "Zeichnung"). The captions for screen readers are in `messages/` (`Visuals.*`).
 - Interface texts (menu, buttons, field labels, the "Konzeptprojekt" note, the holiday banner) are in [`messages/de.json`](messages/de.json) and [`messages/en.json`](messages/en.json).
-- `npm run seed` ([`seed/content.ts`](seed/content.ts), photos from `seed/images/`) is only for the first fill of an empty database. **Never run it on production:** seed resets the demo documents to their original values and overwrites edits made in the admin panel. With `NODE_ENV=production` and no `BLOB_READ_WRITE_TOKEN`, seed stops by itself, so that photos do not end up only on a local disk.
+- `npm run seed` ([`seed/content.ts`](seed/content.ts), texts in [`seed/data.ts`](seed/data.ts)) is only for the first fill of an empty database. **Never run it on production:** seed resets the demo documents to their original values and overwrites edits made in the admin panel.
 
 ## Structure
 
@@ -162,20 +160,20 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 | `src/app/(frontend)/[locale]/` | the site's pages; `globals.css` next to it holds Tailwind and the design tokens |
 | `src/app/(payload)/` | Payload's admin panel and API; generated by Payload, do not edit by hand |
 | `src/collections/`, `src/globals/` | the Payload data schema |
-| `src/hooks/` | Payload hooks: refresh the pages after a save, refuse to delete photos that are still in use |
+| `src/hooks/` | Payload hooks: refresh the pages after a save |
 | `src/migrations/` | database migrations |
-| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `wardrobe/` the 3D scene |
+| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `visuals/` the pictures drawn in code, `wardrobe/` the 3D scene |
 | `src/lib/` | data access, Server Actions and Zod schemas of the forms, mail, SEO, Google markup |
 | `src/i18n/` | next-intl settings and the translated page addresses |
 | `src/proxy.ts` | picks the language from the address |
-| `public/textures/`, `public/images/` | textures of the 3D scene, the logo, the picture of the finished wardrobe |
+| `public/textures/`, `public/images/` | textures of the 3D scene, the logo mark |
 | `messages/` | interface texts in German and English |
-| `seed/` | demo content and its photos |
+| `seed/` | demo content |
 | `tests/unit/`, `tests/e2e/` | Vitest and Playwright tests |
 | `docs/` | the project brief and the sources |
 | `design/` | HTML mock-up of the site |
 
-## Sources of photos, textures and fonts
+## Sources of textures and fonts
 
 Authors, links and licenses are in [`docs/credits.md`](docs/credits.md).
 
@@ -185,8 +183,8 @@ Authors, links and licenses are in [`docs/credits.md`](docs/credits.md).
 - Search engines are kept out: on production `SITE_INDEXING` is not `true`, so every page has `noindex, nofollow`, responses carry the `X-Robots-Tag` header, and `robots.txt` disallows the whole site.
 - The phone number is one reserved for films and books (089 99998 412); the e-mail address is on the `.example` domain.
 - Form mail goes only to the author of the project; requests and applications are not stored anywhere.
-- Public pages set no cookie, and the visitor's browser never contacts other domains: fonts, photos and 3D are served from the site's own domain.
+- Public pages set no cookie, and the visitor's browser never contacts other domains: fonts, pictures and 3D are served from the site's own domain.
 
 ## License
 
-The project's own code and files are under the [MIT License](LICENSE). Photos, textures and fonts keep their own licenses (Unsplash, Pexels, CC0, SIL OFL 1.1), listed in [`docs/credits.md`](docs/credits.md).
+The project's own code and files are under the [MIT License](LICENSE). Textures and fonts keep their own licenses (CC0, SIL OFL 1.1), listed in [`docs/credits.md`](docs/credits.md).
