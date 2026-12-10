@@ -6,7 +6,6 @@ import { ProjectIntro } from "@/components/projects/ProjectIntro";
 import { ProjectNeighbors } from "@/components/projects/ProjectNeighbors";
 import { ProjectStory } from "@/components/projects/ProjectStory";
 import { RequestCta } from "@/components/sections/RequestCta";
-import { ServiceGallery } from "@/components/services/ServiceGallery";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
@@ -66,8 +65,9 @@ export async function generateMetadata({
 
 /**
  * A project, BRIEF.md section 2: the title with the facts and the cover,
- * "Die Aufgabe" and "Unsere Lösung", the photos, the projects before and
- * after it and the request button.
+ * "Die Aufgabe" and "Unsere Lösung", the projects before and after it and
+ * the request button. No photo section: the cover is drawn in code, and a
+ * gallery of drawings would repeat the cards (docs/css-visuals-analysis.md, 2.4).
  */
 export default async function ProjectPage({ params }: PageProps) {
   const { locale, slug } = await params;
@@ -95,10 +95,9 @@ export default async function ProjectPage({ params }: PageProps) {
         title={project.title}
         facts={project.facts}
         service={project.service}
-        photo={project.photo}
+        visual={project.visual}
       />
       <ProjectStory challenge={project.challenge} solution={project.solution} />
-      <ServiceGallery photos={project.gallery} />
       <ProjectNeighbors previous={project.previous} next={project.next} />
       <RequestCta link={{ href: "/referenzen", label: t("allProjects") }} />
     </>

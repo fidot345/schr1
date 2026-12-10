@@ -1,23 +1,25 @@
 import { useTranslations } from "next-intl";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import type { Photo } from "@/lib/media";
+import type { VisualMotif } from "@/lib/visuals";
 
 type CareersIntroProps = {
   /** The paragraphs of the careers text of the home page in Payload. */
   intro: string[];
-  /** The photo of the same block: someone at work in the workshop. */
-  photo: Photo | null;
+  /** The picture drawn in code from the same block; null for none. */
+  visual: VisualMotif | null;
 };
 
 /**
  * The top of /karriere, BRIEF.md section 2: the page title and a short text
  * about working here, laid out like the top of a service page: from lg the
- * text on the left and the photo on the right, bottom edges level; below lg
- * the photo under the text. Without a photo the text stands alone.
+ * text on the left and the picture on the right, bottom edges level; below
+ * lg the picture under the text. The picture is drawn in code (CodeVisual)
+ * and stands alone, so it is an image with its caption. Without a motif in
+ * the admin panel the text stands alone.
  */
-export function CareersIntro({ intro, photo }: CareersIntroProps) {
+export function CareersIntro({ intro, visual }: CareersIntroProps) {
   const t = useTranslations("CareersPage");
 
   return (
@@ -44,13 +46,11 @@ export function CareersIntro({ intro, photo }: CareersIntroProps) {
             </p>
           ))}
         </div>
-        {photo ? (
+        {visual ? (
           <div className="min-w-0 lg:flex-[1.4_1_520px]">
-            <CmsImage
-              photo={photo}
+            <CodeVisual
+              motif={visual}
               frameClassName="aspect-4/5 md:aspect-3/2"
-              sizes="(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-              priority
             />
           </div>
         ) : null}

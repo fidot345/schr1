@@ -10,8 +10,6 @@ type ProjectNeighborsProps = {
   next: ProjectCardData | null;
 };
 
-const SIZES = "(min-width: 80rem) 600px, (min-width: 48rem) 50vw, 100vw";
-
 /**
  * "zurück / weiter", BRIEF.md section 2: the projects before and after
  * this one in the admin panel's order, as small project cards. From md the
@@ -39,19 +37,13 @@ export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
               <ProjectCard
                 project={previous}
                 headingLevel="h3"
-                sizes={SIZES}
                 label={t("previous")}
               />
             </li>
           ) : null}
           {next ? (
             <li className={card}>
-              <ProjectCard
-                project={next}
-                headingLevel="h3"
-                sizes={SIZES}
-                label={t("next")}
-              />
+              <ProjectCard project={next} headingLevel="h3" label={t("next")} />
             </li>
           ) : null}
         </ul>

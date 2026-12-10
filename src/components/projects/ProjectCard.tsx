@@ -1,29 +1,25 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import type { ProjectCard as ProjectCardData } from "@/lib/content";
 
 type ProjectCardProps = {
   project: ProjectCardData;
   /** The level of the title under the heading around the cards. */
   headingLevel: "h2" | "h3";
-  /** How wide the photo is shown, for the srcset (next/image `sizes`). */
-  sizes: string;
-  /** The largest image above the fold: loaded first. */
-  priority?: boolean;
   /** A line above the title, "Nächste Referenz". */
   label?: string;
 };
 
 /**
- * A small project card of "Ausgewählte Projekte" (01e): a 4:3 photo, the
- * title and the line of facts; the whole card is the link to the project.
+ * A small project card of "Ausgewählte Projekte" (01e): a 4:3 picture
+ * drawn in code, the title and the line of facts; the whole card is the
+ * link to the project. The picture is decorative: the card's heading names
+ * the project, and the link keeps a short name.
  */
 export function ProjectCard({
   project,
   headingLevel: Heading,
-  sizes,
-  priority = false,
   label,
 }: ProjectCardProps) {
   const t = useTranslations("ProjectCard");
@@ -36,11 +32,10 @@ export function ProjectCard({
       }}
       className="group flex flex-col gap-4 text-graphit no-underline"
     >
-      <CmsImage
-        photo={project.photo}
+      <CodeVisual
+        motif={project.visual}
         frameClassName="aspect-4/3"
-        sizes={sizes}
-        priority={priority}
+        decorative
       />
       <div>
         {label ? (

@@ -44,9 +44,9 @@ export async function generateMetadata({
 }
 
 /**
- * Careers, BRIEF.md section 2: the text about working here with a photo,
+ * Careers, BRIEF.md section 2: the text about working here with a picture,
  * why it is good to work here, the open positions, the trial day for pupils,
- * the short application form and frequent questions. Text, photo, reasons
+ * the short application form and frequent questions. Text, picture, reasons
  * and questions are the "Karriere" block of the home page in Payload, the
  * positions are the active jobs. The page stays static: ?stelle= is read in
  * the browser.
@@ -70,7 +70,7 @@ export default async function CareersPage({ params }: PageProps) {
       <JsonLd data={trail} />
       <CareersIntro
         intro={home.careers.paragraphs}
-        photo={home.careers.photo}
+        visual={home.careers.visual}
       />
       <CareersBenefits benefits={home.careers.benefits} />
       <OpenJobs jobs={jobs} phone={company.phone} />

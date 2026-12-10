@@ -11,8 +11,8 @@ type ServiceProjectsProps = {
 
 /**
  * Projects of this service from "Referenzen", BRIEF.md section 2. The
- * cards are the small ones of "Ausgewählte Projekte" (01e): a photo, the
- * title and the line of facts; the whole card is the link. Up to three in
+ * cards are the small ones of "Ausgewählte Projekte" (01e): a picture
+ * drawn in code, the title and the line of facts; the whole card is the link. Up to three in
  * a row. No section when the service has no projects yet.
  */
 export function ServiceProjects({ projects }: ServiceProjectsProps) {
@@ -32,11 +32,7 @@ export function ServiceProjects({ projects }: ServiceProjectsProps) {
         <ul className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <li key={project.id}>
-              <ProjectCard
-                project={project}
-                headingLevel="h3"
-                sizes="(min-width: 80rem) 400px, (min-width: 64rem) 33vw, (min-width: 48rem) 50vw, 100vw"
-              />
+              <ProjectCard project={project} headingLevel="h3" />
             </li>
           ))}
         </ul>

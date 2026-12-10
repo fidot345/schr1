@@ -43,8 +43,8 @@ export async function generateMetadata({
 
 /**
  * About us, BRIEF.md section 2: the story with the mark "Meisterbetrieb"
- * and a photo of the workshop, the principles of the work, then the team.
- * Story, photo and principles are the "Über uns" block of the home page in
+ * and a picture of the workshop, the principles of the work, then the team.
+ * Story, picture and principles are the "Über uns" block of the home page in
  * Payload, the team is the Team collection.
  */
 export default async function AboutPage({ params }: PageProps) {
@@ -67,7 +67,7 @@ export default async function AboutPage({ params }: PageProps) {
       <AboutIntro
         title={home.about.title}
         story={home.about.paragraphs}
-        photo={home.about.photo}
+        visual={home.about.visual}
       />
       <AboutPrinciples principles={home.about.principles} />
       <TeamList team={team} />

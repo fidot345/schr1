@@ -8,6 +8,8 @@ import { ProjectStory } from "@/components/projects/ProjectStory";
 import type { ProjectCard as ProjectCardData } from "@/lib/content";
 import type { Photo } from "@/lib/media";
 import { PROJECT_FILTER_PARAM, selectedService } from "@/lib/project-filter";
+import de from "../../messages/de.json";
+import en from "../../messages/en.json";
 import { render, tagWithId } from "./support/render";
 
 type MockHref =
@@ -85,6 +87,10 @@ const services = [
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
+/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
+const visuals = (html: string): string[] =>
+  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
+
 describe("selectedService", () => {
   it("finds the service named in the address, by language", () => {
     expect(selectedService({ leistung: "tueren" }, "de", services)?.id).toBe(2);
@@ -113,15 +119,43 @@ describe("ProjectCard", () => {
       <ProjectCard
         project={project(7, "wohnkueche-in-eiche", "Wohnküche in Eiche")}
         headingLevel="h2"
-        sizes="100vw"
       />,
     );
 
     expect(html).toMatch(/^<a href="\/referenzen\/wohnkueche-in-eiche"/);
     expect(html).toMatch(/<h2 [^>]*>Wohnküche in Eiche<\/h2>/);
     expect(html).toContain("Einfamilienhaus, 2025");
-    expect(html).toContain("aspect-4/3");
-    expect(html).toContain('loading="lazy"');
+  });
+
+  it("draws the picture in code, decorative: the heading names the link", () => {
+    const html = render(
+      <ProjectCard
+        project={project(7, "wohnkueche-in-eiche", "Wohnküche in Eiche")}
+        headingLevel="h2"
+      />,
+    );
+    const [frame] = visuals(html);
+
+    expect(html).not.toContain("<img");
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain("aspect-4/3");
+    expect(frame).toContain('aria-hidden="true"');
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain(de.Visuals.kueche);
+  });
+
+  it("keeps the empty frame without a motif", () => {
+    const [frame] = visuals(
+      render(
+        <ProjectCard
+          project={project(2, "innentueren", "Innentüren", false)}
+          headingLevel="h3"
+        />,
+      ),
+    );
+
+    expect(frame).toContain("aspect-4/3");
+    expect(frame).toContain('aria-hidden="true"');
   });
 });
 
@@ -147,7 +181,8 @@ describe("ProjectList", () => {
     expect(html).toContain(">Referenzen</h1>");
     expect(count(html, /<h2[ >]/g)).toBe(2);
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
-    expect(count(html, /loading="eager"/g)).toBe(1);
+    expect(visuals(html)).toHaveLength(2);
+    expect(html).not.toContain("<img");
   });
 
   it("has a named filter of links with the service in the address", () => {
@@ -229,13 +264,13 @@ describe("ProjectIntro", () => {
     material: "Eiche, geölt",
   };
 
-  it("has the h1, the four facts, the service link and the cover first", () => {
+  it("has the h1, the four facts and the service link", () => {
     const html = render(
       <ProjectIntro
         title="Wohnküche in Eiche"
         facts={facts}
         service={{ title: "Küchen", slug: "kuechen" }}
-        photo={photo("wohnkueche")}
+        visual="kueche"
       />,
     );
 
@@ -253,9 +288,36 @@ describe("ProjectIntro", () => {
     }
     expect(html).toMatch(/<dt [^>]*>Leistung<\/dt>/);
     expect(html).toMatch(/href="\/leistungen\/kuechen"[^>]*>Küchen</);
-    expect(html).toContain('loading="eager"');
-    expect(html).toContain("aspect-4/5");
-    expect(html).toContain("md:aspect-3/2");
+  });
+
+  it("draws the cover as an image with its caption, in the photo's frame", () => {
+    const html = render(
+      <ProjectIntro
+        title="Wohnküche in Eiche"
+        facts={facts}
+        service={null}
+        visual="kueche"
+      />,
+    );
+    const [frame] = visuals(html);
+
+    expect(html).not.toContain("<img");
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.kueche}"`);
+    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
+    expect(
+      render(
+        <ProjectIntro
+          title="Open-plan kitchen"
+          facts={facts}
+          service={null}
+          visual="kueche"
+        />,
+        "en",
+      ),
+    ).toContain(`aria-label="${en.Visuals.kueche}"`);
   });
 
   it("leaves out the service row when the service is unknown", () => {
@@ -264,12 +326,12 @@ describe("ProjectIntro", () => {
         title="Wohnküche in Eiche"
         facts={facts}
         service={null}
-        photo={null}
+        visual={null}
       />,
     );
 
     expect(html).not.toContain("Leistung");
-    expect(html).not.toContain("<img");
+    expect(html).not.toContain('role="img"');
   });
 });
 

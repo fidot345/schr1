@@ -432,7 +432,6 @@ export type ProjectDetail = {
   photo: Photo | null;
   /** The picture drawn in code (CodeVisual); null when none is chosen. */
   visual: VisualMotif | null;
-  gallery: Photo[];
   /** The service the project belongs to, for the link to its page. */
   service: { title: string; slug: string } | null;
   /** The projects before and after this one in the admin panel's order. */
@@ -474,7 +473,6 @@ export const getProject = cache(
           solution: true,
           cover: true,
           visual: true,
-          gallery: true,
           meta: true,
         },
       }),
@@ -504,9 +502,6 @@ export const getProject = cache(
       solution: paragraphs(project.solution),
       photo: toPhoto(project.cover),
       visual: toVisual(project.visual),
-      gallery: (project.gallery ?? [])
-        .map(toPhoto)
-        .filter((photo): photo is Photo => photo !== null),
       service: service ? { title: service.title, slug: service.slug } : null,
       previous: neighbour(index - 1),
       next: neighbour(index + 1),

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Process } from "@/components/home/Process";
 import { RequestCta } from "@/components/sections/RequestCta";
-import { ServiceGallery } from "@/components/services/ServiceGallery";
 import { ServiceIntro } from "@/components/services/ServiceIntro";
 import { ServiceList } from "@/components/services/ServiceList";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
@@ -230,24 +229,6 @@ describe("ServiceOverview", () => {
   });
 });
 
-describe("ServiceGallery", () => {
-  it("shows the photos uncropped and lazily", () => {
-    const html = render(
-      <ServiceGallery photos={[photo("eins"), photo("zwei")]} />,
-    );
-
-    expect(html).toContain('aria-labelledby="bilder-titel"');
-    expect(count(html, /<img /g)).toBe(2);
-    expect(count(html, /loading="lazy"/g)).toBe(2);
-    expect(html).toContain('width="2400"');
-    expect(html).toContain("h-auto w-full");
-  });
-
-  it("is not there without photos", () => {
-    expect(render(<ServiceGallery photos={[]} />)).toBe("");
-  });
-});
-
 describe("ServiceProjects", () => {
   it("links each project and all projects, with the facts line", () => {
     const html = render(
@@ -272,6 +253,11 @@ describe("ServiceProjects", () => {
     expect(html).toContain("Einfamilienhaus, 2025");
     expect(tagWithId(html, "referenzen-titel")).toMatch(/^<h2 /);
     expect(count(html, /<h3[ >]/g)).toBe(1);
+    // The card's picture is drawn in code and decorative: the h3 names the link.
+    expect(html).not.toContain("<img");
+    expect(visuals(html)).toHaveLength(1);
+    expect(visuals(html)[0]).toContain('aria-hidden="true"');
+    expect(html).not.toContain('role="img"');
   });
 
   it("is not there without projects", () => {

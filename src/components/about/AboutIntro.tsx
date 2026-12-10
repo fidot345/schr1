@@ -1,27 +1,28 @@
 import { useTranslations } from "next-intl";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import type { Photo } from "@/lib/media";
+import type { VisualMotif } from "@/lib/visuals";
 
 type AboutIntroProps = {
   /** The h1: the title of the "Über uns" block of the home page in Payload. */
   title: string;
   /** The story, in paragraphs, from the same block. */
   story: string[];
-  /** The photo of the workshop from the same block. */
-  photo: Photo | null;
+  /** The picture drawn in code from the same block; null for none. */
+  visual: VisualMotif | null;
 };
 
 /**
  * The top of /ueber-uns, BRIEF.md section 2: the story from 1989 to today
  * and under it a line with the mark "Meisterbetrieb", laid out like the top
- * of a service page: from lg the text on the left and the photo of the
- * workshop on the right, bottom edges level; below lg the photo under the
- * text. The photo is the largest element on screen, so it loads first.
- * Without a photo the text stands alone.
+ * of a service page: from lg the text on the left and the picture on the
+ * right, bottom edges level; below lg the picture under the text. The
+ * picture is drawn in code (CodeVisual) and stands alone, so it is an
+ * image with its caption. Without a motif in the admin panel the text
+ * stands alone.
  */
-export function AboutIntro({ title, story, photo }: AboutIntroProps) {
+export function AboutIntro({ title, story, visual }: AboutIntroProps) {
   const t = useTranslations("AboutPage");
 
   return (
@@ -51,13 +52,11 @@ export function AboutIntro({ title, story, photo }: AboutIntroProps) {
             {t("master")}
           </p>
         </div>
-        {photo ? (
+        {visual ? (
           <div className="min-w-0 lg:flex-[1.4_1_520px]">
-            <CmsImage
-              photo={photo}
+            <CodeVisual
+              motif={visual}
               frameClassName="aspect-4/5 md:aspect-3/2"
-              sizes="(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-              priority
             />
           </div>
         ) : null}

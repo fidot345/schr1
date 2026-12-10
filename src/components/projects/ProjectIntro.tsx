@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
@@ -7,7 +7,7 @@ import type { ProjectDetail } from "@/lib/content";
 
 type ProjectIntroProps = Pick<
   ProjectDetail,
-  "title" | "facts" | "service" | "photo"
+  "title" | "facts" | "service" | "visual"
 >;
 
 /**
@@ -16,13 +16,15 @@ type ProjectIntroProps = Pick<
  * Material and the link to the service) on the left and the cover on the
  * right, bottom edges level; below lg one column with the text first.
  * The facts are rows with Linie between them, like the lists of
- * "Auf einen Blick". The cover is the largest element on screen.
+ * "Auf einen Blick". The cover is a picture drawn in code (CodeVisual),
+ * 4:5 on the phone and 3:2 from md; it stands alone, so it is an image
+ * with its caption.
  */
 export function ProjectIntro({
   title,
   facts,
   service,
-  photo,
+  visual,
 }: ProjectIntroProps) {
   const t = useTranslations("ProjectPage");
   const rows = [
@@ -68,11 +70,9 @@ export function ProjectIntro({
           </dl>
         </div>
         <div className="min-w-0 lg:flex-[1.4_1_520px]">
-          <CmsImage
-            photo={photo}
+          <CodeVisual
+            motif={visual}
             frameClassName="aspect-4/5 md:aspect-3/2"
-            sizes="(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-            priority
           />
         </div>
       </Container>

@@ -78,15 +78,9 @@ export function ProjectList({
         </nav>
         {projects.length > 0 ? (
           <ul className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {projects.map((project, index) => (
+            {projects.map((project) => (
               <li key={project.id}>
-                <ProjectCard
-                  project={project}
-                  headingLevel="h2"
-                  sizes="(min-width: 80rem) 400px, (min-width: 64rem) 33vw, (min-width: 48rem) 50vw, 100vw"
-                  // On the phone the first photo is the largest element on screen.
-                  priority={index === 0}
-                />
+                <ProjectCard project={project} headingLevel="h2" />
               </li>
             ))}
           </ul>
