@@ -8,9 +8,9 @@
  */
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
+  type ReactNode,
   type RefObject,
   useCallback,
   useEffect,
@@ -36,11 +36,7 @@ import {
   type SceneFailure,
 } from "./scene-failure";
 import { type SceneStep, STEP_RANGES } from "./steps";
-import {
-  SCENE_HEADING,
-  WARDROBE_PICTURE,
-  WardrobeStill,
-} from "./WardrobeStill";
+import { SCENE_HEADING, WardrobeStill } from "./WardrobeStill";
 
 /** three, fiber, drei and GSAP: loaded only when the section comes near. */
 const WardrobeScene = dynamic(() => import("./WardrobeScene"), { ssr: false });
@@ -110,6 +106,11 @@ function useNear(element: RefObject<HTMLElement | null>): boolean {
 }
 
 export type WardrobeSectionProps = {
+  /**
+   * The finished wardrobe drawn in code (WardrobePicture), rendered on the
+   * server, so its drawing adds no JavaScript here. It fills its box.
+   */
+  picture: ReactNode;
   /** The six steps, from "Zuschnitt" to "Fertig", from the captions in the admin panel. */
   steps: SceneStepItem[];
   /** The button of the last step, "Projekt anfragen", from the admin panel. */
@@ -125,8 +126,8 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The picture of the finished wardrobe (WARDROBE_PICTURE, a still
- * of the scene's last step) stands in for the scene until its wood is
+ * only. The picture of the finished wardrobe (WardrobePicture, drawn in
+ * code) stands in for the scene until its wood is
  * loaded, and while a lost WebGL context waits for the scene to be built
  * anew. When the wardrobe is finished (step 6), the button to the request
  * form comes up in the corner of the scene, as in mockup 02.
@@ -142,7 +143,11 @@ export type WardrobeSectionProps = {
  * Without JavaScript the same picture comes from <noscript> and the panel
  * is hidden. The link before the panel skips to the projects.
  */
-export function WardrobeSection({ steps, buttonLabel }: WardrobeSectionProps) {
+export function WardrobeSection({
+  picture,
+  steps,
+  buttonLabel,
+}: WardrobeSectionProps) {
   const t = useTranslations("HomePage");
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -209,7 +214,13 @@ export function WardrobeSection({ steps, buttonLabel }: WardrobeSectionProps) {
   }, [failure]);
 
   if (!motion || !webgl || failure) {
-    return <WardrobeStill steps={steps} buttonLabel={buttonLabel} />;
+    return (
+      <WardrobeStill
+        picture={picture}
+        steps={steps}
+        buttonLabel={buttonLabel}
+      />
+    );
   }
 
   const finished = activeStep === LAST_STEP;
@@ -219,6 +230,7 @@ export function WardrobeSection({ steps, buttonLabel }: WardrobeSectionProps) {
       {/* Only the server renders this; React leaves the inside of <noscript> alone. */}
       <noscript>
         <WardrobeStill
+          picture={picture}
           steps={steps}
           buttonLabel={buttonLabel}
           headingId={`${SCENE_HEADING}-bild`}
@@ -261,13 +273,7 @@ export function WardrobeSection({ steps, buttonLabel }: WardrobeSectionProps) {
                 {/* row-span sets all of grid-row: the start is given again after it. */}
                 <div className="relative col-start-1 row-start-1 min-h-0 md:row-span-2 md:row-start-1">
                   {ready ? null : (
-                    <Image
-                      src={WARDROBE_PICTURE}
-                      alt={t("sceneImageAlt")}
-                      fill
-                      unoptimized
-                      className="object-contain"
-                    />
+                    <div className="absolute inset-0">{picture}</div>
                   )}
                   {near ? (
                     <div className="absolute inset-0">

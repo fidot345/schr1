@@ -1,4 +1,5 @@
 import { devices, expect, type Page, test } from "@playwright/test";
+import de from "../../messages/de.json" with { type: "json" };
 import { axeViolations, watchConsole } from "./support/page-checks";
 
 /*
@@ -16,6 +17,9 @@ import { axeViolations, watchConsole } from "./support/page-checks";
  */
 
 const SECTION = 'section[aria-labelledby="szene-titel"]';
+
+/** The finished wardrobe drawn in code, in the panel until the scene draws and in the still picture. */
+const PICTURE = `${SECTION} .visual-frame`;
 
 /**
  * How long the scene may take to arrive and draw its wood. Headless browsers
@@ -138,7 +142,7 @@ async function expectBuiltAnew(page: Page) {
     SCENE_ARRIVES,
   );
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(1);
-  await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+  await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 }
 
 /**
@@ -152,9 +156,9 @@ const PRELOAD_NOTICE = "was preloaded using link preload but not used";
 async function expectStill(page: Page) {
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
   await expect(page.locator(".pin-spacer")).toHaveCount(0);
-  await expect(page.locator(`${SECTION} img`)).toHaveAttribute(
-    "src",
-    /schrank-fertig\.avif/,
+  await expect(page.locator(PICTURE)).toHaveAttribute(
+    "aria-label",
+    de.Visuals.schrank,
   );
   await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
   for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -230,10 +234,7 @@ for (const { name, width, height, screens } of SCREENS) {
     test("gives the scene most of the window", async ({ page }) => {
       await comeNear(page);
       // Drawn, so sized: a canvas fresh in the page is 300 × 150.
-      await expect(page.locator(`${SECTION} img`)).toHaveCount(
-        0,
-        SCENE_ARRIVES,
-      );
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
       const box = await page.locator(`${SECTION} canvas`).boundingBox();
       if (!box) throw new Error("the scene has no canvas");
 
@@ -292,16 +293,16 @@ test.describe("loading", () => {
     await page.waitForLoadState("load");
     const atLoad = scripts.length;
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(`${SECTION} img`)).toHaveAttribute(
-      "src",
-      /schrank-fertig\.avif/,
+    await expect(page.locator(PICTURE)).toHaveAttribute(
+      "aria-label",
+      de.Visuals.schrank,
     );
 
     await page.locator(SECTION).scrollIntoViewIfNeeded();
     await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
     expect(scripts.length).toBeGreaterThan(atLoad);
     // Once the scene draws, the picture goes.
-    await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
   });
 
   test("takes the wood textures from our own domain and nothing from others", async ({
@@ -326,7 +327,7 @@ test.describe("loading", () => {
     await page.goto("/");
     await page.locator(SECTION).scrollIntoViewIfNeeded();
     // The picture stays until the wardrobe has its wood.
-    await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     expect(textures.map(({ url }) => new URL(url).pathname).sort()).toEqual([
       "/textures/birch/color.webp",
@@ -397,9 +398,9 @@ test.describe("the still picture instead of the scene", () => {
 
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.locator(`${SECTION} img`)).toHaveAttribute(
-      "src",
-      /schrank-fertig\.avif/,
+    await expect(page.locator(PICTURE)).toHaveAttribute(
+      "aria-label",
+      de.Visuals.schrank,
     );
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
     for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -477,7 +478,7 @@ const FAILING_SCREENS = [
 
 /** Waits for the wood, then scrolls halfway through the pin, to step 3. */
 async function halfway(page: Page, screens: number, height: number) {
-  await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+  await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
   const start = await pinStart(page);
   await page.evaluate(
     (y) => window.scrollTo(0, y),
@@ -544,7 +545,7 @@ for (const { name, use, screens } of FAILING_SCREENS) {
       await loseContext(page, { restore: false });
 
       // The picture of the finished wardrobe while the scene waits for its context.
-      await expect(page.locator(`${SECTION} img`)).toHaveCount(1);
+      await expect(page.locator(PICTURE)).toHaveCount(1);
       await expectBuiltAnew(page);
       expect(await markedStep(page)).toBe(3);
       expect(ownProblems(problems)).toEqual([
@@ -624,7 +625,7 @@ test.describe("a renderer that gets no context", () => {
     });
     const problems = watchConsole(page);
     await comeNear(page);
-    await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     expect((await canvasOf(page)).antialias).toBe(false);
     expect(ownProblems(problems)).toContain(rebuildWarning("no-context", 1));
@@ -641,7 +642,7 @@ test.describe("how much the scene asks of a phone", () => {
     await page.addInitScript(tellDevice, WEAK_PHONE);
     const problems = watchConsole(page);
     await comeNear(page);
-    await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(false);
@@ -654,7 +655,7 @@ test.describe("how much the scene asks of a phone", () => {
   }) => {
     await page.addInitScript(tellDevice, STRONG_PHONE);
     await comeNear(page);
-    await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(true);
@@ -736,10 +737,7 @@ for (const { name, use } of PHONES) {
       page,
     }) => {
       await comeNear(page);
-      await expect(page.locator(`${SECTION} img`)).toHaveCount(
-        0,
-        SCENE_ARRIVES,
-      );
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
       const start = await pinStart(page);
       const screen = use.viewport;
       await page.evaluate(
@@ -830,9 +828,9 @@ test.describe("without JavaScript", () => {
     await expect(
       still.getByRole("heading", { name: "Vom Brett zum Schrank" }),
     ).toBeVisible();
-    await expect(still.locator("img")).toHaveAttribute(
-      "src",
-      /schrank-fertig\.avif/,
+    await expect(still.locator(".visual-frame")).toHaveAttribute(
+      "aria-label",
+      de.Visuals.schrank,
     );
     await expect(still.locator("ol > li")).toHaveCount(6);
     for (const item of await still.locator("ol > li").all()) {

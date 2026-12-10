@@ -449,7 +449,7 @@ Datenschutz: честно описывает то, что сайт делает 
 
 ### Загрузка
 - Секция заранее занимает свою высоту — при загрузке ничего не прыгает.
-- Пока 3D не загрузилось, на месте сцены — картинка готового шкафа `public/images/3d/schrank-fertig.avif` (снимок финального кадра сцены, 1600 px).
+- Пока 3D не загрузилось, на месте сцены — картинка готового шкафа, нарисованная кодом (`WardrobePicture.tsx`: `CodeVisual` с мотивом `schrank`, подпись `Visuals.schrank`).
 - Код 3D подгружается через `next/dynamic(..., { ssr: false })`, только когда секция ближе одного экрана от области просмотра (IntersectionObserver с `rootMargin: '100% 0px'`). На первую загрузку главной 3D не влияет.
 - Текстуры начинают грузиться сразу после загрузки кода сцены (`useTexture.preload`).
 
@@ -481,9 +481,9 @@ src/components/wardrobe/
   Board.tsx               — одна доска: RoundedBox + материал
   useWardrobeTimeline.ts  — временная шкала GSAP → прогресс деталей
   materials.ts            — загрузка текстур, цветовое пространство sRGB
+  WardrobePicture.tsx     — картинка готового шкафа, нарисованная кодом
 public/textures/oak/      — текстуры дуба
 public/textures/birch/    — текстура фанеры
-public/images/3d/schrank-fertig.avif
 ```
 
 ### Порядок работы

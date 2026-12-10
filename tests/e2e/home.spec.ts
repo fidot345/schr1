@@ -40,17 +40,17 @@ const DECORATIVE = { "leistungen-titel": 4, "projekte-titel": 3 } as const;
 /** Words of the photo stand-ins and of placeholder text that must be gone. */
 const PLACEHOLDER = /Platzhalter|Placeholder|Foto:|Photo:|Lorem|ipsum/i;
 
-/** Every photo of <main> except the picture of the wardrobe, with what the browser loaded. */
+/** Every image file of <main>, the wardrobe's included, with what the browser loaded. */
 const photosOf = (page: Page) =>
   page.$$eval("main img", (images) =>
-    images
-      .map((image) => image as HTMLImageElement)
-      .filter((image) => !image.currentSrc.includes("schrank-fertig"))
-      .map((image) => ({
+    images.map((element) => {
+      const image = element as HTMLImageElement;
+      return {
         alt: image.alt,
         src: image.currentSrc,
         loaded: image.complete && image.naturalWidth > 0,
-      })),
+      };
+    }),
   );
 
 const VIEWPORTS = [
@@ -158,7 +158,7 @@ test.describe("content from Payload", () => {
       }
       // The text of the page, without the scripts that carry all messages
       // and without <noscript>: with JavaScript on, the still picture of
-      // the scene is raw markup there, with the file name of its drawing.
+      // the scene is raw markup there.
       const text = await page.evaluate(() => {
         const body = document.body.cloneNode(true) as HTMLElement;
         for (const element of body.querySelectorAll("script, noscript")) {
