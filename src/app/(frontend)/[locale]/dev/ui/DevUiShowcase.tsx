@@ -11,6 +11,7 @@ import { Stepper } from "@/components/form/Stepper";
 import { Textarea } from "@/components/form/Textarea";
 import { TextInput } from "@/components/form/TextInput";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import {
   ArrowRightIcon,
@@ -25,6 +26,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
 import type { SiteContent } from "@/lib/content";
+import { VISUAL_MOTIFS } from "@/lib/visuals";
 
 type ColorSwatch = {
   name: string;
@@ -49,7 +51,19 @@ const COLORS: readonly ColorSwatch[] = [
   },
   { name: "Moos", hex: "#E4EBE6", swatchClass: "bg-moos" },
   { name: "Fehler", hex: "#B42318", swatchClass: "bg-fehler" },
+  { name: "Holz hell", hex: "#D2BB92", swatchClass: "bg-holz-hell" },
+  { name: "Holz", hex: "#B98D60", swatchClass: "bg-holz" },
+  { name: "Holz dunkel", hex: "#7C5A40", swatchClass: "bg-holz-dunkel" },
+  { name: "Werkstatt", hex: "#8E8378", swatchClass: "bg-werkstatt" },
 ];
+
+/** The frames the pages give their pictures (CmsImage now, CodeVisual next). */
+const VISUAL_FRAMES = [
+  { key: "card", className: "aspect-4/3" },
+  { key: "intro", className: "aspect-3/2" },
+  { key: "phone", className: "aspect-4/5" },
+  { key: "small", className: "h-52.5" },
+] as const;
 
 type TextStep = {
   token: string;
@@ -178,7 +192,8 @@ const STEP_SIZES = [32, 44] as const;
 
 /**
  * The overview of the design tokens and the components: the palette, the type
- * scale, the logo, buttons, links, step numbers, icons, the sections and the
+ * scale, the logo, buttons, links, step numbers, icons, the pictures drawn
+ * in code in every frame, the sections and the
  * form, put together as in mockup 03 with its error shown.
  */
 type DevUiShowcaseProps = Pick<SiteContent, "company" | "openingHours">;
@@ -376,6 +391,35 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
               <ErrorIcon className="text-fehler" />
               <span className="text-small">{t("icons.error")}</span>
             </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="dev-visuals" className="mt-16">
+          <h2 id="dev-visuals">{t("groups.visuals")}</h2>
+          <p className="mt-4 max-w-[36em] text-schiefer">{t("visuals.note")}</p>
+          <ul className="mt-8">
+            {VISUAL_MOTIFS.map((motif) => (
+              <li key={motif} className="border-t border-linie py-6">
+                <p className="text-small font-bold">{motif}</p>
+                <p className="text-small text-schiefer">
+                  {common(`Visuals.${motif}`)}
+                </p>
+                <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  {VISUAL_FRAMES.map((frame, index) => (
+                    <div key={frame.key}>
+                      <p className="text-xs text-schiefer">
+                        {t(`visuals.frames.${frame.key}`)}
+                      </p>
+                      <CodeVisual
+                        motif={motif}
+                        frameClassName={`mt-2 ${frame.className}`}
+                        decorative={index > 0}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </li>
+            ))}
           </ul>
         </section>
 

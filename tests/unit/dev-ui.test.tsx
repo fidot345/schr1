@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DevUiPage, {
   generateMetadata,
 } from "@/app/(frontend)/[locale]/dev/ui/page";
+import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import { render } from "./support/render";
@@ -76,7 +77,8 @@ describe("/dev/ui", () => {
       const hexes = [...css.matchAll(/--color-[a-z-]+: (#[0-9a-f]{6});/g)].map(
         (match) => match[1].toUpperCase(),
       );
-      expect(hexes).toHaveLength(10);
+      // The ten interface colors and the four wood colors.
+      expect(hexes).toHaveLength(14);
       for (const hex of hexes) {
         expect(html).toContain(`>${hex}</p>`);
       }
@@ -139,8 +141,37 @@ describe("/dev/ui", () => {
       }
 
       // Step numbers: three states in two sizes, plus the three next steps
-      // of the form block.
-      expect(html.split("rounded-full").length - 1).toBe(9);
+      // of the form block. The drawings have round shapes of their own.
+      const withoutVisuals = html.replace(
+        /<section aria-labelledby="dev-visuals".*?<\/section>/s,
+        "",
+      );
+      expect(withoutVisuals.split("rounded-full").length - 1).toBe(9);
+    },
+  );
+
+  it.each([
+    ["de", de],
+    ["en", en],
+  ] as const)(
+    "shows every picture drawn in code in the four frames of the pages, in %s",
+    async (locale, messages) => {
+      vi.stubEnv("NODE_ENV", "development");
+      const html = render(await DevUiPage(props(locale)), locale);
+
+      expect(html).toContain(`>${messages.DevUi.groups.visuals}</h2>`);
+      for (const motif of VISUAL_MOTIFS) {
+        const label = messages.Visuals[motif];
+        // The caption under the motif's name, and once on its first picture.
+        expect(html).toContain(`>${label}</p>`);
+        expect(html.split(`role="img" aria-label="${label}"`)).toHaveLength(2);
+      }
+      expect(html.split("visual-frame").length - 1).toBe(
+        VISUAL_MOTIFS.length * 4,
+      );
+      expect(
+        html.match(/<div aria-hidden="true" class="visual-frame/g),
+      ).toHaveLength(VISUAL_MOTIFS.length * 3);
     },
   );
 

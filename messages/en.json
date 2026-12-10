@@ -421,6 +421,13 @@
   "Demo": {
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
   },
+  "Visuals": {
+    "werkbank": "Drawing of a workbench: a board in the vice, a saw in the cut and sawdust in the light",
+    "kueche": "Drawing of a kitchen with handleless fronts in light wood, lit open shelves and a tall cupboard",
+    "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth",
+    "tuer": "Drawing of a wooden door with four horizontal panels and a lever handle in sunlight",
+    "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway"
+  },
   "DevUi": {
     "metaTitle": "UI components",
     "title": "UI components",
@@ -433,7 +440,17 @@
       "steps": "Step numbers",
       "icons": "Icons",
       "sections": "Sections",
-      "form": "Form"
+      "form": "Form",
+      "visuals": "Pictures drawn in code"
+    },
+    "visuals": {
+      "note": "Every motif in the frames the pages use. The first picture in each row has its description, the others are decorative, as in a card.",
+      "frames": {
+        "card": "Card 4:3",
+        "intro": "Page top 3:2",
+        "phone": "Phone 4:5",
+        "small": "Small card, fixed height"
+      }
     },
     "sample": "Custom furniture from our workshop in Wendelfing",
     "statesNote": "Hover and focus are pinned here, so you can see them without a mouse or keyboard.",
