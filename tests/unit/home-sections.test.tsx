@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ReactNode } from "react";
-import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { AboutTeaser } from "@/components/home/AboutTeaser";
 import { Contact } from "@/components/home/Contact";
@@ -10,6 +9,10 @@ import { Process } from "@/components/home/Process";
 import { Projects } from "@/components/home/Projects";
 import { Services } from "@/components/home/Services";
 import { Testimonials } from "@/components/home/Testimonials";
+import {
+  WARDROBE_MOTIF,
+  WardrobePicture,
+} from "@/components/wardrobe/WardrobePicture";
 import { WardrobeSection } from "@/components/wardrobe/WardrobeSection";
 import { WardrobeStill } from "@/components/wardrobe/WardrobeStill";
 import type {
@@ -341,9 +344,37 @@ describe("Services", () => {
   });
 });
 
+/** The finished wardrobe, as the home page hands it to the section. */
+const PICTURE = <WardrobePicture />;
+
+describe("WardrobePicture", () => {
+  it("draws the wardrobe in code as an image with its caption, filling its box", () => {
+    const html = render(PICTURE);
+    const [frame] = visuals(html);
+
+    expect(WARDROBE_MOTIF).toBe("schrank");
+    expect(images(html)).toEqual([]);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.schrank}"`);
+    expect(classesOf(frame ?? "")).toContain("size-full");
+  });
+
+  it("speaks English on /en", () => {
+    expect(render(PICTURE, "en")).toContain(
+      `aria-label="${en.Visuals.schrank}"`,
+    );
+  });
+});
+
 describe("WardrobeStill", () => {
   const html = render(
-    <WardrobeStill steps={sceneSteps} buttonLabel={BUTTON} activeStep={3} />,
+    <WardrobeStill
+      picture={PICTURE}
+      steps={sceneSteps}
+      buttonLabel={BUTTON}
+      activeStep={3}
+    />,
   );
 
   it("starts with the link that skips the animation, to the projects", () => {
@@ -354,11 +385,13 @@ describe("WardrobeStill", () => {
     );
   });
 
-  it("shows the finished wardrobe with an alt text and the intro from messages", () => {
-    const [image] = images(html);
-
-    expect(image).toContain('src="/images/3d/schrank-fertig.avif"');
-    expect(image).toContain(`alt="${de.HomePage.sceneImageAlt}"`);
+  it("shows the finished wardrobe drawn in code and the intro from messages", () => {
+    expect(images(html)).toEqual([]);
+    expect(visuals(html)).toHaveLength(1);
+    // In the box the photo had: as high as before, beside the captions.
+    expect(html).toContain(
+      `<div class="h-72 min-w-0 flex-[3_1_520px] md:h-160">${render(PICTURE)}</div>`,
+    );
     expect(html).toContain(de.HomePage.sceneIntro);
   });
 
@@ -375,14 +408,23 @@ describe("WardrobeStill", () => {
     expect(count(html, /rounded-full[^"]*bg-tannengruen/g)).toBe(1);
 
     const first = render(
-      <WardrobeStill steps={sceneSteps} buttonLabel={BUTTON} activeStep={1} />,
+      <WardrobeStill
+        picture={PICTURE}
+        steps={sceneSteps}
+        buttonLabel={BUTTON}
+        activeStep={1}
+      />,
     );
     expect(first).toMatch(/aria-current="step"[^>]*>.*?Zuschnitt/);
   });
 
   it("marks no step as the fallback of the scene", () => {
     const fallback = render(
-      <WardrobeStill steps={sceneSteps} buttonLabel={BUTTON} />,
+      <WardrobeStill
+        picture={PICTURE}
+        steps={sceneSteps}
+        buttonLabel={BUTTON}
+      />,
     );
 
     expect(fallback).not.toContain("aria-current");
@@ -402,6 +444,7 @@ describe("WardrobeStill", () => {
   it("shows only the text of a caption without a name", () => {
     const plain = render(
       <WardrobeStill
+        picture={PICTURE}
         steps={[{ id: "x", ...sceneStep("Ohne Namen davor") }]}
         buttonLabel={BUTTON}
         activeStep={1}
@@ -418,6 +461,7 @@ describe("WardrobeStill", () => {
 
     const other = render(
       <WardrobeStill
+        picture={PICTURE}
         steps={sceneSteps}
         buttonLabel={BUTTON}
         headingId="szene-titel-bild"
@@ -433,7 +477,11 @@ describe("WardrobeSection", () => {
   // The server's markup: the still picture for browsers without
   // JavaScript, then the panel of the scene with the finished wardrobe in place.
   const html = render(
-    <WardrobeSection steps={sceneSteps} buttonLabel={BUTTON} />,
+    <WardrobeSection
+      picture={PICTURE}
+      steps={sceneSteps}
+      buttonLabel={BUTTON}
+    />,
   );
   const closing = "</noscript>";
   const fallback = html.slice(0, html.indexOf(closing) + closing.length);
@@ -453,10 +501,12 @@ describe("WardrobeSection", () => {
   });
 
   it("shows the finished wardrobe until the scene is there, and no canvas yet", () => {
-    const [image] = images(panel);
-
-    expect(image).toContain('src="/images/3d/schrank-fertig.avif"');
-    expect(image).toContain(`alt="${de.HomePage.sceneImageAlt}"`);
+    expect(images(html)).toEqual([]);
+    expect(visuals(panel)).toHaveLength(1);
+    // Over the whole cell of the scene, where the canvas comes later.
+    expect(panel).toContain(
+      `<div class="absolute inset-0">${render(PICTURE)}</div>`,
+    );
     expect(html).not.toContain("<canvas");
   });
 
@@ -498,7 +548,8 @@ describe("WardrobeSection", () => {
     expect(count(fallback, /<li /g)).toBe(6);
     expect(fallback).not.toContain("aria-current");
     expect(fallback).toContain('href="#projekte"');
-    expect(images(fallback)[0]).toContain("schrank-fertig.avif");
+    expect(visuals(fallback)).toHaveLength(1);
+    expect(fallback).toContain(`aria-label="${de.Visuals.schrank}"`);
     expect(fallback).toMatch(/<a href="\/anfrage"[^>]*>Projekt anfragen<\/a>/);
     expect(fallback).toContain('aria-labelledby="szene-titel-bild"');
     expect(panel).toMatch(/^<section [^>]*class="[^"]*\bnoscript:hidden\b/);
@@ -508,7 +559,11 @@ describe("WardrobeSection", () => {
 
   it("speaks English on /en", () => {
     const english = render(
-      <WardrobeSection steps={sceneSteps} buttonLabel="Request a project" />,
+      <WardrobeSection
+        picture={PICTURE}
+        steps={sceneSteps}
+        buttonLabel="Request a project"
+      />,
       "en",
     );
 
@@ -817,7 +872,6 @@ describe("texts and files of the home sections", () => {
   it("has the section texts in both languages", () => {
     for (const messages of [de, en]) {
       expect(messages.HomePage.skipAnimation).toBeTruthy();
-      expect(messages.HomePage.sceneImageAlt).toBeTruthy();
       expect(messages.HomePage.servicesTitle).toBeTruthy();
       expect(messages.HomePage.servicesIntro).toBeTruthy();
       expect(messages.HomePage.sceneTitle).toBeTruthy();
@@ -836,17 +890,16 @@ describe("texts and files of the home sections", () => {
     }
   });
 
-  it("keeps the finished wardrobe as a small AVIF, about 1600 px high", async () => {
-    const path = "public/images/3d/schrank-fertig.avif";
-    const file = readFileSync(path);
-    const { format, width, height } = await sharp(file).metadata();
-
-    expect(format).toBe("heif");
-    expect(file.subarray(4, 12).toString("latin1")).toBe("ftypavif");
-    expect(Math.max(width ?? 0, height ?? 0)).toBeGreaterThanOrEqual(1600);
-    expect(file.length).toBeLessThan(100 * 1024);
-    // The flat drawing it replaced is gone.
-    expect(existsSync("public/images/3d/schrank-platzhalter.svg")).toBe(false);
+  it("has no picture file of the wardrobe left: it is drawn in code", () => {
+    expect(existsSync("public/images/3d")).toBe(false);
+    expect(
+      [de, en].map((messages) => "sceneImageAlt" in messages.HomePage),
+    ).toEqual([false, false]);
+    for (const file of ["WardrobeSection.tsx", "WardrobeStill.tsx"]) {
+      const source = readFileSync(`src/components/wardrobe/${file}`, "utf8");
+      expect(source, file).not.toContain("next/image");
+      expect(source, file).not.toContain("schrank-fertig");
+    }
   });
 
   it("has no photo stand-ins or demo data left", () => {

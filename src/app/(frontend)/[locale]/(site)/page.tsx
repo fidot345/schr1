@@ -11,6 +11,7 @@ import { Projects } from "@/components/home/Projects";
 import { Services } from "@/components/home/Services";
 import { Testimonials } from "@/components/home/Testimonials";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { WardrobePicture } from "@/components/wardrobe/WardrobePicture";
 import { WardrobeSection } from "@/components/wardrobe/WardrobeSection";
 import { localBusiness } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
@@ -83,7 +84,11 @@ export default async function HomePage({ params }: PageProps) {
       {business ? <JsonLd data={business} /> : null}
       <Hero {...home.hero} />
       <Services services={services} />
-      <WardrobeSection steps={home.sceneSteps} buttonLabel={home.sceneButton} />
+      <WardrobeSection
+        picture={<WardrobePicture />}
+        steps={home.sceneSteps}
+        buttonLabel={home.sceneButton}
+      />
       <Projects projects={home.featuredProjects} />
       <Process steps={home.processSteps} note={t("processNote")} />
       <Jobs
