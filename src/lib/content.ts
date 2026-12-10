@@ -13,6 +13,7 @@ import {
   type SceneStep,
   sceneStep,
 } from "./text";
+import { toVisual, type VisualMotif } from "./visuals";
 
 /*
  * Reading the site's content from Payload, BRIEF.md section 5.
@@ -179,6 +180,8 @@ export type ServiceCard = {
   slug: string;
   summary: string;
   photo: Photo | null;
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
 };
 
 /** All services in the admin panel's order. */
@@ -191,7 +194,13 @@ export const getServices = cache(
       depth: 1,
       sort: "order",
       pagination: false,
-      select: { title: true, slug: true, summary: true, cover: true },
+      select: {
+        title: true,
+        slug: true,
+        summary: true,
+        cover: true,
+        visual: true,
+      },
     });
 
     return docs.map((service) => ({
@@ -200,6 +209,7 @@ export const getServices = cache(
       slug: service.slug,
       summary: service.summary,
       photo: toPhoto(service.cover),
+      visual: toVisual(service.visual),
     }));
   },
 );
@@ -211,13 +221,15 @@ export type ProjectCard = {
   objectType: string;
   year: number;
   photo: Photo | null;
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
 };
 
 /** The fields of a project document a card needs. */
 type ProjectCardFields = Pick<
   Project,
   "id" | "title" | "slug" | "objectType" | "year"
-> & { cover?: Project["cover"] | null };
+> & { cover?: Project["cover"] | null; visual?: Project["visual"] };
 
 const toProjectCard = (project: ProjectCardFields): ProjectCard => ({
   id: project.id,
@@ -226,6 +238,7 @@ const toProjectCard = (project: ProjectCardFields): ProjectCard => ({
   objectType: project.objectType,
   year: project.year,
   photo: toPhoto(project.cover),
+  visual: toVisual(project.visual),
 });
 
 /** A line of a text list from the admin panel ("Was dazugehört"). */
@@ -251,7 +264,8 @@ export type ServiceDetail = {
   materials: ListItem[];
   duration: string | null;
   photo: Photo | null;
-  gallery: Photo[];
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
   /** Projects of this service from "Referenzen", in their order. */
   projects: ProjectCard[];
   /** The service's slug in every language, for alternates and the language switch. */
@@ -318,7 +332,7 @@ export const getService = cache(
           materials: true,
           duration: true,
           cover: true,
-          gallery: true,
+          visual: true,
           meta: true,
         },
       }),
@@ -335,6 +349,7 @@ export const getService = cache(
           objectType: true,
           year: true,
           cover: true,
+          visual: true,
         },
       }),
       serviceSlugsByLocale(),
@@ -350,9 +365,7 @@ export const getService = cache(
       materials: listItems(service.materials),
       duration: service.duration?.trim() || null,
       photo: toPhoto(service.cover),
-      gallery: (service.gallery ?? [])
-        .map(toPhoto)
-        .filter((photo): photo is Photo => photo !== null),
+      visual: toVisual(service.visual),
       projects: projects.map(toProjectCard),
       slugs: slugsOf(serviceSlugs, match.id, slug),
       meta: {
@@ -386,6 +399,7 @@ export const getProjects = cache(
         objectType: true,
         year: true,
         cover: true,
+        visual: true,
       },
       populate: { services: { slug: true } },
     });
@@ -416,6 +430,8 @@ export type ProjectDetail = {
   /** "Unsere Lösung", in paragraphs. */
   solution: string[];
   photo: Photo | null;
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
   gallery: Photo[];
   /** The service the project belongs to, for the link to its page. */
   service: { title: string; slug: string } | null;
@@ -457,6 +473,7 @@ export const getProject = cache(
           challenge: true,
           solution: true,
           cover: true,
+          visual: true,
           gallery: true,
           meta: true,
         },
@@ -486,6 +503,7 @@ export const getProject = cache(
       challenge: paragraphs(project.challenge),
       solution: paragraphs(project.solution),
       photo: toPhoto(project.cover),
+      visual: toVisual(project.visual),
       gallery: (project.gallery ?? [])
         .map(toPhoto)
         .filter((photo): photo is Photo => photo !== null),
@@ -774,6 +792,8 @@ export type AboutBlock = {
   title: string;
   paragraphs: string[];
   photo: Photo | null;
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
   /** "So arbeiten wir": up to three, none when the admin panel has none. */
   principles: TitledText[];
 };
@@ -782,6 +802,8 @@ export type CareersBlock = {
   title: string;
   paragraphs: string[];
   photo: Photo | null;
+  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  visual: VisualMotif | null;
   /** Why it is good to work here: up to four lines. */
   benefits: ListItem[];
   /** Questions (title) and answers (text). */
@@ -793,6 +815,8 @@ export type HomeContent = {
     title: string;
     text: string;
     photo: Photo | null;
+    /** The picture drawn in code (CodeVisual); null when none is chosen. */
+    visual: VisualMotif | null;
     facts: HeroFact[];
   };
   featuredProjects: FeaturedProject[];
@@ -812,7 +836,8 @@ const rowId = (id: string | null | undefined, index: number): string =>
   id ?? String(index);
 
 /**
- * The HomePage global with its photos and the three chosen projects. Its
+ * The HomePage global with its photos, its pictures drawn in code and the
+ * three chosen projects. Its
  * "Über uns" and "Karriere" blocks also fill the about and careers pages.
  */
 export const getHomePage = cache(
@@ -831,6 +856,7 @@ export const getHomePage = cache(
           year: true,
           duration: true,
           cover: true,
+          visual: true,
         },
       },
     });
@@ -840,6 +866,7 @@ export const getHomePage = cache(
         title: home.hero.title,
         text: home.hero.text,
         photo: toPhoto(home.hero.image),
+        visual: toVisual(home.hero.visual),
         facts: (home.hero.facts ?? []).map((fact, index) => ({
           id: rowId(fact.id, index),
           highlight: fact.highlight,
@@ -864,6 +891,7 @@ export const getHomePage = cache(
         title: home.about.title,
         paragraphs: paragraphs(home.about.text),
         photo: toPhoto(home.about.image),
+        visual: toVisual(home.about.visual),
         principles: (home.about.principles ?? []).map((principle, index) => ({
           id: rowId(principle.id, index),
           title: principle.title,
@@ -874,6 +902,7 @@ export const getHomePage = cache(
         title: home.careers.title,
         paragraphs: paragraphs(home.careers.text),
         photo: toPhoto(home.careers.image),
+        visual: toVisual(home.careers.visual),
         benefits: listItems(home.careers.benefits),
         faq: (home.careers.faq ?? []).map((entry, index) => ({
           id: rowId(entry.id, index),

@@ -4,8 +4,12 @@ import { cn } from "@/lib/cn";
 import type { VisualMotif } from "@/lib/visuals";
 
 type CodeVisualProps = {
-  /** What the picture shows: a key from src/lib/visuals.ts. */
-  motif: VisualMotif;
+  /**
+   * What the picture shows: a key from src/lib/visuals.ts. Null (no motif
+   * chosen in the admin panel) leaves the empty frame, as CmsImage does
+   * without a photo.
+   */
+  motif: VisualMotif | null;
   /** Proportions and size of the frame, as for CmsImage: "aspect-4/3", "h-80 md:h-130". */
   frameClassName: string;
   /**
@@ -30,7 +34,6 @@ export function CodeVisual({
   decorative = false,
 }: CodeVisualProps) {
   const t = useTranslations("Visuals");
-  const Motif = MOTIFS[motif];
   // The Linie border keeps the edge of the frame visible where the drawing
   // meets a page of the same light color (Papier). It sits inside the
   // frame's size, so swapping CmsImage for CodeVisual keeps the layout.
@@ -38,6 +41,13 @@ export function CodeVisual({
     "visual-frame relative overflow-hidden rounded border border-linie bg-moos",
     frameClassName,
   );
+
+  // Without a motif there is nothing to describe.
+  if (motif === null) {
+    return <div aria-hidden="true" className={frame} />;
+  }
+
+  const Motif = MOTIFS[motif];
 
   if (decorative) {
     return (

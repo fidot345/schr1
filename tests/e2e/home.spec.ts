@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import de from "../../messages/de.json" with { type: "json" };
+import en from "../../messages/en.json" with { type: "json" };
 import {
   axeViolations,
   openAndScroll,
@@ -9,12 +11,23 @@ import {
  * The home page on a desktop and on a phone: no console messages, no axe
  * violations, the phone menu works with the keyboard, and nothing comes from
  * another domain or sets a cookie. docs/REDESIGN.md, session 6. And it shows
- * the content of Payload: real photos with alt texts, the texts of the seed
- * (seed/data.ts) in both languages, no photo stand-ins or placeholder text.
+ * the content of Payload: the photos that are left with alt texts, the
+ * pictures drawn in code with their captions from messages, the texts of
+ * the seed (seed/data.ts) in both languages, no placeholder text.
  */
 
-/** Photos of the home page: first screen, 4 services, 3 projects, jobs, about. */
-const PHOTOS = 10;
+/**
+ * Photos of the home page still loaded from Payload: 3 projects, jobs,
+ * about. The first screen and the 4 services are drawn in code since
+ * session D3 (docs/css-visuals-analysis.md, 4); D4 draws the rest.
+ */
+const PHOTOS = 5;
+
+/** The pictures drawn in code on the home page, by the section they are in. */
+const VISUALS = {
+  de: { hero: de.Visuals.werkbank, services: "Was wir bauen" },
+  en: { hero: en.Visuals.werkbank, services: "What we build" },
+} as const;
 
 /** Words of the photo stand-ins and of placeholder text that must be gone. */
 const PLACEHOLDER = /Platzhalter|Placeholder|Foto:|Photo:|Lorem|ipsum/i;
@@ -83,12 +96,39 @@ test.describe("content from Payload", () => {
           expect(photo.alt.length, photo.src).toBeGreaterThan(20);
           expect(photo.src).toContain("/_next/image?url=%2Fapi%2Fmedia%2F");
         }
-        // The first screen's photo is the LCP: not lazy.
-        await expect(page.locator("main img").first()).toHaveAttribute(
-          "loading",
-          "eager",
-        );
       }
+    });
+  }
+
+  for (const path of HOME_PAGES) {
+    test(`${path} draws the first screen and the service cards in code`, async ({
+      page,
+    }) => {
+      const texts = VISUALS[path === "/" ? "de" : "en"];
+      await page.goto(path);
+
+      // The first screen: one image with its caption from messages, no file.
+      const hero = page.locator('section[aria-labelledby="hero-titel"]');
+      await expect(hero.getByRole("img")).toHaveCount(1);
+      await expect(hero.getByRole("img")).toHaveAttribute(
+        "aria-label",
+        texts.hero,
+      );
+      await expect(hero.locator("img")).toHaveCount(0);
+      expect(
+        await hero.getByRole("img").evaluate((frame) => {
+          const { width, height } = frame.getBoundingClientRect();
+          return width > 300 && height > 200 && frame.childElementCount > 0;
+        }),
+      ).toBe(true);
+
+      // The service cards: four decorative drawings, the h3 names each link.
+      const services = page.getByRole("region", { name: texts.services });
+      await expect(services.locator("img")).toHaveCount(0);
+      await expect(services.getByRole("img")).toHaveCount(0);
+      await expect(
+        services.locator('a > div.visual-frame[aria-hidden="true"]'),
+      ).toHaveCount(4);
     });
   }
 
@@ -99,7 +139,21 @@ test.describe("content from Payload", () => {
       await page.goto(path);
 
       await expect(page.locator(".photo-placeholder")).toHaveCount(0);
-      await expect(page.locator('main div[role="img"]')).toHaveCount(0);
+      // Every drawing that is an image is named by its caption from
+      // messages, which says it is a drawing and never a stand-in.
+      const captions = Object.values(
+        (path === "/" ? de : en).Visuals,
+      ) as string[];
+      const labels = await page
+        .locator('main [role="img"]')
+        .evaluateAll((frames) =>
+          frames.map((frame) => frame.getAttribute("aria-label") ?? ""),
+        );
+      expect(labels.length).toBeGreaterThan(0);
+      for (const label of labels) {
+        expect(captions).toContain(label);
+        expect(label).not.toMatch(PLACEHOLDER);
+      }
       // The text of the page, without the scripts that carry all messages
       // and without <noscript>: with JavaScript on, the still picture of
       // the scene is raw markup there, with the file name of its drawing.

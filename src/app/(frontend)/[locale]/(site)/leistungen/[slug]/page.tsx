@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RequestCta } from "@/components/sections/RequestCta";
-import { ServiceGallery } from "@/components/services/ServiceGallery";
 import { ServiceIntro } from "@/components/services/ServiceIntro";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
 import { ServiceProjects } from "@/components/services/ServiceProjects";
@@ -64,10 +63,11 @@ export async function generateMetadata({
 }
 
 /**
- * A service, BRIEF.md section 2: title and introduction with the cover,
- * what is included, the materials and how long it takes, the photos,
- * projects of this type and the request button, which opens the form
- * with the kind of work of this service chosen.
+ * A service, BRIEF.md section 2: title and introduction with the picture,
+ * what is included, the materials and how long it takes, projects of this
+ * type and the request button, which opens the form with the kind of work
+ * of this service chosen. The "Bilder" section is gone with the photos
+ * (docs/css-visuals-analysis.md, 2.4): the projects below show the work.
  */
 export default async function ServicePage({ params }: PageProps) {
   const { locale, slug } = await params;
@@ -94,7 +94,7 @@ export default async function ServicePage({ params }: PageProps) {
       <ServiceIntro
         title={service.title}
         intro={service.intro}
-        photo={service.photo}
+        visual={service.visual}
         requestType={projectTypeOfService(service.slugs.de)}
       />
       <ServiceOverview
@@ -102,7 +102,6 @@ export default async function ServicePage({ params }: PageProps) {
         materials={service.materials}
         duration={service.duration}
       />
-      <ServiceGallery photos={service.gallery} />
       <ServiceProjects projects={service.projects} />
       <RequestCta link={{ href: "/leistungen", label: t("allServices") }} />
     </>

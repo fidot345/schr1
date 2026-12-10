@@ -74,6 +74,7 @@ const project = (
   objectType: "Einfamilienhaus",
   year: 2025,
   photo: withPhoto ? photo(slug) : null,
+  visual: withPhoto ? "kueche" : null,
 });
 
 const services = [

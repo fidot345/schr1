@@ -9,6 +9,8 @@ import { ServiceOverview } from "@/components/services/ServiceOverview";
 import { ServiceProjects } from "@/components/services/ServiceProjects";
 import type { ServiceCard } from "@/lib/content";
 import type { Photo } from "@/lib/media";
+import de from "../../messages/de.json";
+import en from "../../messages/en.json";
 import { render, tagWithId } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
@@ -59,6 +61,7 @@ const services: ServiceCard[] = [
     slug: "kuechen",
     summary: "Küchen nach Maß.",
     photo: photo("kueche"),
+    visual: "kueche",
   },
   {
     id: 2,
@@ -66,11 +69,16 @@ const services: ServiceCard[] = [
     slug: "tueren",
     summary: "Innentüren aus Holz.",
     photo: null,
+    visual: null,
   },
 ];
 
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
+
+/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
+const visuals = (html: string): string[] =>
+  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
 
 describe("ServiceList", () => {
   const html = render(<ServiceList services={services} />);
@@ -89,11 +97,19 @@ describe("ServiceList", () => {
     expect(html).toContain("Innentüren aus Holz.");
   });
 
-  it("loads only the first photo eagerly and keeps the frame without a photo", () => {
-    expect(count(html, /<img /g)).toBe(1);
-    expect(html).toContain('alt="Foto kueche"');
-    expect(html).toContain('loading="eager"');
-    expect(count(html, /aspect-4\/3/g)).toBe(2);
+  it("draws the pictures in code, decorative, and keeps the frame without a motif", () => {
+    const frames = visuals(html);
+
+    expect(count(html, /<img /g)).toBe(0);
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame).toContain('aria-hidden="true"');
+      expect(frame).toContain("aspect-4/3");
+    }
+    expect(html).not.toContain('role="img"');
+    // The motif of the kitchens is drawn, the card without one stays empty.
+    expect(html).toMatch(/class="visual-frame [^"]*"><div/);
+    expect(html).toMatch(/class="visual-frame [^"]*"><\/div>/);
   });
 
   it("is in English on /en", () => {
@@ -107,7 +123,7 @@ describe("ServiceIntro", () => {
     <ServiceIntro
       title="Küchen"
       intro={["Erster Absatz.", "Zweiter Absatz."]}
-      photo={photo("kueche")}
+      visual="kueche"
       requestType={null}
     />,
   );
@@ -125,7 +141,7 @@ describe("ServiceIntro", () => {
       <ServiceIntro
         title="Küchen"
         intro={["Erster Absatz."]}
-        photo={photo("kueche")}
+        visual="kueche"
         requestType="kueche"
       />,
     );
@@ -133,11 +149,41 @@ describe("ServiceIntro", () => {
     expect(kitchens).toMatch(/href="\/anfrage\?typ=kueche"[^>]*>Projekt/);
   });
 
-  it("loads the cover first, 4:5 on the phone and 3:2 from md", () => {
-    expect(html).toContain('loading="eager"');
-    expect(html).toContain('fetchPriority="high"');
-    expect(html).toContain("aspect-4/5");
-    expect(html).toContain("md:aspect-3/2");
+  it("draws the service's motif as an image with its caption, 4:5 on the phone and 3:2 from md", () => {
+    const [frame] = visuals(html);
+
+    expect(count(html, /<img /g)).toBe(0);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.kueche}"`);
+    expect(frame).toContain("aspect-4/5");
+    expect(frame).toContain("md:aspect-3/2");
+  });
+
+  it("has the English caption on /en and an empty frame without a motif", () => {
+    const english = render(
+      <ServiceIntro
+        title="Kitchens"
+        intro={["First paragraph."]}
+        visual="kueche"
+        requestType={null}
+      />,
+      "en",
+    );
+    const empty = render(
+      <ServiceIntro
+        title="Küchen"
+        intro={["Erster Absatz."]}
+        visual={null}
+        requestType={null}
+      />,
+    );
+
+    expect(english).toContain(`aria-label="${en.Visuals.kueche}"`);
+    const [frame] = visuals(empty);
+    expect(frame).toContain('aria-hidden="true"');
+    expect(frame).toContain("md:aspect-3/2");
+    expect(empty).not.toContain('role="img"');
   });
 });
 
@@ -214,6 +260,7 @@ describe("ServiceProjects", () => {
             objectType: "Einfamilienhaus",
             year: 2025,
             photo: photo("wohnkueche"),
+            visual: "kueche",
           },
         ]}
       />,

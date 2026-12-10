@@ -17,3 +17,11 @@ export const VISUAL_MOTIFS = [
 ] as const;
 
 export type VisualMotif = (typeof VISUAL_MOTIFS)[number];
+
+/**
+ * The motif of a `visual` field from Payload, or null when the field is
+ * empty (an entry saved before the field existed, about and careers) or
+ * holds a key this code no longer draws.
+ */
+export const toVisual = (value: unknown): VisualMotif | null =>
+  VISUAL_MOTIFS.find((motif) => motif === value) ?? null;

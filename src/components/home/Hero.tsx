@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import type { HomeContent } from "@/lib/content";
@@ -9,13 +9,14 @@ type HeroProps = HomeContent["hero"];
 
 /**
  * The first screen, mockup 01b and 04. From lg the text is on the left and
- * the photo on the right, bottom edges level. Below lg everything is one
- * column with the photo first; on the phone it runs edge to edge without
- * rounding, right under the header. The photo is the page's largest image
- * (LCP), so it loads first. Without facts in the admin panel the line of
- * facts under it falls away.
+ * the picture on the right, bottom edges level. Below lg everything is one
+ * column with the picture first; on the phone it runs edge to edge without
+ * rounding and without side borders, right under the header. The picture
+ * is drawn in code (CodeVisual), the motif comes from the admin panel; it
+ * stands alone, so it is an image with its caption. Without facts in the
+ * admin panel the line of facts under it falls away.
  */
-export function Hero({ title, text, photo, facts }: HeroProps) {
+export function Hero({ title, text, visual, facts }: HeroProps) {
   const t = useTranslations("HomePage");
 
   return (
@@ -39,11 +40,9 @@ export function Hero({ title, text, photo, facts }: HeroProps) {
             </ButtonLink>
           </div>
         </div>
-        <CmsImage
-          photo={photo}
-          frameClassName="-mx-gutter order-first h-67.5 min-w-0 max-md:rounded-none md:mx-0 lg:order-none lg:h-140 lg:flex-[1.4_1_520px]"
-          sizes="(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-          priority
+        <CodeVisual
+          motif={visual}
+          frameClassName="-mx-gutter order-first h-67.5 min-w-0 max-md:rounded-none max-md:border-x-0 md:mx-0 lg:order-none lg:h-140 lg:flex-[1.4_1_520px]"
         />
       </Container>
 
