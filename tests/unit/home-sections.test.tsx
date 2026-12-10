@@ -532,13 +532,28 @@ describe("Projects", () => {
     expect(html).toMatch(/href="\/referenzen"[^>]*>Alle Referenzen ansehen</);
   });
 
-  it("has one large card (h3 step) and two small ones (h4 step), each with its photo", () => {
+  it("has one large card (h3 step) and two small ones (h4 step), each with its picture", () => {
     expect(count(html, /<h3 /g)).toBe(3);
     expect(count(html, /class="[^"]*text-h3[^"]*"/g)).toBe(1);
     expect(count(html, /class="[^"]*text-h4[^"]*"/g)).toBe(2);
-    expect(images(html)).toHaveLength(3);
-    expect(html).toContain('alt="Foto wohnkueche-in-eiche"');
+    expect(visuals(html)).toHaveLength(3);
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
+  });
+
+  it("draws the pictures in code, decorative, in the frames of the photos before", () => {
+    const [large, ...small] = visuals(html);
+
+    expect(images(html)).toEqual([]);
+    for (const frame of visuals(html)) {
+      expect(frame).toContain('aria-hidden="true"');
+    }
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain(de.Visuals.kueche);
+    expect(large).toContain("h-80 md:h-130");
+    expect(small).toHaveLength(2);
+    for (const frame of small) {
+      expect(frame).toContain("h-52.5");
+    }
   });
 
   it("writes the facts with the duration", () => {
@@ -584,17 +599,26 @@ describe("Jobs", () => {
     <Jobs
       title="Wir suchen Verstärkung"
       paragraphs={["Für Werkstatt und Montage suchen wir Verstärkung."]}
-      photo={photo("karriere")}
+      visual="werkbank"
       jobs={jobs}
     />,
   );
 
-  it("names itself by the h2 from Payload and puts the photo before the text", () => {
+  it("names itself by the h2 from Payload and puts the picture before the text", () => {
     expect(html).toContain('aria-labelledby="jobs-titel"');
     expect(html).toMatch(/<h2 id="jobs-titel"[^>]*>Wir suchen Verstärkung</);
-    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<h2"));
-    expect(html).toContain('alt="Foto karriere"');
+    expect(html.indexOf("visual-frame")).toBeLessThan(html.indexOf("<h2"));
     expect(html).toContain("Für Werkstatt und Montage");
+  });
+
+  it("draws the motif as an image with its caption, in the photo's frame", () => {
+    const [frame] = visuals(html);
+
+    expect(images(html)).toEqual([]);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(frame).toContain("h-80 min-w-0 flex-[5_1_340px] md:h-130");
   });
 
   it("lists the open positions as links with type, start and pay", () => {
@@ -603,7 +627,8 @@ describe("Jobs", () => {
     expect(html).toContain('href="/karriere/ausbildung-schreiner"');
     expect(html).toContain("Vollzeit, ab sofort, 19–23 € pro Stunde");
     expect(html).toContain("Ausbildung, September 2027, 1. Jahr 900 €");
-    expect(count(html, /<svg /g)).toBe(3);
+    // One arrow per position; the picture before the list has drawings of its own.
+    expect(count(html.slice(html.indexOf("<ul")), /<svg /g)).toBe(3);
   });
 
   it("has the two buttons, the main one first", () => {
@@ -616,7 +641,7 @@ describe("Jobs", () => {
 
   it("keeps the buttons and drops the list without open positions", () => {
     const none = render(
-      <Jobs title="Karriere" paragraphs={[]} photo={null} jobs={[]} />,
+      <Jobs title="Karriere" paragraphs={[]} visual={null} jobs={[]} />,
     );
 
     expect(none).not.toContain("<ul");
@@ -632,7 +657,7 @@ describe("AboutTeaser", () => {
         "Georg Tannrieder hat die Werkstatt 1989 in Wendelfing gegründet.",
         "Wir arbeiten im Umkreis von etwa 40 km.",
       ]}
-      photo={photo("about-werkstatt")}
+      visual="werkbank"
     />,
   );
 
@@ -645,10 +670,34 @@ describe("AboutTeaser", () => {
     expect(html).toContain("Georg Tannrieder hat die Werkstatt 1989");
   });
 
-  it("links to the about page and puts the photo after the text", () => {
+  it("links to the about page and puts the picture after the text", () => {
     expect(html).toMatch(/href="\/ueber-uns"[^>]*>Mehr über uns</);
-    expect(html.indexOf("<img")).toBeGreaterThan(html.indexOf("<h2"));
-    expect(html).toContain('alt="Foto about-werkstatt"');
+    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h2"));
+  });
+
+  it("draws the motif as an image with its caption, in the photo's frame", () => {
+    const [frame] = visuals(html);
+
+    expect(images(html)).toEqual([]);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(frame).toContain("h-72 min-w-0 flex-[6_1_420px] md:h-110");
+    expect(
+      render(
+        <AboutTeaser title="About us" paragraphs={[]} visual="werkbank" />,
+        "en",
+      ),
+    ).toContain(`aria-label="${en.Visuals.werkbank}"`);
+  });
+
+  it("keeps the empty frame, hidden from screen readers, without a motif", () => {
+    const [frame] = visuals(
+      render(<AboutTeaser title="Über uns" paragraphs={[]} visual={null} />),
+    );
+
+    expect(frame).toContain('aria-hidden="true"');
+    expect(frame).not.toContain('role="img"');
   });
 });
 

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -17,7 +17,11 @@ type ProjectCardProps = {
   size: "large" | "small";
 };
 
-/** One project: photo, title and the line of facts under it; the whole card is the link. */
+/**
+ * One project: a picture drawn in code, the title and the line of facts
+ * under it; the whole card is the link. The picture is decorative: the
+ * card's heading names the project.
+ */
 function ProjectCard({ project, size }: ProjectCardProps) {
   const t = useTranslations("HomePage");
   const large = size === "large";
@@ -27,14 +31,10 @@ function ProjectCard({ project, size }: ProjectCardProps) {
       href={{ pathname: "/referenzen/[slug]", params: { slug: project.slug } }}
       className="group flex min-w-0 flex-col gap-4 text-graphit no-underline"
     >
-      <CmsImage
-        photo={project.photo}
+      <CodeVisual
+        motif={project.visual}
         frameClassName={large ? "h-80 md:h-130" : "h-52.5"}
-        sizes={
-          large
-            ? "(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-            : "(min-width: 80rem) 500px, (min-width: 64rem) 42vw, 100vw"
-        }
+        decorative
       />
       <div>
         <h3

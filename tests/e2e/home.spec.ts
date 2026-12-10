@@ -11,23 +11,31 @@ import {
  * The home page on a desktop and on a phone: no console messages, no axe
  * violations, the phone menu works with the keyboard, and nothing comes from
  * another domain or sets a cookie. docs/REDESIGN.md, session 6. And it shows
- * the content of Payload: the photos that are left with alt texts, the
- * pictures drawn in code with their captions from messages, the texts of
- * the seed (seed/data.ts) in both languages, no placeholder text.
+ * the content of Payload: the pictures drawn in code with their captions
+ * from messages, the texts of the seed (seed/data.ts) in both languages, no
+ * placeholder text. Since session D4 no photo from Payload is left on the
+ * page (docs/css-visuals-analysis.md, 4); the finished wardrobe follows in D5.
  */
 
 /**
- * Photos of the home page still loaded from Payload: 3 projects, jobs,
- * about. The first screen and the 4 services are drawn in code since
- * session D3 (docs/css-visuals-analysis.md, 4); D4 draws the rest.
+ * The pictures drawn in code on the home page, by the section they are in
+ * (its aria-labelledby): the images with their caption, and how many
+ * decorative ones the cards have.
  */
-const PHOTOS = 5;
-
-/** The pictures drawn in code on the home page, by the section they are in. */
-const VISUALS = {
-  de: { hero: de.Visuals.werkbank, services: "Was wir bauen" },
-  en: { hero: en.Visuals.werkbank, services: "What we build" },
+const IMAGES = {
+  de: {
+    "hero-titel": de.Visuals.werkbank,
+    "jobs-titel": de.Visuals.werkbank,
+    "familie-titel": de.Visuals.werkbank,
+  },
+  en: {
+    "hero-titel": en.Visuals.werkbank,
+    "jobs-titel": en.Visuals.werkbank,
+    "familie-titel": en.Visuals.werkbank,
+  },
 } as const;
+
+const DECORATIVE = { "leistungen-titel": 4, "projekte-titel": 3 } as const;
 
 /** Words of the photo stand-ins and of placeholder text that must be gone. */
 const PLACEHOLDER = /Platzhalter|Placeholder|Foto:|Photo:|Lorem|ipsum/i;
@@ -76,59 +84,53 @@ for (const { name, width, height } of VIEWPORTS) {
 
 test.describe("content from Payload", () => {
   for (const { name, width, height } of VIEWPORTS) {
-    test(`every photo is loaded through next/image with an alt text at ${name}`, async ({
-      page,
-    }) => {
+    test(`no photo from Payload is left at ${name}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const path of HOME_PAGES) {
         await openAndScroll(page, path);
-        // Lazy photos below the fold start loading while the page goes down.
-        await page.waitForFunction(() =>
-          [...document.querySelectorAll("main img")].every(
-            (image) => (image as HTMLImageElement).complete,
-          ),
-        );
 
-        const photos = await photosOf(page);
-        expect(photos, path).toHaveLength(PHOTOS);
-        for (const photo of photos) {
-          expect(photo.loaded, photo.src).toBe(true);
-          expect(photo.alt.length, photo.src).toBeGreaterThan(20);
-          expect(photo.src).toContain("/_next/image?url=%2Fapi%2Fmedia%2F");
-        }
+        expect(await photosOf(page), path).toEqual([]);
+        await expect(page.locator('main img[src*="/api/media/"]')).toHaveCount(
+          0,
+        );
       }
     });
   }
 
   for (const path of HOME_PAGES) {
-    test(`${path} draws the first screen and the service cards in code`, async ({
-      page,
-    }) => {
-      const texts = VISUALS[path === "/" ? "de" : "en"];
+    test(`${path} draws every picture in code`, async ({ page }) => {
       await page.goto(path);
+      const section = (id: string) =>
+        page.locator(`section[aria-labelledby="${id}"]`);
 
-      // The first screen: one image with its caption from messages, no file.
-      const hero = page.locator('section[aria-labelledby="hero-titel"]');
-      await expect(hero.getByRole("img")).toHaveCount(1);
-      await expect(hero.getByRole("img")).toHaveAttribute(
-        "aria-label",
-        texts.hero,
-      );
-      await expect(hero.locator("img")).toHaveCount(0);
-      expect(
-        await hero.getByRole("img").evaluate((frame) => {
-          const { width, height } = frame.getBoundingClientRect();
-          return width > 300 && height > 200 && frame.childElementCount > 0;
-        }),
-      ).toBe(true);
+      // First screen, careers and about: one image each, with its caption
+      // from messages, drawn in a frame of the photo's size, no file.
+      for (const [id, caption] of Object.entries(
+        IMAGES[path === "/" ? "de" : "en"],
+      )) {
+        const image = section(id).getByRole("img");
+        await expect(image, id).toHaveCount(1);
+        await expect(image, id).toHaveAttribute("aria-label", caption);
+        await expect(section(id).locator("img"), id).toHaveCount(0);
+        expect(
+          await image.evaluate((frame) => {
+            const { width, height } = frame.getBoundingClientRect();
+            return width > 300 && height > 200 && frame.childElementCount > 0;
+          }),
+          id,
+        ).toBe(true);
+      }
 
-      // The service cards: four decorative drawings, the h3 names each link.
-      const services = page.getByRole("region", { name: texts.services });
-      await expect(services.locator("img")).toHaveCount(0);
-      await expect(services.getByRole("img")).toHaveCount(0);
-      await expect(
-        services.locator('a > div.visual-frame[aria-hidden="true"]'),
-      ).toHaveCount(4);
+      // The cards of the services and the projects: decorative drawings,
+      // the heading names each link.
+      for (const [id, cards] of Object.entries(DECORATIVE)) {
+        await expect(section(id).locator("img"), id).toHaveCount(0);
+        await expect(section(id).getByRole("img"), id).toHaveCount(0);
+        await expect(
+          section(id).locator('a > div.visual-frame[aria-hidden="true"]'),
+          id,
+        ).toHaveCount(cards);
+      }
     });
   }
 

@@ -12,7 +12,8 @@ import { OpenJobs } from "@/components/careers/OpenJobs";
 import { TrialDay } from "@/components/careers/TrialDay";
 import type { JobListItem, TeamMember } from "@/lib/content";
 import type { JobPay } from "@/lib/job-pay";
-import type { Photo } from "@/lib/media";
+import de from "../../messages/de.json";
+import en from "../../messages/en.json";
 import { render, tagWithId } from "./support/render";
 
 type MockHref =
@@ -88,20 +89,16 @@ const items = (...texts: string[]) =>
 
 const PHONE = "089 99998 412";
 
-const photo = (name: string): Photo => ({
-  src: `/api/media/file/${name}.jpg`,
-  alt: `Foto ${name}`,
-  width: 2400,
-  height: 1600,
-  position: "50% 50%",
-});
+/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
+const visuals = (html: string): string[] =>
+  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
 
 describe("CareersIntro", () => {
   it("is the page's h1 and the lead text from Payload", () => {
     const html = render(
       <CareersIntro
         intro={["Wir suchen Verstärkung.", "Feste Zeiten."]}
-        photo={null}
+        visual={null}
       />,
     );
 
@@ -111,23 +108,32 @@ describe("CareersIntro", () => {
     expect(html).toContain("Wir suchen Verstärkung.");
     expect(html).toContain("Feste Zeiten.");
     expect(count(html, /text-lead/g)).toBe(2);
-    expect(count(html, /<img/g)).toBe(0);
+    // Without a motif the text stands alone.
+    expect(visuals(html)).toEqual([]);
   });
 
-  it("shows the photo of the careers block next to the text, loaded first", () => {
+  it("draws the careers block's motif next to the text, as an image with its caption", () => {
     const html = render(
-      <CareersIntro intro={["Feste Zeiten."]} photo={photo("karriere")} />,
+      <CareersIntro intro={["Feste Zeiten."]} visual="werkbank" />,
     );
+    const [frame] = visuals(html);
 
-    expect(html).toContain('alt="Foto karriere"');
-    expect(html).toContain('loading="eager"');
-    expect(html.indexOf("<img")).toBeGreaterThan(html.indexOf("<h1"));
+    expect(count(html, /<img/g)).toBe(0);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
 
   it("is in English on /en", () => {
-    expect(
-      render(<CareersIntro intro={["We are hiring."]} photo={null} />, "en"),
-    ).toContain(">Careers</h1>");
+    const html = render(
+      <CareersIntro intro={["We are hiring."]} visual="werkbank" />,
+      "en",
+    );
+
+    expect(html).toContain(">Careers</h1>");
+    expect(html).toContain(`aria-label="${en.Visuals.werkbank}"`);
   });
 });
 
@@ -379,7 +385,7 @@ describe("AboutIntro", () => {
           "Georg Tannrieder hat die Werkstatt 1989 gegründet.",
           "Wir arbeiten im Umkreis von 40 km.",
         ]}
-        photo={null}
+        visual={null}
       />,
     );
 
@@ -391,7 +397,8 @@ describe("AboutIntro", () => {
     );
     expect(html).toContain("Wir arbeiten im Umkreis von 40 km.");
     expect(html).toMatch(/<p [^>]*>Meisterbetrieb<\/p>/);
-    expect(count(html, /<img/g)).toBe(0);
+    // Without a motif the text stands alone.
+    expect(visuals(html)).toEqual([]);
   });
 
   it("is in English on /en", () => {
@@ -399,27 +406,31 @@ describe("AboutIntro", () => {
       <AboutIntro
         title="Family business since 1989"
         story={["Founded in 1989."]}
-        photo={null}
+        visual="werkbank"
       />,
       "en",
     );
 
     expect(html).toContain("Master craftsman&#x27;s workshop");
+    expect(html).toContain(`aria-label="${en.Visuals.werkbank}"`);
   });
 
-  it("shows the photo of the workshop next to the story, loaded first", () => {
+  it("draws the workshop next to the story, as an image with its caption", () => {
     const html = render(
       <AboutIntro
         title="Familienbetrieb seit 1989"
         story={["Gegründet 1989."]}
-        photo={photo("about-werkstatt")}
+        visual="werkbank"
       />,
     );
+    const [frame] = visuals(html);
 
-    expect(count(html, /<img/g)).toBe(1);
-    expect(html).toContain('alt="Foto about-werkstatt"');
-    expect(html).toContain('loading="eager"');
-    expect(html).toContain("md:aspect-3/2");
+    expect(count(html, /<img/g)).toBe(0);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
 });
 

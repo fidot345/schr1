@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import de from "../../messages/de.json" with { type: "json" };
+import en from "../../messages/en.json" with { type: "json" };
 import {
   axeViolations,
   openAndScroll,
@@ -12,7 +14,9 @@ import {
  * and without JavaScript, the language switch keeps the project, and every
  * link to a project from the home page, the service pages and the project
  * pages opens a page. BRIEF.md stage 3. Slugs and counts are the seed's:
- * six projects, one kitchen, three cabinets.
+ * six projects, one kitchen, three cabinets. Since session D4 every picture
+ * is drawn in code (docs/css-visuals-analysis.md, 4): decorative on the
+ * cards, an image with its caption at the top of a project, no photos.
  */
 
 const VIEWPORTS = [
@@ -195,6 +199,81 @@ test("an unknown service in the filter shows all projects", async ({
       .getByRole("navigation", { name: "Referenzen nach Leistung filtern" })
       .getByRole("link", { name: "Alle" }),
   ).toHaveAttribute("aria-current", "page");
+});
+
+test.describe("pictures drawn in code", () => {
+  for (const [path, title] of [
+    ["/referenzen", "Referenzen"],
+    ["/en/projects", "Projects"],
+  ] as const) {
+    test(`${path} draws a decorative picture on each card, no photo`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const list = page.getByRole("region", { name: title });
+
+      await expect(list.locator("img")).toHaveCount(0);
+      await expect(list.getByRole("img")).toHaveCount(0);
+      const frames = list.locator('a > div.visual-frame[aria-hidden="true"]');
+      await expect(frames).toHaveCount(6);
+      // Every seeded project has a motif: no empty frame.
+      for (const frame of await frames.all()) {
+        expect(
+          await frame.evaluate((node) => node.childElementCount),
+        ).toBeGreaterThan(0);
+      }
+    });
+  }
+
+  for (const [path, messages, photos] of [
+    ["/referenzen/wohnkueche-in-eiche", de, "Bilder"],
+    ["/en/projects/open-plan-kitchen-in-oak", en, "Photos"],
+  ] as const) {
+    test(`${path} draws the cover at the top and has no "${photos}" section`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const main = page.locator("main");
+      const top = page.locator('section[aria-labelledby="referenz-titel"]');
+
+      await expect(main.locator("img")).toHaveCount(0);
+      await expect(top.getByRole("img")).toHaveCount(1);
+      await expect(top.getByRole("img")).toHaveAttribute(
+        "aria-label",
+        messages.Visuals.kueche,
+      );
+      expect(
+        await top.getByRole("img").evaluate((frame) => {
+          const { width, height } = frame.getBoundingClientRect();
+          return width > 300 && height > 200 && frame.childElementCount > 0;
+        }),
+      ).toBe(true);
+      // The neighbours are cards: decorative, named by their heading.
+      const more = page.locator('section[aria-labelledby="weitere-titel"]');
+      await expect(more.getByRole("img")).toHaveCount(0);
+      await expect(
+        more.locator('a > div.visual-frame[aria-hidden="true"]'),
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("heading", { name: photos, exact: true }),
+      ).toHaveCount(0);
+    });
+  }
+
+  test("a service page draws its projects' cards, decorative", async ({
+    page,
+  }) => {
+    await page.goto("/leistungen/schraenke-und-moebel");
+    const projects = page.locator(
+      'section[aria-labelledby="referenzen-titel"]',
+    );
+
+    await expect(projects.locator("img")).toHaveCount(0);
+    await expect(projects.getByRole("img")).toHaveCount(0);
+    await expect(
+      projects.locator('a > div.visual-frame[aria-hidden="true"]'),
+    ).toHaveCount(3);
+  });
 });
 
 test.describe("language switch on a project page at 1440 px", () => {

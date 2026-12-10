@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import de from "../../messages/de.json" with { type: "json" };
+import en from "../../messages/en.json" with { type: "json" };
 import {
   axeViolations,
   openAndScroll,
@@ -34,6 +36,25 @@ const PAGES = [
 const PAGE_PATH = /^(\/en)?\/(karriere|careers|ueber-uns|about)(\/[^/]+)?$/;
 
 const ACTION_BAR = "Schnellkontakt";
+
+/**
+ * The top of the page (the section named by its h1) has one picture drawn
+ * in code: an image with its caption from messages, not empty and not
+ * a file.
+ */
+const expectDrawing = async (page: Page, titleId: string, caption: string) => {
+  const top = page.locator(`section[aria-labelledby="${titleId}"]`);
+  const image = top.getByRole("img");
+  await expect(image).toHaveCount(1);
+  await expect(image).toHaveAttribute("aria-label", caption);
+  await expect(top.locator("img")).toHaveCount(0);
+  expect(
+    await image.evaluate((frame) => {
+      const { width, height } = frame.getBoundingClientRect();
+      return width > 300 && height > 200 && frame.childElementCount > 0;
+    }),
+  ).toBe(true);
+};
 
 /** The paths of all links on the page. */
 const linkPaths = (page: Page): Promise<string[]> =>
@@ -159,7 +180,7 @@ test.describe("metadata", () => {
 });
 
 test.describe("the about page", () => {
-  test("has the story with the workshop photo, the mark and the team without photos", async ({
+  test("has the story with the workshop drawing, the mark and the team without photos", async ({
     page,
   }) => {
     await page.goto("/ueber-uns");
@@ -181,20 +202,17 @@ test.describe("the about page", () => {
     await expect(team.getByText("seit 2003", { exact: true })).toBeVisible();
     await expect(team.locator("img")).toHaveCount(0);
 
-    // One photo: the workshop from the "Über uns" block, loaded first.
-    const photo = page.locator("main img");
-    await expect(photo).toHaveCount(1);
-    await expect(photo).toHaveAttribute("alt", /^Werkbank vor einem Fenster/);
-    await expect(photo).toHaveAttribute("loading", "eager");
-    expect(
-      await photo.evaluate((image) => (image as HTMLImageElement).naturalWidth),
-    ).toBeGreaterThan(0);
+    // No photo: the workshop of the "Über uns" block is drawn in code, an
+    // image with its caption from messages (session D4).
+    await expect(page.locator("main img")).toHaveCount(0);
+    await expectDrawing(page, "ueber-uns-titel", de.Visuals.werkbank);
   });
 
   test("is in English on /en/about", async ({ page }) => {
     await page.goto("/en/about");
 
     await expect(page.locator("h1")).toHaveText("Family business since 1989");
+    await expectDrawing(page, "ueber-uns-titel", en.Visuals.werkbank);
     const team = page.getByRole("region", { name: "The team" });
     await expect(team.locator("dt")).toHaveCount(10);
     await expect(
@@ -234,12 +252,11 @@ test.describe("the careers page", () => {
     ).toBeVisible();
   });
 
-  test("has the photo and why it is good to work here", async ({ page }) => {
+  test("has the drawing and why it is good to work here", async ({ page }) => {
     await page.goto("/karriere");
 
-    const photo = page.locator("main img");
-    await expect(photo).toHaveCount(1);
-    await expect(photo).toHaveAttribute("alt", /^Nahaufnahme: Ein Schreiner/);
+    await expect(page.locator("main img")).toHaveCount(0);
+    await expectDrawing(page, "karriere-titel", de.Visuals.werkbank);
     const benefits = page.getByRole("region", { name: "Was wir bieten" });
     await expect(benefits.getByRole("listitem")).toHaveCount(4);
     await expect(
@@ -247,6 +264,7 @@ test.describe("the careers page", () => {
     ).toBeVisible();
 
     await page.goto("/en/careers");
+    await expectDrawing(page, "karriere-titel", en.Visuals.werkbank);
     await expect(
       page.getByRole("region", { name: "What we offer" }).getByRole("listitem"),
     ).toHaveCount(4);

@@ -57,7 +57,7 @@ const TESTIMONIALS = 3;
 
 /**
  * The home page, from the mockup in design/: the sections in the order of
- * design/README.md. Texts and photos come from Payload (the HomePage global,
+ * design/README.md. Texts and the motifs of the pictures come from Payload (the HomePage global,
  * services, open jobs, testimonials and SiteSettings); headings, buttons
  * and the short intros of the sections from messages.
  */
@@ -89,13 +89,13 @@ export default async function HomePage({ params }: PageProps) {
       <Jobs
         title={careers.title}
         paragraphs={careers.paragraphs}
-        photo={careers.photo}
+        visual={careers.visual}
         jobs={jobs}
       />
       <AboutTeaser
         title={about.title}
         paragraphs={about.paragraphs}
-        photo={about.photo}
+        visual={about.visual}
       />
       <Testimonials testimonials={testimonials} />
       <Contact

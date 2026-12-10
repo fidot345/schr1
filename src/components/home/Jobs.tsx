@@ -3,35 +3,35 @@ import { TRIAL_DAY_HREF } from "@/components/careers/trial-day-href";
 import { useJobMeta } from "@/components/careers/useJobMeta";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/Button";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Section } from "@/components/ui/Section";
 import type { CareersBlock, JobListItem } from "@/lib/content";
 
-type JobsProps = Pick<CareersBlock, "title" | "paragraphs" | "photo"> & {
+type JobsProps = Pick<CareersBlock, "title" | "paragraphs" | "visual"> & {
   /** The open positions, in the admin panel's order. */
   jobs: JobListItem[];
 };
 
 /**
- * "Wir suchen Verstärkung", mockup 01g: the photo on the left and on the
+ * "Wir suchen Verstärkung", mockup 01g: the picture on the left and on the
  * right the heading and text of the "Karriere" block, the open positions
  * between lines, each a link with an arrow, and two buttons. Below 856px of
- * width the photo goes on top. Without open positions only the buttons
- * stay: /karriere says how to apply anyway.
+ * width the picture goes on top. It is drawn in code (CodeVisual) and stands
+ * alone, so it is an image with its caption. Without open positions only
+ * the buttons stay: /karriere says how to apply anyway.
  */
-export function Jobs({ title, paragraphs, photo, jobs }: JobsProps) {
+export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
   const t = useTranslations("HomePage");
   const jobMeta = useJobMeta();
 
   return (
     <Section labelledBy="jobs-titel">
       <Container className="flex flex-wrap items-center gap-14">
-        <CmsImage
-          photo={photo}
+        <CodeVisual
+          motif={visual}
           frameClassName="h-80 min-w-0 flex-[5_1_340px] md:h-130"
-          sizes="(min-width: 80rem) 500px, (min-width: 56rem) 42vw, 100vw"
         />
         <div className="min-w-0 flex-[7_1_460px]">
           <h2 id="jobs-titel" className="font-display text-h2">

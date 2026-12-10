@@ -12,7 +12,7 @@ import {
  * only the fields asked for, so a field the read forgets is missing here
  * too. Session D3: every card, service and project carries the motif of
  * its picture drawn in code (`visual`); a service no longer reads its
- * gallery.
+ * gallery, and since session D4 neither does a project.
  */
 
 type Doc = Record<string, unknown>;
@@ -76,7 +76,7 @@ const PROJECTS: Doc[] = [
     challenge: "Aufgabe.",
     solution: "Lösung.",
     cover: cover("projekt-wohnkueche"),
-    gallery: [],
+    gallery: [cover("projekt-wohnkueche-detail")],
     visual: "kueche",
     meta: {},
   },
@@ -198,5 +198,17 @@ describe("getProject", () => {
       slug: "innentueren-fuer-einen-altbau",
       visual: "tuer",
     });
+  });
+
+  it("no longer reads the gallery: the page has no photo section", async () => {
+    const project = await getProject("de", "wohnkueche-in-eiche");
+
+    expect(project).not.toHaveProperty("gallery");
+    const read = queries.find(
+      (query) =>
+        (query as Query).collection === "projects" && (query as Query).id === 7,
+    ) as Query;
+    expect(read.select).toMatchObject({ cover: true, visual: true });
+    expect(read.select).not.toHaveProperty("gallery");
   });
 });

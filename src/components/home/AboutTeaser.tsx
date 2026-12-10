@@ -1,20 +1,21 @@
 import { useTranslations } from "next-intl";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
 import type { AboutBlock } from "@/lib/content";
 
-type AboutTeaserProps = Pick<AboutBlock, "title" | "paragraphs" | "photo">;
+type AboutTeaserProps = Pick<AboutBlock, "title" | "paragraphs" | "visual">;
 
 /**
  * "Familienbetrieb seit 1989", mockup 01h: the "Über uns" block of the
- * admin panel with the link to the about page on the left, its photo on the
- * right, centered on each other. Below 856px of width the photo goes under
- * the text.
+ * admin panel with the link to the about page on the left, its picture on
+ * the right, centered on each other. Below 856px of width the picture goes
+ * under the text. The picture is drawn in code (CodeVisual); it stands
+ * alone, so it is an image with its caption.
  */
-export function AboutTeaser({ title, paragraphs, photo }: AboutTeaserProps) {
+export function AboutTeaser({ title, paragraphs, visual }: AboutTeaserProps) {
   const t = useTranslations("HomePage");
 
   return (
@@ -36,10 +37,9 @@ export function AboutTeaser({ title, paragraphs, photo }: AboutTeaserProps) {
             {t("aboutMore")}
           </TextLink>
         </div>
-        <CmsImage
-          photo={photo}
+        <CodeVisual
+          motif={visual}
           frameClassName="h-72 min-w-0 flex-[6_1_420px] md:h-110"
-          sizes="(min-width: 80rem) 640px, (min-width: 56rem) 50vw, 100vw"
         />
       </Container>
     </Section>
