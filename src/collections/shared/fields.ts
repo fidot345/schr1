@@ -3,11 +3,14 @@ import type {
   FieldHook,
   GroupField,
   NumberField,
+  SelectField,
+  SelectFieldSingleValidation,
   TextField,
   TextFieldSingleValidation,
   UploadField,
 } from "payload";
 import { SLUG_PATTERN, slugify } from "../../lib/slugify";
+import { VISUAL_MOTIFS, type VisualMotif } from "../../lib/visuals";
 
 const slugFromInputOrTitle: FieldHook = ({ value, siblingData }) => {
   if (typeof value === "string" && value.trim() !== "") {
@@ -116,12 +119,70 @@ export const textListField = ({
   ],
 });
 
+/**
+ * Optional since the drawings (visualField) took over: a new entry needs a
+ * drawing, not a photo. The photo fields go in session D6,
+ * docs/css-visuals-analysis.md, 3.4.
+ */
 export const coverField = (): UploadField => ({
   name: "cover",
   type: "upload",
   label: "Titelbild",
   relationTo: "media",
-  required: true,
+});
+
+/**
+ * Names of the motifs in the admin panel's select, in German and English.
+ * Keyed by VisualMotif, so a new motif in src/lib/visuals.ts cannot miss
+ * its name here. The captions for visitors live in messages (Visuals.*).
+ */
+export const VISUAL_MOTIF_LABELS: Record<
+  VisualMotif,
+  { de: string; en: string }
+> = {
+  werkbank: { de: "Werkbank mit Säge", en: "Workbench with saw" },
+  kueche: { de: "Küche", en: "Kitchen" },
+  schrank: { de: "Einbauschrank", en: "Built-in wardrobe" },
+  tuer: { de: "Holztür", en: "Wooden door" },
+  ausbau: { de: "Raum mit Holzverkleidung", en: "Room with wood panelling" },
+};
+
+const isVisualMotif = (value: unknown): value is VisualMotif =>
+  typeof value === "string" &&
+  (VISUAL_MOTIFS as readonly string[]).includes(value);
+
+const validateVisual =
+  (required: boolean): SelectFieldSingleValidation =>
+  (value) => {
+    if (value === null || value === undefined || value === "") {
+      return required ? "Bitte eine Zeichnung auswählen." : true;
+    }
+    return isVisualMotif(value) || "Diese Zeichnung gibt es nicht.";
+  };
+
+/**
+ * The picture of a page or a card: a motif drawn in code (CodeVisual), one
+ * for both languages. A required drawing is required through validate, not
+ * `required`: a NOT NULL column could not be added to the saved rows, and
+ * the migration fills them in.
+ */
+export const visualField = ({
+  required = false,
+  description,
+}: {
+  required?: boolean;
+  /** Where the drawing appears, in German and English. */
+  description: { de: string; en: string };
+}): SelectField => ({
+  name: "visual",
+  type: "select",
+  label: { de: "Zeichnung", en: "Drawing" },
+  options: VISUAL_MOTIFS.map((motif) => ({
+    value: motif,
+    label: VISUAL_MOTIF_LABELS[motif],
+  })),
+  validate: validateVisual(required),
+  admin: { description },
 });
 
 export const galleryField = (): UploadField => ({

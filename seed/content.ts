@@ -1,6 +1,7 @@
 /*
  * npm run seed: fills the database with the demo content (BRIEF.md
- * section 2) in German and English, with photos from seed/images/.
+ * section 2) in German and English, with photos from seed/images/ and,
+ * next to each photo, the motif of its drawing (CodeVisual).
  *
  * Safe to run again: every document is found by a stable key and updated
  * instead of created twice. An existing photo keeps its stored file: a run
@@ -207,6 +208,7 @@ const photo = (file: PhotoFile) => byKey(photoIds, file);
 const serviceIds = new Map<string, number>();
 for (const service of services) {
   const shared = {
+    visual: service.visual,
     cover: photo(service.cover),
     gallery: service.gallery.map(photo),
     order: service.order,
@@ -239,6 +241,7 @@ for (const project of projects) {
   const shared = {
     service: byKey(serviceIds, project.service),
     year: project.year,
+    visual: project.visual,
     cover: photo(project.cover),
     gallery: project.gallery.map(photo),
     order: project.order,
@@ -327,7 +330,11 @@ const savedHome = await payload.updateGlobal({
   depth: 0,
   context,
   data: {
-    hero: { ...home.de.hero, image: photo(homePage.heroImage) },
+    hero: {
+      ...home.de.hero,
+      visual: homePage.heroVisual,
+      image: photo(homePage.heroImage),
+    },
     featuredProjects: homePage.featuredProjects.map((slug) =>
       byKey(projectIds, slug),
     ),
@@ -337,11 +344,13 @@ const savedHome = await payload.updateGlobal({
     // No principles and no questions: neither the brief nor the mockup has texts for them yet.
     about: {
       ...home.de.about,
+      visual: homePage.aboutVisual,
       image: photo(homePage.aboutImage),
       principles: [],
     },
     careers: {
       ...home.de.careers,
+      visual: homePage.careersVisual,
       image: photo(homePage.careersImage),
       benefits: list(home.de.careers.benefits),
       faq: [],
@@ -371,6 +380,7 @@ await payload.updateGlobal({
   data: {
     hero: {
       ...home.en.hero,
+      visual: homePage.heroVisual,
       image: photo(homePage.heroImage),
       facts: home.en.hero.facts.map((fact, index) => ({
         ...fact,

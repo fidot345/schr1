@@ -115,6 +115,7 @@ const requiredFields: Record<string, string[]> = {
   "home-page": [
     "hero.title",
     "hero.text",
+    "hero.visual",
     "hero.image",
     "hero.facts.highlight",
     "hero.facts.text",
@@ -125,11 +126,13 @@ const requiredFields: Record<string, string[]> = {
     "sceneButton",
     "about.title",
     "about.text",
+    "about.visual",
     "about.image",
     "about.principles.title",
     "about.principles.text",
     "careers.title",
     "careers.text",
+    "careers.visual",
     "careers.image",
     "careers.benefits.text",
     "careers.faq.question",
@@ -316,12 +319,6 @@ describe("home page", () => {
   const rows = (count: number) =>
     Array.from({ length: count }, (_, index) => ({ id: String(index) }));
 
-  it("uses a photo from the media library for the first screen", () => {
-    const image = find(HomePage, "hero.image");
-    expect(prop(image, "relationTo")).toBe("media");
-    expect(prop(image, "required")).toBe(true);
-  });
-
   it("features exactly three different projects", async () => {
     const featured = find(HomePage, "featuredProjects");
     expect(prop(featured, "relationTo")).toBe("projects");
@@ -370,13 +367,13 @@ describe("home page", () => {
     expect(prop(field, "required")).not.toBe(true);
   });
 
-  it.each(["about.image", "careers.image"])(
+  it.each(["hero.image", "about.image", "careers.image"])(
     "has an optional photo from the media library at %s",
     (path) => {
       const image = find(HomePage, path);
       expect(image.type).toBe("upload");
       expect(prop(image, "relationTo")).toBe("media");
-      // A NOT NULL column could not be added to the saved home page row.
+      // The drawing (visual) took over; the photos go in session D6.
       expect(prop(image, "required")).not.toBe(true);
     },
   );

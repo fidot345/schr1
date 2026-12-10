@@ -1,6 +1,6 @@
 import type { GlobalConfig } from "payload";
 import { anyone, authenticated } from "../collections/shared/access";
-import { metaField } from "../collections/shared/fields";
+import { metaField, visualField } from "../collections/shared/fields";
 import { revalidateSite } from "../hooks/revalidate-site";
 import { exactRelations, exactRows } from "./validators";
 
@@ -51,12 +51,19 @@ export const HomePage: GlobalConfig = {
                   required: true,
                   localized: true,
                 },
+                visualField({
+                  required: true,
+                  description: {
+                    de: "Das große Bild des ersten Bildschirms. Gilt für beide Sprachen.",
+                    en: "The large picture of the first screen. Applies to both languages.",
+                  },
+                }),
                 {
                   name: "image",
                   type: "upload",
                   label: "Foto",
                   relationTo: "media",
-                  required: true,
+                  // Optional since the drawing (visual) took over; goes in D6.
                   admin: {
                     description:
                       "Großes Querformat, etwa die Werkstatt oder eine fertige Küche.",
@@ -231,6 +238,12 @@ export const HomePage: GlobalConfig = {
                     description: "Absätze mit einer Leerzeile trennen.",
                   },
                 },
+                visualField({
+                  description: {
+                    de: "Erscheint auf der Startseite und auf „Über uns“. Gilt für beide Sprachen.",
+                    en: "Appears on the home page and on “About us”. Applies to both languages.",
+                  },
+                }),
                 {
                   name: "image",
                   type: "upload",
@@ -296,6 +309,12 @@ export const HomePage: GlobalConfig = {
                       "Kurz über die Arbeit bei uns. Die offenen Stellen erscheinen darunter von selbst.",
                   },
                 },
+                visualField({
+                  description: {
+                    de: "Erscheint auf der Startseite und auf „Karriere“. Gilt für beide Sprachen.",
+                    en: "Appears on the home page and on “Careers”. Applies to both languages.",
+                  },
+                }),
                 {
                   name: "image",
                   type: "upload",

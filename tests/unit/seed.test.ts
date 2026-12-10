@@ -13,6 +13,7 @@ import {
 import { richText } from "../../seed/lexical";
 import { parseManifest } from "../../seed/manifest";
 import { SLUG_PATTERN } from "../../src/lib/slugify";
+import { VISUAL_MOTIFS } from "../../src/lib/visuals";
 
 const manifestText = readFileSync("seed/images/MANIFEST.md", "utf8");
 const langs = ["de", "en"] as const;
@@ -77,6 +78,16 @@ describe("seed content", () => {
     expect(PHOTOS).toContain(homePage.aboutImage);
     expect(PHOTOS).toContain(homePage.careersImage);
     expect(new Set([homePage.aboutImage, homePage.careersImage]).size).toBe(2);
+  });
+
+  it("gives every service, project and home page block a drawn motif", () => {
+    const motifs: readonly string[] = VISUAL_MOTIFS;
+    for (const entry of [...services, ...projects]) {
+      expect(motifs, entry.text.de.slug).toContain(entry.visual);
+    }
+    expect(motifs).toContain(homePage.heroVisual);
+    expect(motifs).toContain(homePage.aboutVisual);
+    expect(motifs).toContain(homePage.careersVisual);
   });
 
   it("starts every scene caption with the step's name", () => {
