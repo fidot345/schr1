@@ -73,6 +73,25 @@ describe("CodeVisual", () => {
     },
   );
 
+  it.each([false, true])(
+    "without a motif keeps the empty frame, hidden from screen readers (decorative: %s)",
+    (decorative) => {
+      const html = render(
+        <CodeVisual
+          motif={null}
+          frameClassName="aspect-3/2"
+          decorative={decorative}
+        />,
+      );
+
+      expect(html).toMatch(/^<div aria-hidden="true" class="[^"]*"><\/div>$/);
+      expect(classesOf(html)).toEqual(
+        expect.arrayContaining(["visual-frame", "bg-moos", "aspect-3/2"]),
+      );
+      expect(html).not.toContain('role="img"');
+    },
+  );
+
   it("keeps the frame of CmsImage and adds the classes of the page", () => {
     const html = render(
       <CodeVisual motif="kueche" frameClassName="h-80 md:h-130" />,

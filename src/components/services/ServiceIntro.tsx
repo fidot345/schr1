@@ -1,32 +1,34 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import type { Photo } from "@/lib/media";
 import type { ProjectType } from "@/lib/request-schema";
+import type { VisualMotif } from "@/lib/visuals";
 
 type ServiceIntroProps = {
   title: string;
   /** The paragraphs of the introduction. */
   intro: string[];
-  photo: Photo | null;
+  /** The service's picture drawn in code; null for an empty frame. */
+  visual: VisualMotif | null;
   /** The kind of work the request form starts with (?typ=); null for none. */
   requestType: ProjectType | null;
 };
 
 /**
  * The top of a service page, BRIEF.md section 2, laid out like the home
- * page's first screen (01b): from lg the text on the left and the cover on
- * the right, bottom edges level; below lg one column with the text first.
- * The cover is 4:5 on the phone and 3:2 from md (BRIEF.md section 3) and
- * the largest element on screen, so it loads first. The request button
- * opens the form with this service's kind of work chosen.
+ * page's first screen (01b): from lg the text on the left and the picture
+ * on the right, bottom edges level; below lg one column with the text first.
+ * The picture is drawn in code (CodeVisual), 4:5 on the phone and 3:2 from
+ * md (BRIEF.md section 3); it stands alone, so it is an image with its
+ * caption. The request button opens the form with this service's kind of
+ * work chosen.
  */
 export function ServiceIntro({
   title,
   intro,
-  photo,
+  visual,
   requestType,
 }: ServiceIntroProps) {
   const t = useTranslations("ServicePage");
@@ -62,11 +64,9 @@ export function ServiceIntro({
           </ButtonLink>
         </div>
         <div className="min-w-0 lg:flex-[1.4_1_520px]">
-          <CmsImage
-            photo={photo}
+          <CodeVisual
+            motif={visual}
             frameClassName="aspect-4/5 md:aspect-3/2"
-            sizes="(min-width: 80rem) 700px, (min-width: 64rem) 58vw, 100vw"
-            priority
           />
         </div>
       </Container>

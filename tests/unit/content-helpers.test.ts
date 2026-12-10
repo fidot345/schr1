@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isPopulated, populated, toPhoto } from "@/lib/media";
 import { logoWordOf, paragraphs } from "@/lib/text";
+import { toVisual, VISUAL_MOTIFS } from "@/lib/visuals";
 import type { Media } from "@/payload-types";
 
 const media = (overrides: Partial<Media> = {}): Media => ({
@@ -59,6 +60,22 @@ describe("toPhoto", () => {
     expect(toPhoto(media({ url: null }))).toBeNull();
     expect(toPhoto(media({ width: null }))).toBeNull();
     expect(toPhoto(media({ alt: "" }))).toBeNull();
+  });
+});
+
+describe("toVisual", () => {
+  it("keeps every motif the code draws", () => {
+    for (const motif of VISUAL_MOTIFS) {
+      expect(toVisual(motif)).toBe(motif);
+    }
+  });
+
+  it("is null for an empty field and a key the code does not draw", () => {
+    expect(toVisual(null)).toBeNull();
+    expect(toVisual(undefined)).toBeNull();
+    expect(toVisual("")).toBeNull();
+    expect(toVisual("sofa")).toBeNull();
+    expect(toVisual("Kueche")).toBeNull();
   });
 });
 

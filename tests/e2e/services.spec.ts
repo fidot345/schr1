@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import de from "../../messages/de.json" with { type: "json" };
+import en from "../../messages/en.json" with { type: "json" };
 import {
   axeViolations,
   openAndScroll,
@@ -11,6 +13,8 @@ import {
  * 1920 px, canonical and language alternates, the language switch keeps the
  * service, and every link to a service from the menu, the footer and the
  * cards opens a page. BRIEF.md stage 3. The slugs are the ones of the seed.
+ * Since session D3 the pictures of these pages are drawn in code
+ * (docs/css-visuals-analysis.md, 4) and a service has no "Bilder" section.
  */
 
 const VIEWPORTS = [
@@ -71,6 +75,54 @@ test.describe("services pages from 360 to 1920 px", () => {
         );
         expect(overflow, `${width} px`).toBe(0);
       }
+    });
+  }
+});
+
+test.describe("pictures drawn in code", () => {
+  for (const [path, title] of [
+    ["/leistungen", "Leistungen"],
+    ["/en/services", "Services"],
+  ] as const) {
+    test(`${path} draws a decorative picture on each card, no photo`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const list = page.getByRole("region", { name: title, exact: true });
+
+      await expect(list.locator("img")).toHaveCount(0);
+      await expect(list.getByRole("img")).toHaveCount(0);
+      const frames = list.locator('a > div.visual-frame[aria-hidden="true"]');
+      await expect(frames).toHaveCount(4);
+      // Each card draws its motif: the frame is not empty.
+      for (const frame of await frames.all()) {
+        expect(
+          await frame.evaluate((node) => node.childElementCount),
+        ).toBeGreaterThan(0);
+      }
+    });
+  }
+
+  for (const [path, messages, gallery] of [
+    ["/leistungen/kuechen", de, "Bilder"],
+    ["/en/services/kitchens", en, "Photos"],
+  ] as const) {
+    test(`${path} draws the kitchen at the top and has no "${gallery}" section`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const top = page.locator('section[aria-labelledby="leistung-titel"]');
+
+      await expect(top.getByRole("img")).toHaveCount(1);
+      await expect(top.getByRole("img")).toHaveAttribute(
+        "aria-label",
+        messages.Visuals.kueche,
+      );
+      await expect(top.locator("img")).toHaveCount(0);
+      await expect(page.locator("#bilder-titel")).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: gallery, exact: true }),
+      ).toHaveCount(0);
     });
   }
 });

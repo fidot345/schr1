@@ -22,6 +22,7 @@ import type {
 } from "@/lib/content";
 import type { Photo } from "@/lib/media";
 import { sceneStep } from "@/lib/text";
+import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import { classesOf, render, tagWithId } from "./support/render";
@@ -72,10 +73,15 @@ const photo = (name: string): Photo => ({
 /** The <img> tags of the markup. */
 const images = (html: string): string[] => html.match(/<img [^>]*>/g) ?? [];
 
+/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
+const visuals = (html: string): string[] =>
+  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
+
 const hero: HomeContent["hero"] = {
   title: "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
   text: "Küchen, Einbauschränke, Türen und Innenausbau – geplant, gebaut und montiert von unserem Team.",
   photo: photo("hero-1"),
+  visual: "werkbank",
   facts: [
     { id: "a", highlight: "Meisterbetrieb", text: "seit 1989" },
     { id: "b", highlight: "Neun Leute", text: "in der eigenen Werkstatt" },
@@ -83,17 +89,20 @@ const hero: HomeContent["hero"] = {
   ],
 };
 
-const services: ServiceCard[] = [
-  ["kuechen", "Küchen"],
-  ["schraenke-und-moebel", "Schränke & Möbel"],
-  ["tueren", "Türen"],
-  ["innenausbau", "Innenausbau"],
-].map(([slug, title], index) => ({
+const services: ServiceCard[] = (
+  [
+    ["kuechen", "Küchen", "kueche"],
+    ["schraenke-und-moebel", "Schränke & Möbel", "schrank"],
+    ["tueren", "Türen", "tuer"],
+    ["innenausbau", "Innenausbau", "ausbau"],
+  ] as const
+).map(([slug, title, visual], index) => ({
   id: index + 1,
   slug,
   title,
   summary: `${title}: eine Zeile.`,
   photo: photo(slug),
+  visual,
 }));
 
 const CAPTIONS = [
@@ -119,6 +128,7 @@ const project = (
   objectType: string,
   year: number,
   duration: string,
+  visual: VisualMotif,
 ): FeaturedProject => ({
   id,
   slug,
@@ -127,6 +137,7 @@ const project = (
   year,
   duration,
   photo: photo(slug),
+  visual,
 });
 
 const featuredProjects = [
@@ -137,6 +148,7 @@ const featuredProjects = [
     "Einfamilienhaus",
     2025,
     "9 Wochen",
+    "kueche",
   ),
   project(
     2,
@@ -145,6 +157,7 @@ const featuredProjects = [
     "Dachgeschosswohnung",
     2025,
     "6 Wochen",
+    "schrank",
   ),
   project(
     3,
@@ -153,6 +166,7 @@ const featuredProjects = [
     "Altbau",
     2024,
     "8 Wochen",
+    "tuer",
   ),
 ];
 
@@ -243,22 +257,38 @@ describe("Hero", () => {
     expect(html).toContain('href="/karriere"');
   });
 
-  it("shows the photo from Payload first, with its alt text and focal point", () => {
-    const [image] = images(html);
+  it("draws the motif from the admin panel as an image with its caption from messages", () => {
+    const [frame] = visuals(html);
 
-    expect(images(html)).toHaveLength(1);
-    expect(image).toContain('alt="Foto hero-1"');
-    expect(image).toContain('loading="eager"');
-    expect(image).toContain('fetchPriority="high"');
-    expect(image).toContain("object-position:50% 30%");
+    expect(images(html)).toEqual([]);
+    expect(visuals(html)).toHaveLength(1);
+    expect(frame).toContain('role="img"');
+    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(render(<Hero {...hero} />, "en")).toContain(
+      `aria-label="${en.Visuals.werkbank}"`,
+    );
   });
 
-  it("puts the photo first below lg and runs it edge to edge on the phone", () => {
-    const frame = html.match(/<div class="[^"]*order-first[^"]*">/)?.[0] ?? "";
+  it("puts the picture first below lg and runs it edge to edge on the phone", () => {
+    const [frame] = visuals(html);
 
+    expect(frame).toContain("order-first");
     expect(frame).toContain("-mx-gutter");
     expect(frame).toContain("max-md:rounded-none");
+    expect(frame).toContain("max-md:border-x-0");
     expect(frame).toContain("lg:order-none");
+    // The frame of the photo before it: the layout stays where it was.
+    expect(frame).toContain("h-67.5");
+    expect(frame).toContain("lg:h-140");
+    expect(frame).toContain("lg:flex-[1.4_1_520px]");
+  });
+
+  it("keeps the empty frame, hidden from screen readers, when no motif is chosen", () => {
+    const [frame] = visuals(render(<Hero {...hero} visual={null} />));
+
+    expect(frame).toContain('aria-hidden="true"');
+    expect(frame).not.toContain('role="img"');
+    expect(frame).toContain("lg:h-140");
   });
 
   it("lists the facts with the highlighted part in bold", () => {
@@ -271,7 +301,8 @@ describe("Hero", () => {
     const bare = render(<Hero {...hero} facts={[]} />);
 
     expect(bare).not.toContain("<ul");
-    expect(bare).not.toContain("border-linie");
+    // The rule above the facts; the picture's frame has a border of its own.
+    expect(bare).not.toContain("border-t border-linie pt-6");
   });
 });
 
@@ -284,19 +315,22 @@ describe("Services", () => {
     expect(html).toContain(de.HomePage.servicesIntro);
   });
 
-  it("shows a card per service, each a link with its photo and an h3", () => {
+  it("shows a card per service, each a link with its picture and an h3", () => {
     expect(count(html, /<li>/g)).toBe(4);
     expect(count(html, /<h3 /g)).toBe(4);
-    expect(images(html)).toHaveLength(4);
+    expect(visuals(html)).toHaveLength(4);
     expect(count(html, /aspect-4\/3/g)).toBe(4);
     expect(html).toContain('href="/leistungen/kuechen"');
     expect(html).toContain("Küchen: eine Zeile.");
   });
 
-  it("loads the photos lazily: they are below the first screen", () => {
-    for (const image of images(html)) {
-      expect(image).toContain('loading="lazy"');
+  it("draws the pictures in code, decorative: the h3 names the card's link", () => {
+    expect(images(html)).toEqual([]);
+    for (const frame of visuals(html)) {
+      expect(frame).toContain('aria-hidden="true"');
     }
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain(de.Visuals.kueche);
   });
 
   it("speaks English on /en", () => {

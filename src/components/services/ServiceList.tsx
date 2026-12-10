@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import type { ServiceCard } from "@/lib/content";
@@ -12,8 +12,9 @@ type ServiceListProps = {
 /**
  * The top of /leistungen, BRIEF.md section 2: the page title, a short
  * introduction and the services, larger than on the home page (01c): two
- * columns from md, each card a photo, a title and one line; the whole card
- * is the link.
+ * columns from md, each card a picture drawn in code, a title and one
+ * line; the whole card is the link. The picture is decorative: the card's
+ * heading names the service.
  */
 export function ServiceList({ services }: ServiceListProps) {
   const t = useTranslations("ServicesPage");
@@ -30,7 +31,7 @@ export function ServiceList({ services }: ServiceListProps) {
         </h1>
         <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
         <ul className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
-          {services.map((service, index) => (
+          {services.map((service) => (
             <li key={service.id}>
               <AppLink
                 href={{
@@ -39,12 +40,10 @@ export function ServiceList({ services }: ServiceListProps) {
                 }}
                 className="group flex flex-col gap-4 text-graphit no-underline"
               >
-                <CmsImage
-                  photo={service.photo}
+                <CodeVisual
+                  motif={service.visual}
                   frameClassName="aspect-4/3"
-                  sizes="(min-width: 80rem) 600px, (min-width: 48rem) 50vw, 100vw"
-                  // On the phone the first photo is the largest element on screen.
-                  priority={index === 0}
+                  decorative
                 />
                 <div>
                   <h2 className="font-display text-h3 group-hover:text-tannengruen-dunkel group-hover:underline">

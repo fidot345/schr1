@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CmsImage } from "@/components/ui/CmsImage";
+import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -12,9 +12,11 @@ type ServicesProps = {
 };
 
 /**
- * "Was wir bauen", mockup 01c: a row of cards, each a 4:3 photo, a title and
- * the service's one line; the whole card is the link to the service. As
- * many columns as fit, 240px wide at least.
+ * "Was wir bauen", mockup 01c: a row of cards, each a 4:3 picture drawn in
+ * code, a title and the service's one line; the whole card is the link to
+ * the service. The picture is decorative: the card's heading names the
+ * service, and the link keeps a short name. As many columns as fit, 240px
+ * wide at least.
  */
 export function Services({ services }: ServicesProps) {
   const t = useTranslations("HomePage");
@@ -37,10 +39,10 @@ export function Services({ services }: ServicesProps) {
                 }}
                 className="group flex flex-col gap-4 text-graphit no-underline"
               >
-                <CmsImage
-                  photo={service.photo}
+                <CodeVisual
+                  motif={service.visual}
                   frameClassName="aspect-4/3"
-                  sizes="(min-width: 80rem) 280px, (min-width: 64rem) 30vw, (min-width: 36rem) 50vw, 100vw"
+                  decorative
                 />
                 <div>
                   <h3 className="font-display text-h3 group-hover:text-tannengruen-dunkel group-hover:underline">
