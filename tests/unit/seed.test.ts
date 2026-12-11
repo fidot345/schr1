@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   homePage,
   jobs,
-  PHOTOS,
   projects,
   services,
   siteSettings,
@@ -11,49 +10,16 @@ import {
   testimonials,
 } from "../../seed/data";
 import { richText } from "../../seed/lexical";
-import { parseManifest } from "../../seed/manifest";
 import { SLUG_PATTERN } from "../../src/lib/slugify";
 import { VISUAL_MOTIFS } from "../../src/lib/visuals";
 
-const manifestText = readFileSync("seed/images/MANIFEST.md", "utf8");
 const langs = ["de", "en"] as const;
 
-describe("seed manifest", () => {
-  const manifest = parseManifest(manifestText);
-
-  it("describes exactly the photos the seed uploads", () => {
-    expect(manifest.map((entry) => entry.file).sort()).toEqual(
-      [...PHOTOS].sort(),
-    );
-  });
-
-  it("points to files that exist", () => {
-    for (const file of PHOTOS) {
-      expect(existsSync(`seed/images/${file}`), file).toBe(true);
-    }
-  });
-
-  it("has author, https source, license and both alt texts", () => {
-    for (const entry of manifest) {
-      expect(entry.credit, entry.file).not.toBe("");
-      expect(entry.source, entry.file).toMatch(/^https:\/\/\S+$/);
-      expect(["unsplash", "pexels"]).toContain(entry.license);
-      expect(entry.alt.de.length, entry.file).toBeGreaterThan(20);
-      expect(entry.alt.en.length, entry.file).toBeGreaterThan(20);
-    }
-  });
-
-  it("uses a different source link for every photo, the seed key", () => {
-    const sources = manifest.map((entry) => entry.source);
-    expect(new Set(sources).size).toBe(sources.length);
-  });
-
-  it("refuses a photo without alt text", () => {
-    const broken = manifestText.replace(
-      /\| hero-1\.jpg \| Ein Handwerker.*\n/,
-      "",
-    );
-    expect(() => parseManifest(broken)).toThrow(/no alt text for hero-1\.jpg/);
+describe("seed without photos", () => {
+  it("uploads no files: the pictures are drawn in code", () => {
+    const seed = readFileSync("seed/content.ts", "utf8");
+    expect(seed).not.toMatch(/collection: "media"|filePath|readFile/);
+    expect(existsSync("seed/images")).toBe(false);
   });
 });
 
@@ -71,13 +37,6 @@ describe("seed content", () => {
       expect(homePage.text[lang].careers.benefits).toHaveLength(4);
     }
     expect(homePage.featuredProjects).toHaveLength(3);
-  });
-
-  it("gives the about and careers blocks photos the seed uploads", () => {
-    expect(PHOTOS).toContain(homePage.heroImage);
-    expect(PHOTOS).toContain(homePage.aboutImage);
-    expect(PHOTOS).toContain(homePage.careersImage);
-    expect(new Set([homePage.aboutImage, homePage.careersImage]).size).toBe(2);
   });
 
   it("gives every service, project and home page block a drawn motif", () => {

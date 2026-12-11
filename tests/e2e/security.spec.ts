@@ -32,7 +32,7 @@ const WITH_HEADERS = [
   "/gibt-es-nicht",
   "/robots.txt",
   "/de/og/site.png",
-  "/api/media?limit=1",
+  "/api/services?limit=1",
   "/admin/login",
 ];
 
@@ -138,14 +138,26 @@ test.describe("security headers", () => {
     expect(page.headers()["cross-origin-opener-policy"]).toBeUndefined();
   });
 
-  test("a photo from Payload answers with them", async ({ request }) => {
-    const media = await request.get("/api/media?limit=1&depth=0");
-    const { docs } = (await media.json()) as { docs: { url: string }[] };
-    const response = await request.get(docs[0].url);
+  test("an image file of the site answers with them", async ({ request }) => {
+    const response = await request.get("/textures/oak/color.webp");
 
     expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toMatch(/^image\//);
+    expect(response.headers()["content-type"]).toBe("image/webp");
     expect(response.headers()).toMatchObject(HEADERS);
+  });
+
+  /*
+   * No photos since session D6: the Media collection is gone and the image
+   * optimizer takes no path (images.localPatterns is empty, next.config.ts).
+   */
+  test("there are no photos to load and nothing to optimize", async ({
+    request,
+  }) => {
+    expect((await request.get("/api/media?limit=1")).status()).toBe(404);
+    const optimized = await request.get(
+      "/_next/image?url=%2Ftextures%2Foak%2Fcolor.webp&w=640&q=75",
+    );
+    expect(optimized.status()).toBe(400);
   });
 });
 

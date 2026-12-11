@@ -1,23 +1,16 @@
 /*
  * npm run seed: fills the database with the demo content (BRIEF.md
- * section 2) in German and English, with photos from seed/images/ and,
- * next to each photo, the motif of its drawing (CodeVisual).
+ * section 2) in German and English. Pictures are motifs drawn in code
+ * (CodeVisual, field `visual`); the seed uploads no files.
  *
  * Safe to run again: every document is found by a stable key and updated
- * instead of created twice. An existing photo keeps its stored file: a run
- * does not upload it again.
- *
- * With NODE_ENV=production the seed needs BLOB_READ_WRITE_TOKEN of the
- * target environment (see seed/media-storage.ts). Demo documents are reset to the values below,
+ * instead of created twice. Demo documents are reset to the values below,
  * edits made in the admin panel to these documents are overwritten.
  *
- * Keys: photos by their source link, services, projects and jobs by the
- * German slug, team by name, testimonials by the German author line.
+ * Keys: services, projects and jobs by the German slug, team by name,
+ * testimonials by the German author line.
  */
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   type CollectionSlug,
   getPayload,
@@ -29,21 +22,12 @@ import config from "../src/payload.config";
 import {
   homePage,
   jobs,
-  PHOTOS,
-  type PhotoFile,
   projects,
   services,
   siteSettings,
   team,
   testimonials,
 } from "./data";
-import { parseManifest } from "./manifest";
-import { assertMediaStorage } from "./media-storage";
-
-assertMediaStorage(process.env);
-
-const dirname = path.dirname(fileURLToPath(import.meta.url));
-const imagesDir = path.join(dirname, "images");
 
 /** Seed runs outside Next.js, so the revalidate hook must stay quiet. */
 const context = { disableRevalidate: true };
@@ -130,87 +114,12 @@ const byKey = (ids: Map<string, number>, key: string): number => {
   return id;
 };
 
-payload.logger.info(
-  process.env.BLOB_READ_WRITE_TOKEN
-    ? "Seed: photos go to Vercel Blob."
-    : "Seed: BLOB_READ_WRITE_TOKEN is empty, photos go to the local media/ folder.",
-);
-
-// Photos
-
-const manifest = parseManifest(
-  await readFile(path.join(imagesDir, "MANIFEST.md"), "utf8"),
-);
-const photoIds = new Map<string, number>();
-
-for (const file of PHOTOS) {
-  const entry = manifest.find((item) => item.file === file);
-  if (!entry) {
-    throw new Error(`seed: ${file} is missing in MANIFEST.md`);
-  }
-  const data: RequiredDataFromCollectionSlug<"media"> = {
-    alt: entry.alt.de,
-    credit: entry.credit,
-    source: entry.source,
-    license: entry.license,
-  };
-  const found = await payload.find({
-    collection: "media",
-    where: { source: { equals: entry.source } },
-    locale: "de",
-    depth: 0,
-    limit: 2,
-    pagination: false,
-  });
-  if (found.docs.length > 1) {
-    throw new Error(`media: more than one photo from ${entry.source}`);
-  }
-  const existing = found.docs[0];
-  let id: number;
-  if (existing) {
-    id = existing.id;
-    await payload.update({
-      collection: "media",
-      id,
-      data,
-      locale: "de",
-      depth: 0,
-      context,
-    });
-    count("media", "updated");
-  } else {
-    const doc = await payload.create({
-      collection: "media",
-      data,
-      filePath: path.join(imagesDir, file),
-      locale: "de",
-      depth: 0,
-      context,
-    });
-    id = doc.id;
-    count("media", "created");
-  }
-  await payload.update({
-    collection: "media",
-    id,
-    data: { alt: entry.alt.en },
-    locale: "en",
-    depth: 0,
-    context,
-  });
-  photoIds.set(file, id);
-}
-
-const photo = (file: PhotoFile) => byKey(photoIds, file);
-
 // Services
 
 const serviceIds = new Map<string, number>();
 for (const service of services) {
   const shared = {
     visual: service.visual,
-    cover: photo(service.cover),
-    gallery: service.gallery.map(photo),
     order: service.order,
   };
   const localized = (lang: "de" | "en") => {
@@ -242,8 +151,6 @@ for (const project of projects) {
     service: byKey(serviceIds, project.service),
     year: project.year,
     visual: project.visual,
-    cover: photo(project.cover),
-    gallery: project.gallery.map(photo),
     order: project.order,
   };
   const id = await upsert(
@@ -333,7 +240,6 @@ const savedHome = await payload.updateGlobal({
     hero: {
       ...home.de.hero,
       visual: homePage.heroVisual,
-      image: photo(homePage.heroImage),
     },
     featuredProjects: homePage.featuredProjects.map((slug) =>
       byKey(projectIds, slug),
@@ -345,13 +251,11 @@ const savedHome = await payload.updateGlobal({
     about: {
       ...home.de.about,
       visual: homePage.aboutVisual,
-      image: photo(homePage.aboutImage),
       principles: [],
     },
     careers: {
       ...home.de.careers,
       visual: homePage.careersVisual,
-      image: photo(homePage.careersImage),
       benefits: list(home.de.careers.benefits),
       faq: [],
     },
@@ -381,7 +285,6 @@ await payload.updateGlobal({
     hero: {
       ...home.en.hero,
       visual: homePage.heroVisual,
-      image: photo(homePage.heroImage),
       facts: home.en.hero.facts.map((fact, index) => ({
         ...fact,
         id: factIds[index],

@@ -23,7 +23,6 @@ import type {
   ServiceCard,
   TestimonialItem,
 } from "@/lib/content";
-import type { Photo } from "@/lib/media";
 import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
@@ -65,14 +64,6 @@ vi.mock("@/i18n/navigation", () => ({
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
-const photo = (name: string): Photo => ({
-  src: `/api/media/file/${name}.jpg`,
-  alt: `Foto ${name}`,
-  width: 2400,
-  height: 1600,
-  position: "50% 30%",
-});
-
 /** The <img> tags of the markup. */
 const images = (html: string): string[] => html.match(/<img [^>]*>/g) ?? [];
 
@@ -83,7 +74,6 @@ const visuals = (html: string): string[] =>
 const hero: HomeContent["hero"] = {
   title: "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
   text: "Küchen, Einbauschränke, Türen und Innenausbau – geplant, gebaut und montiert von unserem Team.",
-  photo: photo("hero-1"),
   visual: "werkbank",
   facts: [
     { id: "a", highlight: "Meisterbetrieb", text: "seit 1989" },
@@ -104,7 +94,6 @@ const services: ServiceCard[] = (
   slug,
   title,
   summary: `${title}: eine Zeile.`,
-  photo: photo(slug),
   visual,
 }));
 
@@ -139,7 +128,6 @@ const project = (
   objectType,
   year,
   duration,
-  photo: photo(slug),
   visual,
 });
 

@@ -6,7 +6,6 @@ import { ProjectList } from "@/components/projects/ProjectList";
 import { ProjectNeighbors } from "@/components/projects/ProjectNeighbors";
 import { ProjectStory } from "@/components/projects/ProjectStory";
 import type { ProjectCard as ProjectCardData } from "@/lib/content";
-import type { Photo } from "@/lib/media";
 import { PROJECT_FILTER_PARAM, selectedService } from "@/lib/project-filter";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
@@ -56,27 +55,18 @@ vi.mock("@/i18n/navigation", () => ({
   },
 }));
 
-const photo = (name: string): Photo => ({
-  src: `/api/media/file/${name}.jpg`,
-  alt: `Foto ${name}`,
-  width: 2400,
-  height: 1600,
-  position: "50% 50%",
-});
-
 const project = (
   id: number,
   slug: string,
   title: string,
-  withPhoto = true,
+  withVisual = true,
 ): ProjectCardData => ({
   id,
   title,
   slug,
   objectType: "Einfamilienhaus",
   year: 2025,
-  photo: withPhoto ? photo(slug) : null,
-  visual: withPhoto ? "kueche" : null,
+  visual: withVisual ? "kueche" : null,
 });
 
 const services = [

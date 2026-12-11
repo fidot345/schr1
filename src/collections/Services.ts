@@ -2,8 +2,6 @@ import type { CollectionConfig } from "payload";
 import { revalidateSiteHooks } from "../hooks/revalidate-site";
 import { publicRead } from "./shared/access";
 import {
-  coverField,
-  galleryField,
   metaField,
   orderField,
   slugField,
@@ -77,8 +75,6 @@ export const Services: CollectionConfig = {
         en: "Appears on the service's cards and at the top of its page. Applies to both languages.",
       },
     }),
-    coverField(),
-    galleryField(),
     orderField(),
     metaField(),
   ],

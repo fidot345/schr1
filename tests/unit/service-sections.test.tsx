@@ -7,7 +7,6 @@ import { ServiceList } from "@/components/services/ServiceList";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
 import { ServiceProjects } from "@/components/services/ServiceProjects";
 import type { ServiceCard } from "@/lib/content";
-import type { Photo } from "@/lib/media";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import { render, tagWithId } from "./support/render";
@@ -45,21 +44,12 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-const photo = (name: string): Photo => ({
-  src: `/api/media/file/${name}.jpg`,
-  alt: `Foto ${name}`,
-  width: 2400,
-  height: 1600,
-  position: "50% 50%",
-});
-
 const services: ServiceCard[] = [
   {
     id: 1,
     title: "Küchen",
     slug: "kuechen",
     summary: "Küchen nach Maß.",
-    photo: photo("kueche"),
     visual: "kueche",
   },
   {
@@ -67,7 +57,6 @@ const services: ServiceCard[] = [
     title: "Türen",
     slug: "tueren",
     summary: "Innentüren aus Holz.",
-    photo: null,
     visual: null,
   },
 ];
@@ -240,7 +229,6 @@ describe("ServiceProjects", () => {
             slug: "wohnkueche-in-eiche",
             objectType: "Einfamilienhaus",
             year: 2025,
-            photo: photo("wohnkueche"),
             visual: "kueche",
           },
         ]}

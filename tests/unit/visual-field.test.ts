@@ -13,6 +13,7 @@ import {
   PROJECT_VISUALS,
   SERVICE_VISUALS,
 } from "../../src/migrations/20261210_131136_visual_fields";
+import { FALLBACK_VISUAL as REMOVE_PHOTOS_FALLBACK } from "../../src/migrations/20261210_164510_remove_photos";
 
 /** The field at a dot path, through groups, rows and tabs. */
 const findField = (fields: Field[], path: string): Field => {
@@ -79,9 +80,12 @@ const OPTIONAL = [
 
 const ALL = [...REQUIRED, ...OPTIONAL];
 
+type SnapshotColumn = { name: string; notNull: boolean };
+
 /** The newest schema snapshot payload migrate:create wrote. */
 const latestSnapshot = (): {
   enums: Record<string, { name: string; values: string[] }>;
+  tables: Record<string, { columns: Record<string, SnapshotColumn> }>;
 } => {
   const file = readdirSync("src/migrations")
     .filter((name) => name.endsWith(".json"))
@@ -137,11 +141,11 @@ describe("visual field", () => {
   });
 
   it.each(REQUIRED)(
-    "%s %s: needs a motif, but keeps its column nullable",
+    "%s %s: needs a motif, required in the database too",
     (_, fields, path) => {
       const field = asSelect(findField(fields, path));
-      // A NOT NULL column could not be added to the saved rows.
-      expect(field.required).not.toBe(true);
+      // NOT NULL since remove_photos, which first filled the empty rows.
+      expect(field.required).toBe(true);
       for (const motif of VISUAL_MOTIFS) {
         expect(validate(field, motif), motif).toBe(true);
       }
@@ -166,18 +170,38 @@ describe("visual field", () => {
     },
   );
 
-  it("keeps the photo fields, now optional", () => {
+  it("is the only picture: the photo fields are gone", () => {
     for (const [fields, path] of [
       [Services.fields, "cover"],
+      [Services.fields, "gallery"],
       [Projects.fields, "cover"],
+      [Projects.fields, "gallery"],
       [HomePage.fields, "hero.image"],
       [HomePage.fields, "about.image"],
       [HomePage.fields, "careers.image"],
     ] as const) {
-      const field = findField(fields, path);
-      expect(field.type, path).toBe("upload");
-      expect((field as { required?: boolean }).required, path).not.toBe(true);
+      expect(findOptional(fields, path), path).toBeUndefined();
     }
+  });
+
+  it("has NOT NULL columns exactly where the field is required", () => {
+    const { tables } = latestSnapshot();
+    const column = (table: string, name: string) =>
+      tables[`public.${table}`]?.columns[name]?.notNull;
+    expect(column("services", "visual")).toBe(true);
+    expect(column("projects", "visual")).toBe(true);
+    expect(column("home_page", "hero_visual")).toBe(true);
+    expect(column("home_page", "about_visual")).toBe(false);
+    expect(column("home_page", "careers_visual")).toBe(false);
+  });
+
+  it("has no Media tables left in the schema", () => {
+    const names = Object.keys(latestSnapshot().tables);
+    expect(names.filter((name) => /media|_rels$/.test(name))).toEqual([
+      "public.payload_locked_documents_rels",
+      "public.payload_preferences_rels",
+      "public.home_page_rels",
+    ]);
   });
 
   it("has a migration for every motif: the newest schema snapshot lists them all", () => {
@@ -215,6 +239,7 @@ describe("visual_fields migration", () => {
       ...Object.values(PROJECT_VISUALS),
       ...Object.values(HOME_VISUALS),
       FALLBACK_VISUAL,
+      REMOVE_PHOTOS_FALLBACK,
     ]) {
       expect(motifs).toContain(motif);
     }

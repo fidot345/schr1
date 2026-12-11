@@ -10,7 +10,6 @@ import type {
 } from "payload";
 import { describe, expect, it } from "vitest";
 import { Jobs } from "../../src/collections/Jobs";
-import { Media } from "../../src/collections/Media";
 import { Projects } from "../../src/collections/Projects";
 import { Services } from "../../src/collections/Services";
 import { Team } from "../../src/collections/Team";
@@ -87,7 +86,7 @@ const validate = (
   return fn(value, validateOptions(siblingData));
 };
 
-const collections = [Services, Projects, Jobs, Team, Testimonials, Media];
+const collections = [Services, Projects, Jobs, Team, Testimonials];
 
 const sidebarNames: Record<string, string> = {
   services: "Leistungen",
@@ -95,7 +94,6 @@ const sidebarNames: Record<string, string> = {
   jobs: "Karriere",
   team: "Team",
   testimonials: "Kundenstimmen",
-  media: "Medien",
 };
 
 const requiredFields: Record<string, string[]> = {
@@ -108,8 +106,6 @@ const requiredFields: Record<string, string[]> = {
     "materials",
     "duration",
     "visual",
-    "cover",
-    "gallery",
     "order",
     "meta.title",
     "meta.description",
@@ -125,8 +121,6 @@ const requiredFields: Record<string, string[]> = {
     "challenge",
     "solution",
     "visual",
-    "cover",
-    "gallery",
     "order",
     "meta.title",
     "meta.description",
@@ -154,10 +148,9 @@ const requiredFields: Record<string, string[]> = {
   ],
   team: ["name", "role", "since", "order"],
   testimonials: ["quote", "author", "project", "order"],
-  media: ["alt", "credit", "source", "license"],
 };
 
-const notTranslated = new Set(["team.name", "media.credit", "media.source"]);
+const notTranslated = new Set(["team.name"]);
 
 describe.each(collections)("collection $slug", (collection) => {
   it("lets anyone read", () => {
@@ -243,50 +236,14 @@ describe("relations", () => {
     expect(prop(project, "required")).not.toBe(true);
   });
 
-  it("uses media for covers and galleries", () => {
-    for (const collection of [Services, Projects]) {
-      expect(prop(find(collection, "cover"), "relationTo")).toBe("media");
-      expect(prop(find(collection, "gallery"), "relationTo")).toBe("media");
-      expect(prop(find(collection, "gallery"), "hasMany")).toBe(true);
+  it("has no photo fields: the pictures are drawn in code", () => {
+    for (const collection of collections) {
+      const uploads = flatten(collection.fields).filter(
+        ({ field }) => field.type === "upload",
+      );
+      expect(uploads, collection.slug).toEqual([]);
+      expect(collection.upload, collection.slug).toBeUndefined();
     }
-  });
-});
-
-describe("media", () => {
-  it("requires a translated alt text", () => {
-    const alt = find(Media, "alt");
-    expect(prop(alt, "required")).toBe(true);
-    expect(prop(alt, "localized")).toBe(true);
-  });
-
-  it("offers the licenses from the brief", () => {
-    const options = prop(find(Media, "license"), "options") as {
-      value: string;
-    }[];
-    expect(options.map((option) => option.value)).toEqual([
-      "unsplash",
-      "pexels",
-      "cc0",
-      "own",
-    ]);
-  });
-
-  it("keeps a focal point and three widths", () => {
-    const upload = Media.upload;
-    if (typeof upload !== "object") {
-      throw new Error("upload config missing");
-    }
-    expect(upload.focalPoint).toBe(true);
-    expect(upload.imageSizes?.map((size) => size.width)).toEqual([
-      960, 1600, 2400,
-    ]);
-  });
-
-  it("accepts only https sources", () => {
-    const source = find(Media, "source");
-    expect(validate(source, "https://unsplash.com/photos/abc")).toBe(true);
-    expect(validate(source, "")).toBe(true);
-    expect(validate(source, "http://example.com")).not.toBe(true);
   });
 });
 

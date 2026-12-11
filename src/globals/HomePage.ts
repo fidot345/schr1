@@ -59,17 +59,6 @@ export const HomePage: GlobalConfig = {
                   },
                 }),
                 {
-                  name: "image",
-                  type: "upload",
-                  label: "Foto",
-                  relationTo: "media",
-                  // Optional since the drawing (visual) took over; goes in D6.
-                  admin: {
-                    description:
-                      "Großes Querformat, etwa die Werkstatt oder eine fertige Küche.",
-                  },
-                },
-                {
                   name: "facts",
                   type: "array",
                   label: "Fakten unter dem ersten Bildschirm",
@@ -245,16 +234,6 @@ export const HomePage: GlobalConfig = {
                   },
                 }),
                 {
-                  name: "image",
-                  type: "upload",
-                  label: "Foto",
-                  relationTo: "media",
-                  admin: {
-                    description:
-                      "Die Werkstatt oder die Arbeit darin, ohne Personen, die in die Kamera schauen. Erscheint auf der Startseite und auf „Über uns“.",
-                  },
-                },
-                {
                   name: "principles",
                   type: "array",
                   label: "So arbeiten wir",
@@ -315,16 +294,6 @@ export const HomePage: GlobalConfig = {
                     en: "Appears on the home page and on “Careers”. Applies to both languages.",
                   },
                 }),
-                {
-                  name: "image",
-                  type: "upload",
-                  label: "Foto",
-                  relationTo: "media",
-                  admin: {
-                    description:
-                      "Jemand bei der Arbeit in der Werkstatt. Erscheint auf der Startseite und auf „Karriere“.",
-                  },
-                },
                 {
                   name: "benefits",
                   type: "array",

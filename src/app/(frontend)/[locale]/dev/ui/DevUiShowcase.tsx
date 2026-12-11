@@ -57,7 +57,7 @@ const COLORS: readonly ColorSwatch[] = [
   { name: "Werkstatt", hex: "#8E8378", swatchClass: "bg-werkstatt" },
 ];
 
-/** The frames the pages give their pictures (CmsImage now, CodeVisual next). */
+/** The frames the pages give their pictures drawn in code (CodeVisual). */
 const VISUAL_FRAMES = [
   { key: "card", className: "aspect-4/3" },
   { key: "intro", className: "aspect-3/2" },
