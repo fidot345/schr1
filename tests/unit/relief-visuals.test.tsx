@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { CodeVisual } from "@/components/ui/CodeVisual";
 import { TiltVisual } from "@/components/ui/TiltVisual";
@@ -28,7 +29,7 @@ const TOKENS = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
 
 /** Tailwind utilities that take a color, as in fill-holz or stroke-graphit/30. */
 const COLOR_UTILITY =
-  /^(?:@[\w-]+:)?(bg|text|border|fill|stroke|from|via|to)-(.+?)(?:\/\d+)?$/;
+  /^(?:@[\w-]+:)?(bg|text|border|fill|stroke|stop|from|via|to)-(.+?)(?:\/\d+)?$/;
 /** Utilities with these prefixes that are not colors. */
 const NOT_A_COLOR = /^(linear-to-[a-z]+|[trblxy]|\d+|none|current)$/;
 
@@ -40,7 +41,28 @@ const rootTag = (html: string): string => html.match(/^<[^>]+>/)?.[0] ?? "";
 
 /** The body of an @utility block in globals.css. */
 const utility = (name: string): string =>
-  css.match(new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
+  css.match(
+    new RegExp(`@utility ${name.replace("*", "\\*")} \\{([\\s\\S]*?)\\n\\}`),
+  )?.[1] ?? "";
+
+/** The light and shadow gradients of a drawing in relief (solid.tsx). */
+const PAINTS = [
+  "front",
+  "top",
+  "side",
+  "metal",
+  "contact",
+  "cast",
+  "occlusion",
+  "sheen",
+  "dust",
+] as const;
+
+/** Every id in the markup, and every url(#…) that points at one. */
+const idsOf = (html: string): string[] =>
+  [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const refsOf = (html: string): string[] =>
+  [...html.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
 
 describe("motifs in relief", () => {
   it("are a sample of two motifs: the workbench and the wardrobe", () => {
@@ -134,8 +156,16 @@ describe("motifs in relief", () => {
       // The wood tones carry the drawing.
       expect(colors).toEqual(expect.arrayContaining(["holz", "holz-dunkel"]));
 
+      // Inline styles carry geometry, and on the svg the custom
+      // properties that point the faces to its own gradients.
       for (const [, style] of html.matchAll(/style="([^"]*)"/g)) {
         for (const rule of style.split(";").filter(Boolean)) {
+          const [name, value] = rule.split(/:(.*)/s).map((part) => part.trim());
+          if (name.startsWith("--relief-")) {
+            expect(PAINTS).toContain(name.slice("--relief-".length));
+            expect(value).toMatch(/^url\(#[\w-]+\)$/);
+            continue;
+          }
           expect([
             "left",
             "top",
@@ -143,7 +173,7 @@ describe("motifs in relief", () => {
             "width",
             "height",
             "aspect-ratio",
-          ]).toContain(rule.split(":")[0].trim());
+          ]).toContain(name);
         }
       }
     },
@@ -157,10 +187,86 @@ describe("motifs in relief", () => {
       );
 
       expect(html).not.toMatch(
-        /<(img|image|picture|source|use|script|style|link|iframe|foreignObject|filter|pattern)\b/i,
+        /<(img|image|picture|source|use|script|style|link|iframe|foreignObject|filter|pattern|mask|clipPath)\b/i,
       );
-      expect(html).not.toMatch(/\b(src|srcset|href|xlink:href|id)=/i);
-      expect(html).not.toMatch(/url\(|https?:|\/\//i);
+      expect(html).not.toMatch(/\b(src|srcset|href|xlink:href)=/i);
+      expect(html).not.toMatch(/https?:|\/\//i);
+      // url() only points into the same drawing, ids only name gradients.
+      expect(html.replace(/url\(#[\w-]+\)/g, "")).not.toMatch(/url\(/i);
+      for (const [tag] of html.matchAll(/<[a-zA-Z]+\b[^>]*\bid="[^"]*"/g)) {
+        expect(tag).toMatch(/^<(linearGradient|radialGradient)\b/);
+      }
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: soft light from gradients of its own, and no two drawings share one",
+    (motif) => {
+      const once = render(
+        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
+      );
+      const twice = render(
+        <>
+          <CodeVisual motif={motif} frameClassName={FRAME} relief />
+          <TiltVisual motif={motif} frameClassName={FRAME} />
+        </>,
+      );
+
+      expect(idsOf(once)).toHaveLength(PAINTS.length);
+      const ids = idsOf(twice);
+      expect(ids).toHaveLength(PAINTS.length * 2);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const ref of refsOf(twice)) {
+        expect(ids).toContain(ref);
+      }
+      // Each paint the faces use is defined in their drawing.
+      for (const name of classesOf(once).filter((c) =>
+        c.startsWith("paint-"),
+      )) {
+        expect(PAINTS).toContain(name.slice("paint-".length));
+      }
+      // A gradient is made of token colors at some opacity, nothing else.
+      for (const [stop] of once.matchAll(/<stop\b[^>]*>/g)) {
+        expect(stop).toMatch(/class="stop-[a-z-]+"/);
+        expect(stop).toMatch(/stop-opacity="(0|1|0?\.\d+)"/);
+      }
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: every outline is one width; only grain and shavings set their own",
+    (motif) => {
+      const html = render(
+        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
+      );
+      const svg = html.match(/<svg\b[^>]*>/)?.[0] ?? "";
+
+      expect(svg).toMatch(/stroke-width="0\.6"/);
+      expect(classesOf(svg)).toContain("relief-lines");
+      expect(html).not.toContain("vector-effect");
+      for (const [tag] of html.matchAll(
+        /<(?!svg)[a-z]+\b[^>]*stroke-width="[^"]*"[^>]*>/g,
+      )) {
+        // Grain and rings are a little finer; a shaving is a ribbon that
+        // grows with the drawing.
+        expect(
+          /stroke-width="0\.5"/.test(tag) || tag.includes("relief-ribbon"),
+          tag,
+        ).toBe(true);
+      }
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: stays within its budget: at most 100 kB of markup, 16 kB gzipped",
+    (motif) => {
+      const Relief = RELIEF_MOTIFS[motif];
+      expect(Relief).toBeDefined();
+      if (!Relief) return;
+      const html = render(<Relief />);
+
+      expect(html.length).toBeLessThanOrEqual(100_000);
+      expect(gzipSync(html).length).toBeLessThanOrEqual(16_000);
     },
   );
 
@@ -191,9 +297,15 @@ describe("motifs in relief", () => {
       expect(classes).toEqual(
         expect.arrayContaining([
           "relief-near",
-          "fill-weiss/30",
-          "fill-graphit/25",
-          "fill-graphit/10",
+          "relief-vignette",
+          "paint-front",
+          "paint-top",
+          "paint-side",
+          "paint-contact",
+          "paint-cast",
+          "paint-occlusion",
+          "paint-metal",
+          "stroke-weiss/45",
         ]),
       );
       expect(html).toMatch(/<polygon points="[^"]+"/);
@@ -207,6 +319,35 @@ describe("motifs in relief", () => {
       expect(floor[0].some((name) => /^bg-(linie|holz)/.test(name))).toBe(true);
     },
   );
+
+  it("shows the details of the trade: woods, knots, end grain, steel", () => {
+    const count = (html: string, name: string) =>
+      classesOf(html).filter((c) => c === name).length;
+    const bench = render(
+      <CodeVisual motif="werkbank" frameClassName={FRAME} relief />,
+    );
+    const wardrobe = render(
+      <CodeVisual motif="schrank" frameClassName={FRAME} relief />,
+    );
+
+    // Four woods by their grain: oak, beech, spruce, walnut.
+    for (const grain of [
+      "stroke-holz-dunkel/45",
+      "stroke-holz-dunkel/25",
+      "stroke-holz/80",
+      "stroke-graphit/30",
+    ]) {
+      expect(classesOf(bench)).toContain(grain);
+    }
+    // Knots, end grain darker than the face, screws and rivets with a sheen.
+    expect(count(bench, "fill-holz-dunkel/55")).toBeGreaterThanOrEqual(4);
+    expect(count(bench, "fill-graphit/15")).toBeGreaterThanOrEqual(10);
+    expect(count(bench, "paint-sheen")).toBeGreaterThanOrEqual(8);
+    expect(count(bench, "paint-metal")).toBeGreaterThanOrEqual(10);
+    // The open door shows its three cup hinges; the handles are steel.
+    expect(count(wardrobe, "fill-graphit/70")).toBe(3);
+    expect(count(wardrobe, "paint-metal")).toBeGreaterThanOrEqual(6);
+  });
 
   it("draws on the server: the motifs have no JavaScript of their own", () => {
     for (const path of [
@@ -247,12 +388,30 @@ describe("motifs in relief", () => {
 });
 
 describe("relief patterns and motion in globals.css", () => {
+  it("colors gradient stops only from the tokens, and paints only from the drawing", () => {
+    expect(utility("stop-*")).toMatch(/stop-color: --value\(--color-\*\);/);
+    for (const name of PAINTS) {
+      expect(utility(`paint-${name}`).trim()).toBe(
+        `fill: var(--relief-${name});`,
+      );
+    }
+    // No SVG filter, blur or shadow anywhere in relief: they are slow to
+    // draw and a tilt would redraw them.
+    for (const name of ["relief-lines", "relief-vignette", "relief-scene"]) {
+      expect(utility(name)).not.toMatch(/filter|blur|shadow/);
+    }
+  });
+
   it.each([
     "relief-frame",
     "relief-scene",
     "relief-near",
+    "relief-lines",
+    "relief-vignette",
     "floor-joints",
     "floor-boards",
+    "stop-*",
+    ...PAINTS.map((name) => `paint-${name}`),
   ])("%s takes its colors from the tokens and nothing from outside", (name) => {
     const body = utility(name);
 

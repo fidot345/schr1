@@ -408,12 +408,90 @@
   );
 }
 
+/* Boards of three tones, one after the other, as planks never match. */
 @utility floor-boards {
-  background-image: repeating-linear-gradient(
-    145deg,
-    transparent 0 calc(3.5cqw - 1px),
-    color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
-      calc(3.5cqw - 1px) 3.5cqw
+  background-image:
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 calc(3.5cqw - 1px),
+      color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
+        calc(3.5cqw - 1px) 3.5cqw
+    ),
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 3.5cqw,
+      color-mix(in oklab, var(--color-weiss) 14%, transparent) 3.5cqw 7cqw,
+      color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw
+        10.5cqw
+    );
+}
+
+/*
+ * Light and shadow of the drawings in relief, as SVG gradients
+ * (src/components/visuals/relief/solid.tsx). Each drawing defines its
+ * gradients with ids of its own and points --relief-* at them; a face
+ * takes one by its paint-* class. stop-* colors the stops from the tokens.
+ */
+/*
+ * Every line of a drawing in relief keeps its width in CSS pixels at any
+ * size (the svg sets the width once) and has round ends and corners. A
+ * ribbon (a shaving) is a shape drawn with a line and grows with the
+ * drawing instead.
+ */
+@utility relief-lines {
+  & :where(path, polygon, line, circle):not(.relief-ribbon) {
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+@utility stop-* {
+  stop-color: --value(--color-*);
+}
+
+@utility paint-front {
+  fill: var(--relief-front);
+}
+
+@utility paint-top {
+  fill: var(--relief-top);
+}
+
+@utility paint-side {
+  fill: var(--relief-side);
+}
+
+@utility paint-metal {
+  fill: var(--relief-metal);
+}
+
+@utility paint-contact {
+  fill: var(--relief-contact);
+}
+
+@utility paint-cast {
+  fill: var(--relief-cast);
+}
+
+@utility paint-occlusion {
+  fill: var(--relief-occlusion);
+}
+
+@utility paint-sheen {
+  fill: var(--relief-sheen);
+}
+
+@utility paint-dust {
+  fill: var(--relief-dust);
+}
+
+/* The corners of a scene in relief a little darker, away from the window. */
+@utility relief-vignette {
+  background-image: radial-gradient(
+    ellipse 85% 90% at 38% 32%,
+    transparent 55%,
+    color-mix(in oklab, var(--color-graphit) 12%, transparent)
   );
 }
 
