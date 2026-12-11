@@ -369,6 +369,55 @@
 }
 
 /*
+ * Pictures in relief (src/components/visuals/relief/). The frame gives the
+ * perspective; the scene inside turns by --tilt-x and --tilt-y, which only
+ * TiltFrame sets (src/lib/tilt.ts): for a mouse on a device that can hover,
+ * without reduced motion. Elsewhere they are never set and the scene is at
+ * rest. The drawing stands nearer than the wall (relief-near), so a tilt
+ * moves it a little against the wall. The return to rest is the same short
+ * transition (AGENTS.md rule 13).
+ */
+@utility relief-frame {
+  perspective: 60rem;
+}
+
+@utility relief-scene {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 300ms ease-out;
+  }
+}
+
+@utility relief-near {
+  transform: translateZ(1.5rem);
+}
+
+/*
+ * Floors in relief: joints running into the depth at the angle of the
+ * drawing (35° up to the right). floor-joints: the slabs of a workshop
+ * floor, thin Weiß joints over Linie; floor-boards: boards over Holz hell.
+ */
+@utility floor-joints {
+  background-image: repeating-linear-gradient(
+    145deg,
+    transparent 0 calc(12cqw - 1px),
+    color-mix(in oklab, var(--color-weiss) 70%, transparent) calc(12cqw - 1px)
+      12cqw
+  );
+}
+
+@utility floor-boards {
+  background-image: repeating-linear-gradient(
+    145deg,
+    transparent 0 calc(3.5cqw - 1px),
+    color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
+      calc(3.5cqw - 1px) 3.5cqw
+  );
+}
+
+/*
  * Safety net for prefers-reduced-motion. It stays outside @layer on purpose:
  * unlayered rules win over every Tailwind layer, utilities included, so no
  * !important is needed. Components still write motion as motion-safe:.

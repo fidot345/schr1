@@ -443,6 +443,8 @@
     },
     "visuals": {
       "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung, die anderen sind dekorativ wie in einer Karte.",
+      "flat": "Bisher: flach",
+      "relief": "Neu: räumlich. Das erste Bild neigt sich unter der Maus, auf dem Telefon und bei reduzierter Bewegung bleibt es still.",
       "frames": {
         "card": "Karte 4:3",
         "intro": "Seitenkopf 3:2",

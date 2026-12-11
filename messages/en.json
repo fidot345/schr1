@@ -443,6 +443,8 @@
     },
     "visuals": {
       "note": "Every motif in the frames the pages use. The first picture in each row has its description, the others are decorative, as in a card.",
+      "flat": "So far: flat",
+      "relief": "New: in relief. The first picture tilts under the mouse; on a phone and with reduced motion it stays still.",
       "frames": {
         "card": "Card 4:3",
         "intro": "Page top 3:2",

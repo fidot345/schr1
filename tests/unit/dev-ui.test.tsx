@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DevUiPage, {
   generateMetadata,
 } from "@/app/(frontend)/[locale]/dev/ui/page";
+import { RELIEF_MOTIFS } from "@/components/visuals/relief";
 import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
@@ -162,16 +163,24 @@ describe("/dev/ui", () => {
       expect(html).toContain(`>${messages.DevUi.groups.visuals}</h2>`);
       for (const motif of VISUAL_MOTIFS) {
         const label = messages.Visuals[motif];
-        // The caption under the motif's name, and once on its first picture.
+        // The caption under the motif's name, and once on the first picture
+        // of each row: a motif in relief has a flat row and a relief row.
+        const rows = motif in RELIEF_MOTIFS ? 2 : 1;
         expect(html).toContain(`>${label}</p>`);
-        expect(html.split(`role="img" aria-label="${label}"`)).toHaveLength(2);
+        expect(html.split(`role="img" aria-label="${label}"`)).toHaveLength(
+          rows + 1,
+        );
       }
-      expect(html.split("visual-frame").length - 1).toBe(
-        VISUAL_MOTIFS.length * 4,
+      const rows = VISUAL_MOTIFS.length + Object.keys(RELIEF_MOTIFS).length;
+      expect(html).toContain(`>${messages.DevUi.visuals.flat}</p>`);
+      expect(html).toContain(`>${messages.DevUi.visuals.relief}</p>`);
+      expect(html.split("relief-frame").length - 1).toBe(
+        Object.keys(RELIEF_MOTIFS).length * 4,
       );
+      expect(html.split("visual-frame").length - 1).toBe(rows * 4);
       expect(
         html.match(/<div aria-hidden="true" class="visual-frame/g),
-      ).toHaveLength(VISUAL_MOTIFS.length * 3);
+      ).toHaveLength(rows * 3);
     },
   );
 
