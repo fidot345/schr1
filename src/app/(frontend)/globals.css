@@ -408,6 +408,35 @@
   );
 }
 
+/*
+ * Tiles: the joints of floor-joints into the depth, closer, and joints
+ * across, closer together towards the wall as the rows recede.
+ */
+@utility floor-tiles {
+  background-image:
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 calc(7cqw - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(7cqw - 1px)
+        7cqw
+    ),
+    linear-gradient(
+      transparent calc(2.5cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent)
+        calc(2.5cqh - 1px) 2.5cqh,
+      transparent 2.5cqh calc(6cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(6cqh - 1px)
+        6cqh,
+      transparent 6cqh calc(10.5cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent)
+        calc(10.5cqh - 1px) 10.5cqh,
+      transparent 10.5cqh calc(16cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(16cqh - 1px)
+        16cqh,
+      transparent 16cqh
+    );
+}
+
 /* Boards of three tones, one after the other, as planks never match. */
 @utility floor-boards {
   background-image:
@@ -484,6 +513,10 @@
 
 @utility paint-dust {
   fill: var(--relief-dust);
+}
+
+@utility paint-glow {
+  fill: var(--relief-glow);
 }
 
 /* The corners of a scene in relief a little darker, away from the window. */

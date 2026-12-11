@@ -56,6 +56,7 @@ const PAINTS = [
   "occlusion",
   "sheen",
   "dust",
+  "glow",
 ] as const;
 
 /** Every id in the markup, and every url(#…) that points at one. */
@@ -65,11 +66,8 @@ const refsOf = (html: string): string[] =>
   [...html.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
 
 describe("motifs in relief", () => {
-  it("are a sample of two motifs: the workbench and the wardrobe", () => {
-    expect(RELIEF.sort()).toEqual(["schrank", "werkbank"]);
-    for (const motif of RELIEF) {
-      expect(VISUAL_MOTIFS).toContain(motif);
-    }
+  it("draws every motif in relief", () => {
+    expect([...RELIEF].sort()).toEqual([...VISUAL_MOTIFS].sort());
   });
 
   it.each([
@@ -125,13 +123,6 @@ describe("motifs in relief", () => {
     for (const motif of VISUAL_MOTIFS) {
       const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
       expect(html).not.toContain("relief-");
-    }
-    for (const motif of VISUAL_MOTIFS.filter((key) => !RELIEF.includes(key))) {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
-      expect(html).not.toContain("relief-");
-      expect(rootTag(html)).toContain('role="img"');
     }
   });
 
@@ -304,7 +295,6 @@ describe("motifs in relief", () => {
           "paint-contact",
           "paint-cast",
           "paint-occlusion",
-          "paint-metal",
           "stroke-weiss/45",
         ]),
       );
@@ -349,12 +339,49 @@ describe("motifs in relief", () => {
     expect(count(wardrobe, "paint-metal")).toBeGreaterThanOrEqual(6);
   });
 
+  it("shows the kitchen, the door and the room by their details", () => {
+    const count = (html: string, name: string) =>
+      classesOf(html).filter((c) => c === name).length;
+    const kitchen = render(
+      <CodeVisual motif="kueche" frameClassName={FRAME} relief />,
+    );
+    const door = render(
+      <CodeVisual motif="tuer" frameClassName={FRAME} relief />,
+    );
+    const room = render(
+      <CodeVisual motif="ausbau" frameClassName={FRAME} relief />,
+    );
+
+    // Kitchen: a lamp under each of the two shelves lights the wall, the
+    // sink, tap, knife and oven are steel, the floor is tiled.
+    expect(count(kitchen, "paint-glow")).toBe(2);
+    expect(count(kitchen, "paint-metal")).toBeGreaterThanOrEqual(10);
+    expect(count(kitchen, "paint-sheen")).toBeGreaterThanOrEqual(3);
+    expect(classesOf(kitchen)).toContain("floor-tiles");
+    // Beech fronts and oak worktop and shelves, by their grain.
+    for (const grain of ["stroke-holz-dunkel/25", "stroke-holz-dunkel/45"]) {
+      expect(classesOf(kitchen)).toContain(grain);
+    }
+
+    // Door: four raised panels, each with a bevel on the left in the
+    // light; four panes of sun from a window; a steel handle and hinges.
+    expect(count(door, "fill-weiss/15")).toBe(4);
+    expect(count(door, "fill-weiss/25")).toBe(4);
+    expect(count(door, "paint-metal")).toBeGreaterThanOrEqual(6);
+    expect(count(door, "paint-sheen")).toBeGreaterThanOrEqual(2);
+
+    // Room: spruce boards with knots, beam heads showing their end grain,
+    // the next room through the doorway.
+    expect(classesOf(room)).toContain("stroke-holz/80");
+    expect(count(room, "fill-holz-dunkel/55")).toBeGreaterThanOrEqual(10);
+    expect(count(room, "fill-graphit/15")).toBeGreaterThanOrEqual(9);
+    expect(classesOf(room)).toContain("fill-moos");
+  });
+
   it("draws on the server: the motifs have no JavaScript of their own", () => {
-    for (const path of [
-      "src/components/visuals/relief/solid.tsx",
-      "src/components/visuals/relief/werkbank.tsx",
-      "src/components/visuals/relief/schrank.tsx",
-    ]) {
+    for (const path of readdirSync("src/components/visuals/relief").map(
+      (name) => `src/components/visuals/relief/${name}`,
+    )) {
       const source = readFileSync(path, "utf8");
       expect(source, path).not.toMatch(/["']use client["']/);
       expect(source, path).not.toMatch(/\buse(State|Effect|Ref)\b/);
@@ -409,6 +436,7 @@ describe("relief patterns and motion in globals.css", () => {
     "relief-lines",
     "relief-vignette",
     "floor-joints",
+    "floor-tiles",
     "floor-boards",
     "stop-*",
     ...PAINTS.map((name) => `paint-${name}`),

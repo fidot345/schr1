@@ -20,8 +20,8 @@ type CodeVisualProps = {
   decorative?: boolean;
   /**
    * Draw the motif in relief, if it has a drawing in relief
-   * (src/components/visuals/relief/). Off by default while the relief
-   * motifs are a sample on /dev/ui.
+   * (src/components/visuals/relief/). Off by default: the relief motifs
+   * are shown on /dev/ui until the pages switch them on.
    */
   relief?: boolean;
   /**

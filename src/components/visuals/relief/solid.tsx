@@ -306,6 +306,7 @@ const PAINT = {
   occlusion: "paint-occlusion",
   sheen: "paint-sheen",
   dust: "paint-dust",
+  glow: "paint-glow",
 } as const;
 
 export type Paint = keyof typeof PAINT;
@@ -727,6 +728,15 @@ const LINEAR: Record<
     stops: [
       [0, "stop-graphit", 0.3],
       [1, "stop-graphit", 0],
+    ],
+  },
+  /** The light of a lamp under a shelf on the wall below, fading downwards. */
+  glow: {
+    to: [0, 0, 0, 1],
+    stops: [
+      [0, "stop-weiss", 0.75],
+      [0.35, "stop-weiss", 0.3],
+      [1, "stop-weiss", 0],
     ],
   },
 };
