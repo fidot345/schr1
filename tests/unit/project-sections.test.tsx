@@ -9,7 +9,7 @@ import type { ProjectCard as ProjectCardData } from "@/lib/content";
 import { PROJECT_FILTER_PARAM, selectedService } from "@/lib/project-filter";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { render, tagWithId } from "./support/render";
+import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
 
 type MockHref =
   | string
@@ -126,7 +126,7 @@ describe("ProjectCard", () => {
     );
     const [frame] = visuals(html);
 
-    expect(html).not.toContain("<img");
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
     expect(frame).toContain("aspect-4/3");
     expect(frame).toContain('aria-hidden="true"');
@@ -172,7 +172,7 @@ describe("ProjectList", () => {
     expect(count(html, /<h2[ >]/g)).toBe(2);
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
     expect(visuals(html)).toHaveLength(2);
-    expect(html).not.toContain("<img");
+    expect(otherImagesOf(html)).toEqual([]);
   });
 
   it("has a named filter of links with the service in the address", () => {
@@ -291,10 +291,10 @@ describe("ProjectIntro", () => {
     );
     const [frame] = visuals(html);
 
-    expect(html).not.toContain("<img");
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.kueche}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
     expect(frame).toContain("aspect-4/5 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
     expect(
@@ -307,7 +307,7 @@ describe("ProjectIntro", () => {
         />,
         "en",
       ),
-    ).toContain(`aria-label="${en.Visuals.kueche}"`);
+    ).toContain(`alt="${en.Visuals.kueche}"`);
   });
 
   it("leaves out the service row when the service is unknown", () => {

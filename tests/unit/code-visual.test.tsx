@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CodeVisual } from "@/components/ui/CodeVisual";
 import { MOTIFS } from "@/components/visuals";
+import { visualFile } from "@/lib/visual-files";
 import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { classesOf, render } from "./support/render";
+import { classesOf, drawingsOf, otherImagesOf, render } from "./support/render";
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 
@@ -13,12 +14,6 @@ const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 const TOKENS = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
   (match) => match[1],
 );
-
-/** Tailwind utilities that take a color, as in bg-holz or from-weiss/70. */
-const COLOR_UTILITY =
-  /^(?:@[\w-]+:)?(bg|text|border|fill|stroke|from|via|to)-(.+?)(?:\/\d+)?$/;
-/** Utilities with these prefixes that are not colors. */
-const NOT_A_COLOR = /^(linear-to-[a-z]+|[trblxy]|\d+|none|current)$/;
 
 const LOCALES = [
   ["de", de],
@@ -49,13 +44,17 @@ describe("CodeVisual", () => {
           locale,
         );
         const root = rootTag(html);
+        const [drawing] = drawingsOf(html);
 
-        expect(root).toContain('role="img"');
-        expect(root).toContain(`aria-label="${messages.Visuals[motif]}"`);
-        expect(root).not.toContain("aria-hidden");
-        // Only the frame is an image: what is inside it is the drawing.
-        expect(html.split('role="img"')).toHaveLength(2);
-        expect(html.split("aria-label=")).toHaveLength(2);
+        // The img of the drawing has the caption; the frame and the room
+        // around it are no image of their own.
+        expect(drawingsOf(html)).toHaveLength(1);
+        expect(drawing).toContain(`alt="${messages.Visuals[motif]}"`);
+        expect(drawing).toContain(`src="${visualFile(motif).href}"`);
+        expect(root).not.toContain("role=");
+        expect(root).not.toContain("aria-");
+        expect(html.split("alt=")).toHaveLength(2);
+        expect(html).not.toContain("aria-label");
       },
     );
   });
@@ -68,10 +67,31 @@ describe("CodeVisual", () => {
       );
 
       expect(rootTag(html)).toContain('aria-hidden="true"');
+      expect(drawingsOf(html)[0]).toContain('alt=""');
       expect(html).not.toContain('role="img"');
       expect(html).not.toContain("aria-label");
     },
   );
+
+  it("loads the top picture first, in a picture element, the others lazily", () => {
+    const top = render(
+      <CodeVisual motif="werkbank" frameClassName={FRAME} priority />,
+    );
+    const card = render(
+      <CodeVisual motif="werkbank" frameClassName={FRAME} decorative />,
+    );
+
+    // React gives no preload hint to an img inside a picture element: a
+    // hint in the RSC payload would load the file on every page that
+    // prefetches this one.
+    expect(top).toMatch(
+      /<picture><img [^>]*fetchpriority="high"[^>]*><\/picture>/i,
+    );
+    expect(top).not.toContain('loading="lazy"');
+    expect(card).toContain('loading="lazy"');
+    expect(card.toLowerCase()).not.toContain("fetchpriority");
+    expect(card).not.toContain("<picture>");
+  });
 
   it.each([false, true])(
     "without a motif keeps the empty frame, hidden from screen readers (decorative: %s)",
@@ -113,96 +133,18 @@ describe("CodeVisual", () => {
     }
   });
 
+  // The files, their colors and the light: tests/unit/relief-visuals.test.tsx.
+
   it.each(VISUAL_MOTIFS)(
-    "%s: the edges read on a Papier page: no Papier surface, a floor darker than the wall",
+    "%s: the drawing is a file of the site, not markup of the page",
     (motif) => {
       const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
 
-      expect(classesOf(html)).not.toContain("bg-papier");
-      const floor = [...html.matchAll(/<div class="([^"]*)" style="([^"]*)"/g)]
-        .filter(([, , style]) => /height:14%/.test(style))
-        .map(([, classes]) => classes.split(" "))
-        .find((classes) => classes.includes("bottom-0"));
-      expect(floor).toBeDefined();
-      expect(floor).toContain("border-feldrand");
-      expect(floor?.some((name) => /^bg-(linie|holz)/.test(name))).toBe(true);
-    },
-  );
-
-  it.each(VISUAL_MOTIFS)(
-    "%s: daylight falls on the wall and stops at the floor",
-    (motif) => {
-      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
-
-      for (const [, classes] of html.matchAll(/<div class="([^"]*)"/g)) {
-        if (classes.split(" ").includes("sunlight")) {
-          expect(classes).not.toContain("inset-0");
-        }
-      }
-    },
-  );
-
-  it.each(VISUAL_MOTIFS)(
-    "%s: no image files, no links, nothing from other domains",
-    (motif) => {
-      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
-
-      expect(html).not.toMatch(
-        /<(img|image|picture|source|use|script|style|link|iframe|foreignObject)\b/i,
+      expect(html).not.toContain("<svg");
+      expect(otherImagesOf(html)).toEqual([]);
+      expect(drawingsOf(html)[0]).toMatch(
+        new RegExp(`src="/visuals/${motif}\\.[0-9a-f]{10}\\.svg"`),
       );
-      expect(html).not.toMatch(/\b(src|srcset|href|xlink:href)=/i);
-      expect(html).not.toMatch(/url\(|https?:|\/\//i);
-    },
-  );
-
-  it.each(VISUAL_MOTIFS)(
-    "%s: colors only from the tokens, inline styles only for geometry",
-    (motif) => {
-      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
-
-      expect(html).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/i);
-      // No arbitrary values such as bg-[#b98d60] or h-[350%].
-      expect(classesOf(html).filter((name) => name.includes("["))).toEqual([]);
-
-      const colors = classesOf(html)
-        .map((name) => name.match(COLOR_UTILITY)?.[2])
-        .filter((name): name is string => !!name && !NOT_A_COLOR.test(name));
-      expect(colors.length).toBeGreaterThan(0);
-      for (const color of colors) {
-        expect([...TOKENS, "transparent"]).toContain(color);
-      }
-
-      const styles = [...html.matchAll(/style="([^"]*)"/g)].map(
-        (match) => match[1],
-      );
-      for (const style of styles) {
-        const properties = style
-          .split(";")
-          .filter(Boolean)
-          .map((rule) => rule.split(":")[0].trim());
-        for (const property of properties) {
-          expect([
-            "left",
-            "top",
-            "bottom",
-            "width",
-            "height",
-            "aspect-ratio",
-          ]).toContain(property);
-        }
-      }
-    },
-  );
-
-  it.each(VISUAL_MOTIFS)(
-    "%s: every svg is hidden from screen readers and not focusable",
-    (motif) => {
-      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
-
-      for (const svg of html.match(/<svg\b[^>]*>/g) ?? []) {
-        expect(svg).toContain('aria-hidden="true"');
-        expect(svg).toContain('focusable="false"');
-      }
     },
   );
 
@@ -220,12 +162,15 @@ describe("CodeVisual", () => {
   it("is a server component without JavaScript of its own", () => {
     for (const path of [
       "src/components/ui/CodeVisual.tsx",
+      "src/components/ui/ReliefRoom.tsx",
       ...VISUAL_MOTIFS.map((motif) => `src/components/visuals/${motif}.tsx`),
-      "src/components/visuals/parts.tsx",
+      "src/components/visuals/solid.tsx",
     ]) {
       const source = readFileSync(path, "utf8");
       expect(source, path).not.toMatch(/["']use client["']/);
-      expect(source, path).not.toMatch(/\buse(State|Effect|Ref)\b|next\/image/);
+      expect(source, path).not.toMatch(
+        /\buse(State|Effect|Ref)\b|from "next\/image"/,
+      );
     }
   });
 });
@@ -233,24 +178,11 @@ describe("CodeVisual", () => {
 describe("drawing patterns in globals.css", () => {
   const utilities = [
     ...css.matchAll(/@utility ([a-z-]+) \{([\s\S]*?)\n\}/g),
-  ].filter(([, name]) =>
-    [
-      "visual-frame",
-      "wood",
-      "wood-across",
-      "panelling",
-      "tiles",
-      "sunlight",
-    ].includes(name),
-  );
+  ].filter(([, name]) => ["visual-frame", "sunlight"].includes(name));
 
   it("has the patterns the motifs use", () => {
     expect(utilities.map(([, name]) => name)).toEqual([
       "visual-frame",
-      "wood",
-      "wood-across",
-      "panelling",
-      "tiles",
       "sunlight",
     ]);
   });

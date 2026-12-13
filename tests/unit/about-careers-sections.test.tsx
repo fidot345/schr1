@@ -14,7 +14,7 @@ import type { JobListItem, TeamMember } from "@/lib/content";
 import type { JobPay } from "@/lib/job-pay";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { render, tagWithId } from "./support/render";
+import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
 
 type MockHref =
   | string
@@ -118,10 +118,10 @@ describe("CareersIntro", () => {
     );
     const [frame] = visuals(html);
 
-    expect(count(html, /<img/g)).toBe(0);
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
     expect(frame).toContain("aspect-4/5 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
@@ -133,7 +133,7 @@ describe("CareersIntro", () => {
     );
 
     expect(html).toContain(">Careers</h1>");
-    expect(html).toContain(`aria-label="${en.Visuals.werkbank}"`);
+    expect(html).toContain(`alt="${en.Visuals.werkbank}"`);
   });
 });
 
@@ -412,7 +412,7 @@ describe("AboutIntro", () => {
     );
 
     expect(html).toContain("Master craftsman&#x27;s workshop");
-    expect(html).toContain(`aria-label="${en.Visuals.werkbank}"`);
+    expect(html).toContain(`alt="${en.Visuals.werkbank}"`);
   });
 
   it("draws the workshop next to the story, as an image with its caption", () => {
@@ -425,10 +425,10 @@ describe("AboutIntro", () => {
     );
     const [frame] = visuals(html);
 
-    expect(count(html, /<img/g)).toBe(0);
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
     expect(frame).toContain("aspect-4/5 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
@@ -490,7 +490,7 @@ describe("TeamList", () => {
     );
     expect(html).toContain("seit 1989");
     expect(count(html, /<dt /g)).toBe(2);
-    expect(count(html, /<img/g)).toBe(0);
+    expect(otherImagesOf(html)).toEqual([]);
   });
 
   it("writes the year in English on /en and without a thousands separator", () => {

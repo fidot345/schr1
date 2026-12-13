@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { VisualMotif } from "@/lib/visuals";
 
 type AboutIntroProps = {
@@ -18,7 +18,7 @@ type AboutIntroProps = {
  * and under it a line with the mark "Meisterbetrieb", laid out like the top
  * of a service page: from lg the text on the left and the picture on the
  * right, bottom edges level; below lg the picture under the text. The
- * picture is drawn in code (CodeVisual) and stands alone, so it is an
+ * picture is drawn in code (TiltVisual) and stands alone, so it is an
  * image with its caption. Without a motif in the admin panel the text
  * stands alone.
  */
@@ -54,7 +54,7 @@ export function AboutIntro({ title, story, visual }: AboutIntroProps) {
         </div>
         {visual ? (
           <div className="min-w-0 lg:flex-[1.4_1_520px]">
-            <CodeVisual
+            <TiltVisual
               motif={visual}
               frameClassName="aspect-4/5 md:aspect-3/2"
             />

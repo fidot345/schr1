@@ -27,7 +27,13 @@ import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { classesOf, render, tagWithId } from "./support/render";
+import {
+  classesOf,
+  drawingsOf,
+  otherImagesOf,
+  render,
+  tagWithId,
+} from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -64,8 +70,8 @@ vi.mock("@/i18n/navigation", () => ({
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
-/** The <img> tags of the markup. */
-const images = (html: string): string[] => html.match(/<img [^>]*>/g) ?? [];
+/** The <img> tags of the markup other than the files of the drawings. */
+const images = otherImagesOf;
 
 /** The opening tags of the frames of pictures drawn in code (CodeVisual). */
 const visuals = (html: string): string[] =>
@@ -253,11 +259,19 @@ describe("Hero", () => {
 
     expect(images(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(frame).not.toContain("role=");
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
     expect(render(<Hero {...hero} />, "en")).toContain(
-      `aria-label="${en.Visuals.werkbank}"`,
+      `alt="${en.Visuals.werkbank}"`,
     );
+  });
+
+  it("loads its picture first: the largest thing on the first screen, and it tilts", () => {
+    const [drawing] = drawingsOf(html);
+
+    expect(drawing).toContain('fetchPriority="high"');
+    expect(drawing).not.toContain('loading="lazy"');
   });
 
   it("puts the picture first below lg and runs it edge to edge on the phone", () => {
@@ -343,15 +357,13 @@ describe("WardrobePicture", () => {
     expect(WARDROBE_MOTIF).toBe("schrank");
     expect(images(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.schrank}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.schrank}"`);
     expect(classesOf(frame ?? "")).toContain("size-full");
   });
 
   it("speaks English on /en", () => {
-    expect(render(PICTURE, "en")).toContain(
-      `aria-label="${en.Visuals.schrank}"`,
-    );
+    expect(render(PICTURE, "en")).toContain(`alt="${en.Visuals.schrank}"`);
   });
 });
 
@@ -537,7 +549,7 @@ describe("WardrobeSection", () => {
     expect(fallback).not.toContain("aria-current");
     expect(fallback).toContain('href="#projekte"');
     expect(visuals(fallback)).toHaveLength(1);
-    expect(fallback).toContain(`aria-label="${de.Visuals.schrank}"`);
+    expect(fallback).toContain(`alt="${de.Visuals.schrank}"`);
     expect(fallback).toMatch(/<a href="\/anfrage"[^>]*>Projekt anfragen<\/a>/);
     expect(fallback).toContain('aria-labelledby="szene-titel-bild"');
     expect(panel).toMatch(/^<section [^>]*class="[^"]*\bnoscript:hidden\b/);
@@ -659,8 +671,8 @@ describe("Jobs", () => {
 
     expect(images(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
     expect(frame).toContain("h-80 min-w-0 flex-[5_1_340px] md:h-130");
   });
 
@@ -723,15 +735,15 @@ describe("AboutTeaser", () => {
 
     expect(images(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.werkbank}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
     expect(frame).toContain("h-72 min-w-0 flex-[6_1_420px] md:h-110");
     expect(
       render(
         <AboutTeaser title="About us" paragraphs={[]} visual="werkbank" />,
         "en",
       ),
-    ).toContain(`aria-label="${en.Visuals.werkbank}"`);
+    ).toContain(`alt="${en.Visuals.werkbank}"`);
   });
 
   it("keeps the empty frame, hidden from screen readers, without a motif", () => {

@@ -1,6 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import {
+  expectCardDrawings,
+  expectDrawing,
+  expectOnlyDrawings,
+} from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
@@ -40,19 +45,6 @@ const DECORATIVE = { "leistungen-titel": 4, "projekte-titel": 3 } as const;
 /** Words of the photo stand-ins and of placeholder text that must be gone. */
 const PLACEHOLDER = /Platzhalter|Placeholder|Foto:|Photo:|Lorem|ipsum/i;
 
-/** Every image file of <main>, the wardrobe's included, with what the browser loaded. */
-const photosOf = (page: Page) =>
-  page.$$eval("main img", (images) =>
-    images.map((element) => {
-      const image = element as HTMLImageElement;
-      return {
-        alt: image.alt,
-        src: image.currentSrc,
-        loaded: image.complete && image.naturalWidth > 0,
-      };
-    }),
-  );
-
 const VIEWPORTS = [
   { name: "1440 px", width: 1440, height: 900 },
   { name: "390 px", width: 390, height: 844 },
@@ -89,7 +81,7 @@ test.describe("content from Payload", () => {
       for (const path of HOME_PAGES) {
         await openAndScroll(page, path);
 
-        expect(await photosOf(page), path).toEqual([]);
+        await expectOnlyDrawings(page.locator("main"));
         await expect(page.locator('main img[src*="/api/media/"]')).toHaveCount(
           0,
         );
@@ -103,33 +95,26 @@ test.describe("content from Payload", () => {
       const section = (id: string) =>
         page.locator(`section[aria-labelledby="${id}"]`);
 
-      // First screen, careers and about: one image each, with its caption
-      // from messages, drawn in a frame of the photo's size, no file.
+      // First screen, careers and about: one image each, the file of its
+      // drawing with its caption from messages, in a frame of the photo's
+      // size.
       for (const [id, caption] of Object.entries(
         IMAGES[path === "/" ? "de" : "en"],
       )) {
-        const image = section(id).getByRole("img");
-        await expect(image, id).toHaveCount(1);
-        await expect(image, id).toHaveAttribute("aria-label", caption);
-        await expect(section(id).locator("img"), id).toHaveCount(0);
-        expect(
-          await image.evaluate((frame) => {
-            const { width, height } = frame.getBoundingClientRect();
-            return width > 300 && height > 200 && frame.childElementCount > 0;
-          }),
-          id,
-        ).toBe(true);
+        await expectDrawing(section(id), caption);
       }
+      // Only the first screen's picture loads first.
+      await expect(page.locator('main img[fetchpriority="high"]')).toHaveCount(
+        1,
+      );
+      await expect(
+        section("hero-titel").locator('img[fetchpriority="high"]'),
+      ).toHaveCount(1);
 
       // The cards of the services and the projects: decorative drawings,
       // the heading names each link.
       for (const [id, cards] of Object.entries(DECORATIVE)) {
-        await expect(section(id).locator("img"), id).toHaveCount(0);
-        await expect(section(id).getByRole("img"), id).toHaveCount(0);
-        await expect(
-          section(id).locator('a > div.visual-frame[aria-hidden="true"]'),
-          id,
-        ).toHaveCount(cards);
+        await expectCardDrawings(section(id), cards);
       }
     });
   }
@@ -147,9 +132,9 @@ test.describe("content from Payload", () => {
         (path === "/" ? de : en).Visuals,
       ) as string[];
       const labels = await page
-        .locator('main [role="img"]')
-        .evaluateAll((frames) =>
-          frames.map((frame) => frame.getAttribute("aria-label") ?? ""),
+        .locator("main img:not([alt=''])")
+        .evaluateAll((images) =>
+          images.map((image) => image.getAttribute("alt") ?? ""),
         );
       expect(labels.length).toBeGreaterThan(0);
       for (const label of labels) {

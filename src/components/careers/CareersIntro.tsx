@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { VisualMotif } from "@/lib/visuals";
 
 type CareersIntroProps = {
@@ -15,7 +15,7 @@ type CareersIntroProps = {
  * The top of /karriere, BRIEF.md section 2: the page title and a short text
  * about working here, laid out like the top of a service page: from lg the
  * text on the left and the picture on the right, bottom edges level; below
- * lg the picture under the text. The picture is drawn in code (CodeVisual)
+ * lg the picture under the text. The picture is drawn in code (TiltVisual)
  * and stands alone, so it is an image with its caption. Without a motif in
  * the admin panel the text stands alone.
  */
@@ -48,7 +48,7 @@ export function CareersIntro({ intro, visual }: CareersIntroProps) {
         </div>
         {visual ? (
           <div className="min-w-0 lg:flex-[1.4_1_520px]">
-            <CodeVisual
+            <TiltVisual
               motif={visual}
               frameClassName="aspect-4/5 md:aspect-3/2"
             />

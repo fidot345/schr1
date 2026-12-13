@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { HomeContent } from "@/lib/content";
 
 type HeroProps = HomeContent["hero"];
@@ -12,8 +12,9 @@ type HeroProps = HomeContent["hero"];
  * the picture on the right, bottom edges level. Below lg everything is one
  * column with the picture first; on the phone it runs edge to edge without
  * rounding and without side borders, right under the header. The picture
- * is drawn in code (CodeVisual), the motif comes from the admin panel; it
- * stands alone, so it is an image with its caption. Without facts in the
+ * is drawn in code and tilts a little under the mouse (TiltVisual); the
+ * motif comes from the admin panel. It stands alone, so it is an image
+ * with its caption. Without facts in the
  * admin panel the line of facts under it falls away.
  */
 export function Hero({ title, text, visual, facts }: HeroProps) {
@@ -40,7 +41,7 @@ export function Hero({ title, text, visual, facts }: HeroProps) {
             </ButtonLink>
           </div>
         </div>
-        <CodeVisual
+        <TiltVisual
           motif={visual}
           frameClassName="-mx-gutter order-first h-67.5 min-w-0 max-md:rounded-none max-md:border-x-0 md:mx-0 lg:order-none lg:h-140 lg:flex-[1.4_1_520px]"
         />

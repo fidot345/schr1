@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { ProjectType } from "@/lib/request-schema";
 import type { VisualMotif } from "@/lib/visuals";
 
@@ -20,9 +20,9 @@ type ServiceIntroProps = {
  * The top of a service page, BRIEF.md section 2, laid out like the home
  * page's first screen (01b): from lg the text on the left and the picture
  * on the right, bottom edges level; below lg one column with the text first.
- * The picture is drawn in code (CodeVisual), 4:5 on the phone and 3:2 from
- * md (BRIEF.md section 3); it stands alone, so it is an image with its
- * caption. The request button opens the form with this service's kind of
+ * The picture is drawn in code and tilts a little under the mouse
+ * (TiltVisual), 4:5 on the phone and 3:2 from md (BRIEF.md section 3); it
+ * stands alone, so it is an image with its caption. The request button opens the form with this service's kind of
  * work chosen.
  */
 export function ServiceIntro({
@@ -64,7 +64,7 @@ export function ServiceIntro({
           </ButtonLink>
         </div>
         <div className="min-w-0 lg:flex-[1.4_1_520px]">
-          <CodeVisual
+          <TiltVisual
             motif={visual}
             frameClassName="aspect-4/5 md:aspect-3/2"
           />

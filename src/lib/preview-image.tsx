@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { PREVIEW_SIZE, type PreviewContent } from "./preview";
+import { THEME_COLORS } from "./theme-colors";
 
 /*
  * The preview image for messengers and social networks, 1200 x 630, as in
@@ -13,20 +14,18 @@ import { PREVIEW_SIZE, type PreviewContent } from "./preview";
  */
 
 /**
- * The colors of the design tokens in src/app/(frontend)/globals.css. The
- * image is drawn outside the page, where the CSS variables do not exist,
- * so the values are copied; tests/unit/preview-image.test.tsx keeps them
- * equal to the tokens.
+ * The colors of the design tokens the image uses, from src/lib/theme-colors.ts:
+ * the image is drawn outside the page, where the CSS variables do not exist.
  */
 export const PREVIEW_COLORS = {
-  papier: "#f8f9f7",
-  graphit: "#24282a",
-  schiefer: "#5b6266",
-  tannengruen: "#1f4537",
-  moos: "#e4ebe6",
-  "holz-hell": "#d2bb92",
-  holz: "#b98d60",
-  "holz-dunkel": "#7c5a40",
+  papier: THEME_COLORS.papier,
+  graphit: THEME_COLORS.graphit,
+  schiefer: THEME_COLORS.schiefer,
+  tannengruen: THEME_COLORS.tannengruen,
+  moos: THEME_COLORS.moos,
+  "holz-hell": THEME_COLORS["holz-hell"],
+  holz: THEME_COLORS.holz,
+  "holz-dunkel": THEME_COLORS["holz-dunkel"],
 } as const;
 
 /** The one radius of the design, --radius: 4px. */
@@ -36,9 +35,9 @@ const GREEN_STRIP = 24;
 const BOARD = 32;
 
 /**
- * Grain along the board, as the `wood-across` pattern of globals.css draws
- * it: thin dark lines and wider light ones, slightly slanted. Satori has
- * no color-mix(), so the lines take the token colors as they are.
+ * Grain along the board: thin dark lines and wider light ones, slightly
+ * slanted. Satori has no color-mix(), so the lines take the token colors
+ * as they are.
  */
 const GRAIN = [
   `repeating-linear-gradient(178deg, transparent 0px, transparent 7px, ${PREVIEW_COLORS["holz-dunkel"]} 7px, ${PREVIEW_COLORS["holz-dunkel"]} 8px, transparent 8px, transparent 11px)`,

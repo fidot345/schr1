@@ -13,7 +13,8 @@ type AboutTeaserProps = Pick<AboutBlock, "title" | "paragraphs" | "visual">;
  * admin panel with the link to the about page on the left, its picture on
  * the right, centered on each other. Below 856px of width the picture goes
  * under the text. The picture is drawn in code (CodeVisual); it stands
- * alone, so it is an image with its caption.
+ * alone, so it is an image with its caption. It keeps still: on the home
+ * page only the Hero tilts.
  */
 export function AboutTeaser({ title, paragraphs, visual }: AboutTeaserProps) {
   const t = useTranslations("HomePage");

@@ -422,7 +422,7 @@
   "Visuals": {
     "werkbank": "Zeichnung einer Werkbank: ein eingespanntes Brett, eine Säge im Schnitt und Sägespäne im Licht",
     "kueche": "Zeichnung einer Küche mit grifflosen Fronten aus hellem Holz, beleuchteten offenen Regalen und einem Hochschrank",
-    "schrank": "Zeichnung eines Einbauschranks aus Holz mit drei Türen, schmalen Griffen und Sockel",
+    "schrank": "Zeichnung eines Einbauschranks aus Holz mit drei Türen, schmalen Griffen und Sockel; die linke Tür steht offen, auf den Fachböden liegt gefaltete Wäsche",
     "tuer": "Zeichnung einer Holztür mit vier waagerechten Füllungen und Türdrücker im Sonnenlicht",
     "ausbau": "Zeichnung eines Raums mit Wandverkleidung aus Holz, heller Balkendecke und einer Türöffnung"
   },
@@ -442,7 +442,7 @@
       "visuals": "Bilder aus Code"
     },
     "visuals": {
-      "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung, die anderen sind dekorativ wie in einer Karte.",
+      "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung und neigt sich unter der Maus wie oben auf einer Seite; auf dem Telefon und bei reduzierter Bewegung bleibt es still. Die anderen sind dekorativ und still wie in einer Karte.",
       "frames": {
         "card": "Karte 4:3",
         "intro": "Seitenkopf 3:2",

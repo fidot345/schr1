@@ -156,8 +156,8 @@ const PRELOAD_NOTICE = "was preloaded using link preload but not used";
 async function expectStill(page: Page) {
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
   await expect(page.locator(".pin-spacer")).toHaveCount(0);
-  await expect(page.locator(PICTURE)).toHaveAttribute(
-    "aria-label",
+  await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+    "alt",
     de.Visuals.schrank,
   );
   await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
@@ -293,8 +293,8 @@ test.describe("loading", () => {
     await page.waitForLoadState("load");
     const atLoad = scripts.length;
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(PICTURE)).toHaveAttribute(
-      "aria-label",
+    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+      "alt",
       de.Visuals.schrank,
     );
 
@@ -398,8 +398,8 @@ test.describe("the still picture instead of the scene", () => {
 
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.locator(PICTURE)).toHaveAttribute(
-      "aria-label",
+    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+      "alt",
       de.Visuals.schrank,
     );
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
@@ -828,8 +828,8 @@ test.describe("without JavaScript", () => {
     await expect(
       still.getByRole("heading", { name: "Vom Brett zum Schrank" }),
     ).toBeVisible();
-    await expect(still.locator(".visual-frame")).toHaveAttribute(
-      "aria-label",
+    await expect(still.locator(".visual-frame img")).toHaveAttribute(
+      "alt",
       de.Visuals.schrank,
     );
     await expect(still.locator("ol > li")).toHaveCount(6);

@@ -25,6 +25,7 @@ import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { SiteContent } from "@/lib/content";
 import { VISUAL_MOTIFS } from "@/lib/visuals";
 
@@ -410,11 +411,18 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
                       <p className="text-xs text-schiefer">
                         {t(`visuals.frames.${frame.key}`)}
                       </p>
-                      <CodeVisual
-                        motif={motif}
-                        frameClassName={`mt-2 ${frame.className}`}
-                        decorative={index > 0}
-                      />
+                      {index === 0 ? (
+                        <TiltVisual
+                          motif={motif}
+                          frameClassName={`mt-2 ${frame.className}`}
+                        />
+                      ) : (
+                        <CodeVisual
+                          motif={motif}
+                          frameClassName={`mt-2 ${frame.className}`}
+                          decorative
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

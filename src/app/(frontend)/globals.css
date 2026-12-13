@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 /*
+ * The drawings in src/components/visuals/ name their colors in the words of
+ * Tailwind (fill-holz/45), but they become SVG files of their own with the
+ * values of the tokens (src/lib/visual-files.ts). Their classes are not
+ * needed on the pages, so Tailwind does not read the folder.
+ */
+@source not "../../components/visuals";
+
+/*
  * hover: as in Tailwind (only where the device can hover), plus an element
  * marked data-pin="hover". /dev/ui uses the mark to show the hover state of
  * a component without a mouse; nothing else sets it. The focus state is
@@ -301,63 +309,17 @@
  * them is a token, the angles, steps and percentages are the geometry of
  * the pattern.
  *
- * visual-frame: the frame is a size container, so a motif sizes its object
- * by the frame's width and height (cqw, cqh) and hides small details in
- * small frames (@max-xs:). Forced colors would drop the backgrounds and
- * leave an empty frame: a picture keeps its colors, as a photo would.
+ * visual-frame: the frame is a size container, so a motif sizes its
+ * drawing by the frame's width and height (cqw, cqh). Forced colors would
+ * drop the backgrounds and leave an empty frame: a picture keeps its
+ * colors, as a photo would.
  */
 @utility visual-frame {
   container-type: size;
   forced-color-adjust: none;
 }
 
-/* Wood with the grain running up: doors, fronts, legs. The mockup's .ph. */
-@utility wood {
-  /* Set here, so a part inside a wood-across part does not inherit the turn. */
-  --grain-turn: 0deg;
-  background-image:
-    repeating-linear-gradient(
-      calc(var(--grain-turn) + 96deg),
-      color-mix(in oklab, var(--color-graphit) 12%, transparent) 0 1px,
-      transparent 1px 9px
-    ),
-    repeating-linear-gradient(
-      calc(var(--grain-turn) + 92deg),
-      color-mix(in oklab, var(--color-weiss) 10%, transparent) 0 2px,
-      transparent 2px 31px
-    ),
-    linear-gradient(
-      165deg,
-      color-mix(in oklab, var(--color-weiss) 28%, transparent),
-      color-mix(in oklab, var(--color-graphit) 10%, transparent)
-    );
-}
-
-/* Wood with the grain running across: shelves, worktops, beams, boards. */
-@utility wood-across {
-  @apply wood;
-  --grain-turn: 90deg;
-}
-
-/* Joints of upright boards (panelling), over a wood surface. */
-@utility panelling {
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent 0 calc(var(--board, 6cqw) - 1px),
-    color-mix(in oklab, var(--color-holz-dunkel) 70%, transparent)
-      calc(var(--board, 6cqw) - 1px) var(--board, 6cqw)
-  );
-}
-
-/* Floor tiles: thin Weiß joints over a Linie floor, two rows in the floor band. */
-@utility tiles {
-  background-image:
-    linear-gradient(90deg, var(--color-weiss) 1px, transparent 1px),
-    linear-gradient(var(--color-weiss) 1px, transparent 1px);
-  background-size: 9cqw 50%;
-}
-
-/* A slanting band of daylight, laid over a whole picture. */
+/* A slanting band of daylight on the wall (ReliefRoom). */
 @utility sunlight {
   background-image: linear-gradient(
     115deg,
@@ -365,6 +327,102 @@
     color-mix(in oklab, var(--color-weiss) 38%, transparent) 34%,
     color-mix(in oklab, var(--color-weiss) 12%, transparent) 50%,
     transparent 62%
+  );
+}
+
+/*
+ * Pictures in relief (CodeVisual, ReliefRoom). The frame gives the
+ * perspective; the scene inside turns by --tilt-x and --tilt-y, which only
+ * TiltFrame sets (src/lib/tilt.ts): for a mouse on a device that can hover,
+ * without reduced motion. Elsewhere they are never set and the scene is at
+ * rest. The drawing stands nearer than the wall (relief-near), so a tilt
+ * moves it a little against the wall. The return to rest is the same short
+ * transition (AGENTS.md rule 13).
+ */
+@utility relief-frame {
+  perspective: 60rem;
+}
+
+@utility relief-scene {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 300ms ease-out;
+  }
+}
+
+@utility relief-near {
+  transform: translateZ(1.5rem);
+}
+
+/*
+ * Floors in relief: joints running into the depth at the angle of the
+ * drawing (35° up to the right). floor-joints: the slabs of a workshop
+ * floor, thin Weiß joints over Linie; floor-boards: boards over Holz hell.
+ */
+@utility floor-joints {
+  background-image: repeating-linear-gradient(
+    145deg,
+    transparent 0 calc(12cqw - 1px),
+    color-mix(in oklab, var(--color-weiss) 70%, transparent) calc(12cqw - 1px)
+      12cqw
+  );
+}
+
+/*
+ * Tiles: the joints of floor-joints into the depth, closer, and joints
+ * across, closer together towards the wall as the rows recede.
+ */
+@utility floor-tiles {
+  background-image:
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 calc(7cqw - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(7cqw - 1px)
+        7cqw
+    ),
+    linear-gradient(
+      transparent calc(2.5cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent)
+        calc(2.5cqh - 1px) 2.5cqh,
+      transparent 2.5cqh calc(6cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(6cqh - 1px)
+        6cqh,
+      transparent 6cqh calc(10.5cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent)
+        calc(10.5cqh - 1px) 10.5cqh,
+      transparent 10.5cqh calc(16cqh - 1px),
+      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(16cqh - 1px)
+        16cqh,
+      transparent 16cqh
+    );
+}
+
+/* Boards of three tones, one after the other, as planks never match. */
+@utility floor-boards {
+  background-image:
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 calc(3.5cqw - 1px),
+      color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
+        calc(3.5cqw - 1px) 3.5cqw
+    ),
+    repeating-linear-gradient(
+      145deg,
+      transparent 0 3.5cqw,
+      color-mix(in oklab, var(--color-weiss) 14%, transparent) 3.5cqw 7cqw,
+      color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw
+        10.5cqw
+    );
+}
+
+/* The corners of a scene in relief a little darker, away from the window. */
+@utility relief-vignette {
+  background-image: radial-gradient(
+    ellipse 85% 90% at 38% 32%,
+    transparent 55%,
+    color-mix(in oklab, var(--color-graphit) 12%, transparent)
   );
 }
 
