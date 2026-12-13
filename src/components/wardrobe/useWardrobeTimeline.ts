@@ -24,6 +24,17 @@ gsap.ticker.lagSmoothing(0);
 const SCREENS = { desktop: "(width >= 48rem)", phone: "(width < 48rem)" };
 
 /**
+ * How long, in seconds, the timeline takes to catch up with the scroll.
+ * Two smoothings run one after the other, and both stay: Lenis smooths the
+ * scroll of the page, and ScrollTrigger's scrub (an expo.out tween started
+ * anew on every scroll) smooths the scene on top of it, so its speed rises
+ * and falls without a jump at each notch of the wheel. The brief's 0.6 is
+ * a little softer at 1 (Maxon, session 62); the jerks themselves came from
+ * the parts, which turned and moved too fast (storyboard.ts, parts.ts).
+ */
+const SCRUB = 1;
+
+/**
  * What stays on screen: on a computer the panel with heading, scene and
  * captions, on a phone the scene with its caption (the heading goes by
  * above it).
@@ -82,7 +93,7 @@ export function useWardrobeTimeline(
             pin: true,
             start: "top top",
             end: desktop ? "+=300%" : "+=250%",
-            scrub: 0.6,
+            scrub: SCRUB,
           },
         });
         buildTimeline(timeline, motion);

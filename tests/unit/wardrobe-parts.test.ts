@@ -179,7 +179,9 @@ describe("the parts of the wardrobe", () => {
   });
 
   it("put the four left shelves at equal spaces and the right shelf above the rail", () => {
-    const left = PARTS.filter(({ id }) => id.startsWith("shelf-left"));
+    const left = PARTS.filter(({ id }) => id.startsWith("shelf-left")).sort(
+      (a, b) => a.assembled[1] - b.assembled[1],
+    );
     // From the base up to the top: the boards' faces, bottom and top.
     const faces = [byId("base"), ...left, byId("top")].map((part) =>
       assembledBox(part),
@@ -275,13 +277,15 @@ describe("the storyboard", () => {
       "top",
       "divider",
     ]);
+    // From the top down: each part flies lower than the one before, so
+    // none crosses the way of another.
     expect(ids(3)).toEqual([
-      "shelf-left-1",
-      "shelf-left-2",
-      "shelf-left-3",
-      "shelf-left-4",
       "shelf-right",
       "rail",
+      "shelf-left-4",
+      "shelf-left-3",
+      "shelf-left-2",
+      "shelf-left-1",
       "back-panel",
     ]);
     expect(ids(4)).toEqual(["door-left", "door-right"]);
@@ -338,11 +342,17 @@ describe("the storyboard", () => {
 });
 
 describe("placePart", () => {
-  const still: PartMotion = { lift: 0, fly: 0, settle: 0, swing: 0 };
-  /** Flown to the start of the last stretch, at rest there. */
-  const flown: PartMotion = { lift: 1, fly: 1, settle: 0, swing: 0 };
+  const still: PartMotion = {
+    lift: 0,
+    fly: 0,
+    turn: 0,
+    settle: 0,
+    swing: 0,
+  };
+  /** Flown and turned, at rest at the start of the last stretch. */
+  const flown: PartMotion = { ...still, lift: 1, fly: 1, turn: 1 };
   /** Set down in its place; a door still open. */
-  const placed: PartMotion = { lift: 1, fly: 1, settle: 1, swing: 0 };
+  const placed: PartMotion = { ...flown, settle: 1 };
 
   it("keeps a part in the stack until it lifts", () => {
     for (const part of PARTS) {
@@ -371,8 +381,8 @@ describe("placePart", () => {
   it("starts the flight where the lift ends and goes up first", () => {
     for (const part of PARTS) {
       const lifted = pose(part, { ...still, lift: 1 }).position;
-      const start = pose(part, { ...flown, fly: 1e-6 }).position;
-      const early = pose(part, { ...flown, fly: 0.05 }).position;
+      const start = pose(part, { ...still, lift: 1, fly: 1e-6 }).position;
+      const early = pose(part, { ...still, lift: 1, fly: 0.05 }).position;
 
       expect(start.distanceTo(lifted), part.id).toBeLessThan(1e-3);
       expect(early.y, part.id).toBeGreaterThan(lifted.y);
@@ -387,10 +397,11 @@ describe("placePart", () => {
     }
   });
 
-  it("comes to rest at the start of its last stretch, then sets down from there", () => {
+  it("comes to rest at the start of its last stretch, then sets down from there in a straight line", () => {
     for (const part of PARTS) {
       const rest = pose(part, flown);
       const setting = pose(part, { ...flown, settle: 1e-6 });
+      const halfway = pose(part, { ...flown, settle: 0.5 });
       const down = pose(part, placed);
       // Where it rests, its place is the length of the last stretch away.
       const stretch = Math.hypot(...part.approach);
@@ -400,16 +411,36 @@ describe("placePart", () => {
       );
       expect(rest.position.distanceTo(down.position), part.id).toBeCloseTo(
         stretch,
-        2,
+        6,
       );
-      // It stands as in the wardrobe before the last stretch, unless it has
-      // a turn of its own (the divider stands up only there).
-      if (!part.turn) {
-        expect(rest.quaternion.angleTo(down.quaternion), part.id).toBeLessThan(
-          1e-6,
-        );
-      }
+      // Straight: halfway down the stretch, half its length from each end.
+      expect(
+        halfway.position.distanceTo(rest.position) +
+          halfway.position.distanceTo(down.position),
+        part.id,
+      ).toBeCloseTo(stretch, 6);
+      // Turned, it stands as in the wardrobe all the last stretch.
+      expect(rest.quaternion.angleTo(down.quaternion), part.id).toBeLessThan(
+        1e-6,
+      );
     }
+  });
+
+  /*
+   * Session 62: front up, the left door had to turn by 174° on its way to
+   * its hinge (166° per 1 % of the scroll), the back panel by 134°. They
+   * lie on their front now.
+   */
+  it("turns no part by more than 110° from the stack to its place", () => {
+    const turns = PARTS.map((part) => {
+      const angle = pose(part, still).quaternion.angleTo(
+        pose(part, flown).quaternion,
+      );
+      return { id: part.id, degrees: Math.round((angle * 180) / Math.PI) };
+    });
+
+    expect(turns.filter(({ degrees }) => degrees > 110)).toEqual([]);
+    expect(turns.find(({ id }) => id === "door-left")?.degrees).toBe(90);
   });
 
   it("brings a door in open on its hinge and closes it", () => {
@@ -440,50 +471,6 @@ describe("placePart", () => {
 
       close(closed.position, door.assembled);
       expect(closed.quaternion.angleTo(new Quaternion())).toBeCloseTo(0, 6);
-    }
-  });
-
-  /*
-   * Lying, a door's 2 m reach out past the right side of the wardrobe
-   * (session 40: the right door stuck out there at an angle). So it stands
-   * up while it rises off the stack, before it goes anywhere, and its foot
-   * stays above the floor all the way.
-   */
-  it("stands a door up while it rises, above the floor", () => {
-    const degrees = (radians: number) => (radians * 180) / Math.PI;
-    for (const door of PARTS.filter(({ hinge }) => hinge)) {
-      const lifted = pose(door, { ...still, lift: 1 }).position;
-      let risen = false;
-      let moved = false;
-      // The flight, then the last stretch onto the hinge.
-      const way = Array.from({ length: 401 }, (_, index) => {
-        const share = Math.min(index / 200, 2);
-        return share <= 1
-          ? { ...flown, fly: share }
-          : { ...placed, settle: share - 1 };
-      });
-      for (const motion of way) {
-        const { position, quaternion } = pose(door, motion);
-        const lowest = Math.min(
-          ...cornersOf(door.size, position, quaternion).map(({ y }) => y),
-        );
-        const tilt = degrees(
-          new Vector3(0, 1, 0).applyQuaternion(quaternion).angleTo(UP),
-        );
-        const aside = Math.hypot(position.x - lifted.x, position.z - lifted.z);
-        const at = `${motion.fly} / ${motion.settle}`;
-
-        expect(lowest, `${door.id} at ${at}`).toBeGreaterThanOrEqual(0);
-        if (!risen && position.y >= 1) {
-          risen = true;
-          expect(tilt, `${door.id} 1 m up`).toBeLessThan(45);
-        }
-        if (!moved && aside >= 0.3) {
-          moved = true;
-          expect(tilt, `${door.id} 0.3 m aside`).toBeLessThan(30);
-        }
-      }
-      expect(risen && moved, door.id).toBe(true);
     }
   });
 });
