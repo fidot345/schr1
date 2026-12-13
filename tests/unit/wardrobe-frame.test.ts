@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import {
   CAMERA,
@@ -70,6 +70,91 @@ function cornersOf(
   }
   return corners;
 }
+
+/** A part as a box: its centre, its three axes and half its size along each. */
+type Box = { centre: Vector3; axes: Vector3[]; half: number[] };
+
+/**
+ * 1 mm off each face: parts that touch (a shelf between side and divider,
+ * the layers of the stack) do not count as inside one another, nor do the
+ * 2 mm round edges of the boards.
+ */
+const CLEARANCE = 0.001;
+
+function boxOf(size: Vec3, position: Vector3, quaternion: Quaternion): Box {
+  const axes = [new Vector3(), new Vector3(), new Vector3()];
+  new Matrix4()
+    .makeRotationFromQuaternion(quaternion)
+    .extractBasis(axes[0], axes[1], axes[2]);
+  return {
+    centre: position.clone(),
+    axes,
+    half: size.map((length) => Math.max(length / 2 - CLEARANCE, 0)),
+  };
+}
+
+/**
+ * Whether two turned boxes are inside one another: they are not when some
+ * line through space keeps their shadows on it apart (the separating axis
+ * test: the axes of both boxes and the crossings of each two).
+ */
+function inside(a: Box, b: Box): boolean {
+  const between = b.centre.clone().sub(a.centre);
+  const lines = [...a.axes, ...b.axes];
+  for (const x of a.axes) {
+    for (const y of b.axes) {
+      const across = x.clone().cross(y);
+      if (across.lengthSq() > 1e-10) lines.push(across.normalize());
+    }
+  }
+  const reach = (box: Box, line: Vector3) =>
+    box.half.reduce(
+      (sum, half, axis) => sum + half * Math.abs(box.axes[axis].dot(line)),
+      0,
+    );
+  return lines.every(
+    (line) => Math.abs(between.dot(line)) <= reach(a, line) + reach(b, line),
+  );
+}
+
+describe("inside", () => {
+  const still = new Quaternion();
+  const turned = new Quaternion().setFromAxisAngle(
+    new Vector3(0, 1, 0),
+    Math.PI / 4,
+  );
+  const board: Vec3 = [1, 0.02, 0.5];
+
+  it("tells boards that touch or stand apart from boards inside one another", () => {
+    const at = (x: number, y: number, z: number) => new Vector3(x, y, z);
+    // One on the other, face to face.
+    expect(
+      inside(
+        boxOf(board, at(0, 0, 0), still),
+        boxOf(board, at(0, 0.02, 0), still),
+      ),
+    ).toBe(false);
+    expect(
+      inside(
+        boxOf(board, at(0, 0, 0), still),
+        boxOf(board, at(0, 0.01, 0), still),
+      ),
+    ).toBe(true);
+    // A turned board: apart along its own axis, not along the scene's.
+    expect(
+      inside(
+        boxOf(board, at(0, 0, 0), turned),
+        boxOf([0.02, 0.02, 0.02], at(0.4, 0, 0.4), still),
+      ),
+    ).toBe(false);
+    expect(
+      inside(
+        boxOf(board, at(0, 0, 0), turned),
+        boxOf([0.02, 0.02, 0.02], at(0.3, 0, -0.3), still),
+      ),
+    ).toBe(true);
+  });
+});
 
 describe("fovFor", () => {
   it("keeps the 35° of the brief down to a canvas of 3 : 4", () => {
@@ -201,8 +286,9 @@ describe("the storyboard", () => {
       const progress = sample / SAMPLES;
       timeline.progress(progress);
       PARTS.forEach((part, index) => {
-        const { fly } = motion.parts[index];
-        if (fly <= 0 || fly >= 1) return;
+        // On its way: in flight or on the last stretch into its place.
+        const { fly, settle } = motion.parts[index];
+        if (fly <= 0 || settle >= 1) return;
         placePart(part, motion.parts[index], position, quaternion);
         const goesRound = part.step >= 4;
         for (const x of [-1, -0.5, 0, 0.5, 1]) {
@@ -240,6 +326,178 @@ describe("the storyboard", () => {
     }
 
     expect([...wrong.values()]).toEqual([]);
+  });
+
+  /*
+   * Sessions 61 and 62: calm and without jerks. A part moves no faster than
+   * 0.8 m per 1 % of the scroll (2.2 cm per pixel of a 900 px window) and
+   * turns by no more than 60° per 1 %, never jumps from one place or turn to
+   * another, and something moves all the way from the first board to the
+   * last handle: no standstill between steps.
+   */
+  it("moves and turns every part smoothly and calmly, with no standstill between the steps", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const fine = 4000;
+    const perPercent = fine / 100;
+    const fastest = 0.8 / perPercent;
+    const fastestTurn = ((60 / perPercent) * Math.PI) / 180;
+    const position = new Vector3();
+    const quaternion = new Quaternion();
+    const before = PARTS.map(() => new Vector3());
+    const turnedBefore = PARTS.map(() => new Quaternion());
+    const valuesOf = () => [
+      ...motion.parts.flatMap(({ lift, fly, turn, settle, swing }) => [
+        lift,
+        fly,
+        turn,
+        settle,
+        swing,
+      ]),
+      motion.camera,
+    ];
+    let previous = valuesOf();
+    // A part comes to rest for a moment over its place; the scene as a
+    // whole does not stand for longer than 0.5 % of the scroll (13 px).
+    const pause = 0.005;
+    let lastChange = 0;
+    const fast = new Map<string, string>();
+    const still: string[] = [];
+
+    for (let sample = 0; sample <= fine; sample++) {
+      const progress = sample / fine;
+      timeline.progress(progress);
+      PARTS.forEach((part, index) => {
+        placePart(part, motion.parts[index], position, quaternion);
+        const moved = position.distanceTo(before[index]);
+        const turned = quaternion.angleTo(turnedBefore[index]);
+        if (sample > 0 && moved > fastest && !fast.has(`${part.id} moves`)) {
+          fast.set(
+            `${part.id} moves`,
+            `${part.id}: ${(moved * perPercent).toFixed(2)} m per 1 % at ${progress.toFixed(4)}`,
+          );
+        }
+        if (
+          sample > 0 &&
+          turned > fastestTurn &&
+          !fast.has(`${part.id} turns`)
+        ) {
+          fast.set(
+            `${part.id} turns`,
+            `${part.id}: ${((turned * perPercent * 180) / Math.PI).toFixed(0)}° per 1 % at ${progress.toFixed(4)}`,
+          );
+        }
+        before[index].copy(position);
+        turnedBefore[index].copy(quaternion);
+      });
+      const values = valuesOf();
+      if (values.some((value, key) => value !== previous[key])) {
+        lastChange = progress;
+      } else if (progress < 0.86 && progress - lastChange > pause) {
+        still.push(progress.toFixed(4));
+      }
+      previous = values;
+    }
+
+    expect([...fast.values()]).toEqual([]);
+    expect(still).toEqual([]);
+  });
+
+  it("closes a door only once it has set down on its hinge", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const early: string[] = [];
+
+    for (let sample = 0; sample <= SAMPLES * 10; sample++) {
+      const progress = sample / (SAMPLES * 10);
+      timeline.progress(progress);
+      PARTS.forEach((part, index) => {
+        const { settle, swing } = motion.parts[index];
+        if (part.hinge && swing > 0 && settle < 1) {
+          early.push(`${part.id} at ${progress.toFixed(4)}`);
+        }
+      });
+    }
+
+    expect(early).toEqual([]);
+  });
+
+  /*
+   * Session 62: no part goes through another, from the stack to the last
+   * handle: not through the parts still in the stack, nor through the
+   * parts in flight or already in place.
+   */
+  it("takes no part through another, in the stack, in flight or in place", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const position = new Vector3();
+    const quaternion = new Quaternion();
+    const through = new Map<string, string>();
+    const samples = SAMPLES * 5;
+
+    for (let sample = 0; sample <= samples; sample++) {
+      const progress = sample / samples;
+      timeline.progress(progress);
+      const boxes = PARTS.map((part, index) => {
+        placePart(part, motion.parts[index], position, quaternion);
+        return boxOf(part.size, position, quaternion);
+      });
+      PARTS.forEach((a, i) => {
+        PARTS.slice(i + 1).forEach((b, offset) => {
+          const key = `${a.id} / ${b.id}`;
+          if (!through.has(key) && inside(boxes[i], boxes[i + 1 + offset])) {
+            through.set(key, `${key} at ${progress.toFixed(4)}`);
+          }
+        });
+      });
+    }
+
+    expect([...through.values()]).toEqual([]);
+  });
+
+  /*
+   * Lying, a 2 m part reaches far out: past the right side of the wardrobe
+   * (session 40: the right door stuck out there at an angle) or down into
+   * the stack. So it stands nearly upright before it goes aside.
+   */
+  it("stands a 2 m part nearly upright before it goes aside from the stack", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const position = new Vector3();
+    const quaternion = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const tall = PARTS.flatMap((part, index) =>
+      Math.max(...part.size) >= 1.9 ? [{ part, index }] : [],
+    );
+    const leaning: string[] = [];
+
+    expect(tall.map(({ part }) => part.id)).toEqual([
+      "side-left",
+      "side-right",
+      "divider",
+      "back-panel",
+      "door-left",
+      "door-right",
+    ]);
+    for (const { part, index } of tall) {
+      const [x, , z] = part.stack.position;
+      for (let sample = 0; sample <= SAMPLES * 10; sample++) {
+        timeline.progress(sample / (SAMPLES * 10));
+        placePart(part, motion.parts[index], position, quaternion);
+        if (Math.hypot(position.x - x, position.z - z) < 0.3) continue;
+        const lean = up.clone().applyQuaternion(quaternion).angleTo(up);
+        if ((lean * 180) / Math.PI >= 40) {
+          leaning.push(`${part.id}: ${((lean * 180) / Math.PI).toFixed(0)}°`);
+        }
+        break;
+      }
+    }
+
+    expect(leaning).toEqual([]);
   });
 });
 

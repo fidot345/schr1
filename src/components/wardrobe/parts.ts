@@ -152,15 +152,21 @@ export type WardrobePart = {
    * stay there in step 1.
    */
   stack: { position: Vec3; rotation: Vec3; layer: number | null };
+  /** How high it goes straight up off the stack before it flies; RISE unless given. */
+  rise?: number;
   /** Points it passes on its way, after it has risen from the stack. */
   via: Vec3[];
-  /** Where the last stretch of the flight starts, seen from its place. */
+  /**
+   * Where it comes to rest over its place, seen from there: the start of
+   * the last stretch, which it sets down along in a straight line.
+   */
   approach: Vec3;
   /** A door: the vertical line it turns on and how far it stands open on arrival. */
   hinge?: { x: number; z: number; open: number };
   /**
-   * When it turns from lying to standing, as shares of its flight; in the
-   * middle of it (TURN) unless given.
+   * When it turns from lying to standing, as shares of the time of its
+   * flight to rest; TURN unless given. It always stands as in the wardrobe
+   * (a door open) before it sets down.
    */
   turn?: readonly [number, number];
   /** How round its edges are, in metres; the 2 mm of EDGE unless given. */
@@ -205,14 +211,20 @@ const HINGE_X = DOOR_GAP / 2 + DOOR_WIDTH;
  */
 const DOOR_OPEN = { left: (75 * Math.PI) / 180, right: Math.PI / 2 };
 /**
- * Doors stand up while they rise straight up off the stack, and go round
- * the sides upright, close to them: lying, their 2 m reach out past the
- * right side of the wardrobe (session 40: the right door stuck out there at
- * an angle). The right door has the longer way, so it rises faster and
- * stands up sooner; the left one more slowly, or its foot would go through
- * the floor.
+ * How high the 2 m parts (sides, divider, back panel, doors) go straight up
+ * off the stack: standing up, their foot comes down a metre, and it has to
+ * stay above the stack and the floor. Doors then go round the sides
+ * upright, close to them: lying, their 2 m reach out past the right side
+ * of the wardrobe (session 40).
  */
-const DOOR_TURN = { left: [0.12, 0.5], right: [0.06, 0.32] } as const;
+const TALL_RISE = 1;
+/**
+ * The two parts with the longest way aside, the right side and the right
+ * door, stand up sooner, as shares of the time of their flight: so they go
+ * aside nearly upright. Sooner still, their foot would come down into the
+ * stack.
+ */
+const EARLY_TURN = [0.1, 0.6] as const;
 /** Bar handles on the door fronts, next to the gap between the doors. */
 const HANDLE: Vec3 = [0.012, 0.3, 0.02];
 /**
@@ -232,8 +244,10 @@ const HANDLE_Z = DEPTH / 2 + BOARD + HANDLE[2] / 2;
  * one in front (local z +0.3) and one behind it. Each row starts at the left
  * end of the stack. The doors lie on the floor, the back panel on them and
  * the boards on top, and every part lies on parts that leave after it.
+ * Far enough behind the wardrobe that parts coming in from behind rest
+ * over the floor, not over the stack (session 62).
  */
-const STACK_CENTRE = { x: -0.8, z: -1.05 };
+const STACK_CENTRE = { x: -1.15, z: -1.42 };
 const STACK_TURN = 0.4;
 const STACK_END = -1;
 const FRONT_ROW = 0.3;
@@ -263,19 +277,23 @@ const alongStack = (length: number, at = 0): number =>
 const FLAT: Vec3 = [0, STACK_TURN, 0];
 /** Standing parts (sides, divider, handles) laid down, long side along the stack. */
 const ON_FACE: Vec3 = [0, STACK_TURN, Math.PI / 2];
-/** Doors and back panel on their face, long side along the stack. */
-const PANEL_ON_FACE: Vec3 = [-Math.PI / 2, STACK_TURN, Math.PI / 2];
+/** Panels on their back, front up, long side along the stack. */
+const PANEL_ON_BACK: Vec3 = [-Math.PI / 2, STACK_TURN, Math.PI / 2];
+/**
+ * Panels on their front, back up: the left door and the back panel. Front
+ * up, the left door would turn by 174° on its way to its hinge, the back
+ * panel by 134°; front down, by 90° and 108° (session 62).
+ */
+const PANEL_ON_FRONT: Vec3 = [Math.PI / 2, STACK_TURN, Math.PI / 2];
 
 /*
- * The last stretch of a flight, kept short: with longer ones the parts went
- * out of the picture at the top and the right.
+ * The last stretch of a flight, a straight line, kept short: with longer
+ * ones the parts went out of the picture at the top and the right.
  */
 /** Above its place: the part comes down into it. */
 const FROM_ABOVE: Vec3 = [0, 0.12, 0];
 /** Behind its place: the part slides in through the open back. */
 const FROM_BEHIND: Vec3 = [0, 0, -0.6];
-/** Behind and above: the top comes over the back edge onto the sides. */
-const OVER_THE_BACK: Vec3 = [0, 0.12, -0.6];
 
 const leftShelfY = (index: number): number =>
   BOARD + (index + 1) * LEFT_SPACE + index * BOARD + BOARD / 2;
@@ -307,9 +325,10 @@ const leftShelf = (
 /**
  * The 16 parts in the order they leave the stack. The stack lies behind the
  * wardrobe, so the inner parts come in through the open back: in step 3 the
- * shelves and the rail come first and the back panel closes the back last
- * (the brief names the back panel first). Doors and handles go round the
- * sides to the front.
+ * shelves and the rail come first, from the top down, so each flies lower
+ * than the one before and none crosses the way of another, and the back
+ * panel closes the back last (the brief names the back panel first). Doors
+ * and handles go round the sides to the front.
  */
 export const PARTS: readonly WardrobePart[] = [
   {
@@ -324,6 +343,7 @@ export const PARTS: readonly WardrobePart[] = [
       rotation: ON_FACE,
       layer: 5,
     },
+    rise: TALL_RISE,
     via: [],
     approach: FROM_ABOVE,
   },
@@ -339,7 +359,13 @@ export const PARTS: readonly WardrobePart[] = [
       rotation: ON_FACE,
       layer: 4,
     },
-    via: [],
+    rise: TALL_RISE,
+    turn: EARLY_TURN,
+    // Upright behind the left side, then forward along its own place.
+    via: [
+      [-0.3, 1.22, -1],
+      [0.59, 1.22, -0.65],
+    ],
     approach: FROM_ABOVE,
   },
   {
@@ -358,8 +384,12 @@ export const PARTS: readonly WardrobePart[] = [
       rotation: FLAT,
       layer: 4,
     },
-    via: [],
+    // Across above the stack, down behind the carcass once clear of the
+    // stack, square before it comes near the left side, and in between the
+    // sides just above the floor.
+    via: [[-0.25, 0.45, -0.66]],
     approach: [0, 0.05, -0.6],
+    turn: [0.1, 0.6],
   },
   {
     id: "top",
@@ -372,13 +402,14 @@ export const PARTS: readonly WardrobePart[] = [
       position: inStack(
         alongStack(INNER_WIDTH),
         ON_BACK + 1.5 * BOARD,
-        FRONT_ROW,
+        BACK_ROW,
       ),
       rotation: FLAT,
       layer: 3,
     },
-    via: [],
-    approach: OVER_THE_BACK,
+    // Up behind the carcass, over the sides and down onto them.
+    via: [[0, 2.15, -0.65]],
+    approach: FROM_ABOVE,
   },
   {
     id: "divider",
@@ -391,18 +422,16 @@ export const PARTS: readonly WardrobePart[] = [
       position: inStack(
         alongStack(INNER_HEIGHT),
         ON_BACK + 1.5 * BOARD,
-        BACK_ROW,
+        FRONT_ROW,
       ),
       rotation: ON_FACE,
       layer: 3,
     },
-    via: [],
+    rise: TALL_RISE,
+    // Upright high above the stack, down behind the carcass once clear of it.
+    via: [[-0.15, 1.2, -0.75]],
     approach: FROM_BEHIND,
   },
-  leftShelf(0, shelfInRow(0), FRONT_ROW),
-  leftShelf(1, shelfInRow(1), FRONT_ROW),
-  leftShelf(2, shelfInRow(0), BACK_ROW),
-  leftShelf(3, shelfInRow(1), BACK_ROW),
   {
     id: "shelf-right",
     shape: "board",
@@ -433,6 +462,10 @@ export const PARTS: readonly WardrobePart[] = [
     via: [],
     approach: FROM_BEHIND,
   },
+  leftShelf(3, shelfInRow(1), BACK_ROW),
+  leftShelf(2, shelfInRow(0), BACK_ROW),
+  leftShelf(1, shelfInRow(1), FRONT_ROW),
+  leftShelf(0, shelfInRow(0), FRONT_ROW),
   {
     id: "back-panel",
     shape: "board",
@@ -442,12 +475,12 @@ export const PARTS: readonly WardrobePart[] = [
     assembled: [0, HEIGHT / 2, -(DEPTH + BACK) / 2],
     stack: {
       position: inStack(alongStack(HEIGHT), BOARD + BACK / 2, 0),
-      rotation: PANEL_ON_FACE,
+      rotation: PANEL_ON_FRONT,
       layer: 1,
     },
-    via: [[-0.55, 1.2, -1]],
-    approach: [0, 0.1, -0.5],
-    turn: [0.2, 0.6],
+    rise: TALL_RISE,
+    via: [],
+    approach: [0, 0.1, -0.65],
   },
   {
     id: "door-left",
@@ -458,16 +491,13 @@ export const PARTS: readonly WardrobePart[] = [
     assembled: [-(DOOR_GAP + DOOR_WIDTH) / 2, HEIGHT / 2, DOOR_Z],
     stack: {
       position: inStack(alongStack(DOOR_HEIGHT), BOARD / 2, FRONT_ROW),
-      rotation: PANEL_ON_FACE,
+      rotation: PANEL_ON_FRONT,
       layer: 0,
     },
+    rise: TALL_RISE,
     // Upright above the stack, along the left side and forward onto its hinge.
-    via: [
-      [-0.9, 1.2, -0.8],
-      [-0.78, 1.05, -0.4],
-    ],
+    via: [[-1.05, 1.15, -0.5]],
     approach: [-0.16, 0.02, -0.55],
-    turn: DOOR_TURN.left,
     hinge: { x: -HINGE_X, z: DEPTH / 2, open: -DOOR_OPEN.left },
   },
   {
@@ -479,18 +509,18 @@ export const PARTS: readonly WardrobePart[] = [
     assembled: [(DOOR_GAP + DOOR_WIDTH) / 2, HEIGHT / 2, DOOR_Z],
     stack: {
       position: inStack(alongStack(DOOR_HEIGHT), BOARD / 2, BACK_ROW),
-      rotation: PANEL_ON_FACE,
+      rotation: PANEL_ON_BACK,
       layer: 0,
     },
+    rise: TALL_RISE,
+    turn: EARLY_TURN,
     // Up above the stack, upright behind the wardrobe, along its right side,
     // forward onto its hinge.
     via: [
-      [-0.92, 1.2, -1.33],
-      [0, 1.2, -0.85],
-      [0.76, 1.05, -0.45],
+      [0.4, 1.2, -1],
+      [0.7, 1.1, -0.5],
     ],
     approach: [0.1, 0.02, -0.6],
-    turn: DOOR_TURN.right,
     hinge: { x: HINGE_X, z: DEPTH / 2, open: DOOR_OPEN.right },
   },
   {
@@ -507,8 +537,8 @@ export const PARTS: readonly WardrobePart[] = [
       layer: null,
     },
     via: [
-      [-0.8, 1.2, -0.5],
-      [-0.75, 1.1, 0.45],
+      [-0.95, 1.2, -0.75],
+      [-0.8, 1.1, 0.45],
     ],
     approach: [0, 0, 0.2],
   },
@@ -525,11 +555,13 @@ export const PARTS: readonly WardrobePart[] = [
       rotation: ON_FACE,
       layer: null,
     },
+    // Like the left one, but further out in front: it passes the left one
+    // while that one sets down.
     via: [
-      [-0.8, 1.2, -0.5],
-      [-0.75, 1.1, 0.45],
+      [-0.95, 1.2, -0.75],
+      [-0.8, 1.15, 0.62],
     ],
-    approach: [0, 0, 0.2],
+    approach: [0, 0, 0.25],
   },
 ];
 
@@ -543,23 +575,39 @@ export const partsOfStep = (step: SceneStep): WardrobePart[] =>
 export type PartMotion = {
   /** Step 1: it rises off the stack. */
   lift: number;
-  /** Its flight from the stack to its place. */
+  /** Its flight from the stack to rest over its place, at the start of the last stretch. */
   fly: number;
+  /** During the flight: it turns from lying in the stack to standing as in the wardrobe. */
+  turn: number;
+  /** The last stretch: from rest it sets down into its place, in a straight line. */
+  settle: number;
   /** A door: it closes on its hinge. */
   swing: number;
 };
 
 /** Step 1: each layer of the stack rises this much more than the one below. */
 const LIFT_GAP = 0.03;
-/** How high a part goes up before it flies. */
+/** How high a part goes up before it flies, unless it has a `rise` of its own. */
 const RISE = 0.4;
-/** Most parts turn upright in the middle of their flight. */
+/**
+ * When a part turns, as shares of the time of its flight, unless it has a
+ * `turn` of its own: after it has risen a little, done before it rests.
+ */
 const TURN = [0.15, 0.85] as const;
+
+/** When `part` turns, as shares of the time of its flight to rest. */
+export const turnOf = (part: WardrobePart): readonly [number, number] =>
+  part.turn ?? TURN;
 
 const UP = new Vector3(0, 1, 0);
 
 type Track = {
+  /** Up from the stack, through its points, to rest over its place. */
   path: CatmullRomCurve3;
+  /** Where it rests, at the start of the last stretch. */
+  rest: Vector3;
+  /** Where the last stretch ends: its place, a door open on its hinge. */
+  arrival: Vector3;
   from: Quaternion;
   to: Quaternion;
 };
@@ -590,9 +638,10 @@ function liftedFrom(part: WardrobePart, lift: number, out: Vector3): Vector3 {
 }
 
 /**
- * The flight of a part, worked out once: up from the stack, through its
- * points, to the start of the last stretch and into its place. A door
- * arrives open. Centripetal Catmull-Rom keeps the curve free of loops.
+ * The flight of a part, worked out once: straight up from the stack,
+ * through its points, to rest over its place. Centripetal Catmull-Rom keeps
+ * the curve free of loops. From rest the part sets down along a straight
+ * line, so it cannot swing out sideways into the parts it goes between.
  */
 function trackOf(part: WardrobePart): Track {
   const known = tracks.get(part);
@@ -601,19 +650,17 @@ function trackOf(part: WardrobePart): Track {
   const start = liftedFrom(part, 1, new Vector3());
   const open = part.hinge?.open ?? 0;
   const arrival = onHinge(part, open, new Vector3());
-  const path = new CatmullRomCurve3(
-    [
-      start,
-      start.clone().add(new Vector3(0, RISE, 0)),
-      ...part.via.map(vector),
-      arrival.clone().add(vector(part.approach)),
-      arrival,
-    ],
-    false,
-    "centripetal",
-  );
+  const rest = arrival.clone().add(vector(part.approach));
+  const points = [
+    start,
+    start.clone().add(new Vector3(0, part.rise ?? RISE, 0)),
+    ...part.via.map(vector),
+    rest,
+  ];
   const track = {
-    path,
+    path: new CatmullRomCurve3(points, false, "centripetal"),
+    rest,
+    arrival,
     from: new Quaternion().setFromEuler(
       new Euler(...part.stack.rotation, "YXZ"),
     ),
@@ -623,16 +670,11 @@ function trackOf(part: WardrobePart): Track {
   return track;
 }
 
-/** 0 before `from`, 1 after `to`, a smooth S-curve between. */
-const smoothstep = (from: number, to: number, value: number): number => {
-  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
-};
-
 /**
  * Puts the centre and the turn of a part for its motion into `position`
- * and `quaternion`. It turns from lying to standing in the middle of its
- * flight, after it has risen and before it settles.
+ * and `quaternion`. It flies along its curve to rest over its place,
+ * turning on the way (`turn`, timed by the storyboard), and sets down from
+ * there along a straight line. A door then closes on its hinge.
  */
 export function placePart(
   part: WardrobePart,
@@ -648,7 +690,9 @@ export function placePart(
     quaternion.setFromAxisAngle(UP, angle);
     return;
   }
-  if (motion.fly > 0) {
+  if (motion.settle > 0) {
+    position.lerpVectors(track.rest, track.arrival, Math.min(motion.settle, 1));
+  } else if (motion.fly > 0) {
     track.path.getPointAt(Math.min(motion.fly, 1), position);
   } else {
     liftedFrom(part, motion.lift, position);
@@ -656,6 +700,6 @@ export function placePart(
   quaternion.slerpQuaternions(
     track.from,
     track.to,
-    smoothstep(...(part.turn ?? TURN), motion.fly),
+    Math.min(Math.max(motion.turn, 0), 1),
   );
 }

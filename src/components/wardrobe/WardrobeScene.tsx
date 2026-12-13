@@ -133,8 +133,9 @@ const SUN = {
   position: [3, 5, 4] as const,
   shadow: {
     mapSize: [2048, 2048] as const,
-    // left, right, top, bottom, near, far of its shadow camera.
-    camera: [-2.6, 2.6, 2.6, -2.6, 1, 14] as const,
+    // left, right, top, bottom, near, far of its shadow camera: the stack
+    // far behind on the left and the 2 m parts standing up above it.
+    camera: [-3, 3, 3, -3, 1, 14] as const,
     bias: -0.0002,
     normalBias: 0.004,
     radius: 4,
@@ -162,12 +163,13 @@ const BRIGHTNESS = {
  * Soft shadows on the floor under the wardrobe, the stack and every part
  * in flight, BRIEF.md "Материалы и свет". drei blurs them on a plane at the
  * origin, seen by a camera at `position`: so the plane stays centred at
- * x = z = 0, just under the floor. 4.4 m cover the stack behind on the
- * left, the wardrobe and the ways round it.
+ * x = z = 0, just under the floor. 5 m cover the stack behind on the
+ * left (its far corner and the handles beside it reach 2.4 m from the
+ * centre), the wardrobe and the ways round it.
  */
 const CONTACT_SHADOWS = {
   position: [0, -0.001, 0] as const,
-  scale: 4.4,
+  scale: 5,
   opacity: 0.35,
   blur: 2.5,
   far: 2.6,
