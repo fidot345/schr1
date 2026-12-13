@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
+import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { ProjectDetail } from "@/lib/content";
 
 type ProjectIntroProps = Pick<
@@ -16,9 +16,9 @@ type ProjectIntroProps = Pick<
  * Material and the link to the service) on the left and the cover on the
  * right, bottom edges level; below lg one column with the text first.
  * The facts are rows with Linie between them, like the lists of
- * "Auf einen Blick". The cover is a picture drawn in code (CodeVisual),
- * 4:5 on the phone and 3:2 from md; it stands alone, so it is an image
- * with its caption.
+ * "Auf einen Blick". The cover is a picture drawn in code that tilts a
+ * little under the mouse (TiltVisual), 4:5 on the phone and 3:2 from md;
+ * it stands alone, so it is an image with its caption.
  */
 export function ProjectIntro({
   title,
@@ -70,7 +70,7 @@ export function ProjectIntro({
           </dl>
         </div>
         <div className="min-w-0 lg:flex-[1.4_1_520px]">
-          <CodeVisual
+          <TiltVisual
             motif={visual}
             frameClassName="aspect-4/5 md:aspect-3/2"
           />

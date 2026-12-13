@@ -1,10 +1,15 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import * as route from "@/app/visuals/[file]/route";
 import { CodeVisual } from "@/components/ui/CodeVisual";
 import { TiltVisual } from "@/components/ui/TiltVisual";
-import { RELIEF_MOTIFS } from "@/components/visuals/relief";
+import { MOTIFS } from "@/components/visuals";
+import { svgMarkup } from "@/lib/svg-markup";
+import { THEME_COLORS } from "@/lib/theme-colors";
 import {
   bindTilt,
   MAX_TILT,
@@ -15,29 +20,30 @@ import {
   type TiltTarget,
   tiltAt,
 } from "@/lib/tilt";
+import {
+  VISUAL_CACHE,
+  VISUALS_PATH,
+  visualFile,
+  visualFiles,
+} from "@/lib/visual-files";
 import { VISUAL_MOTIFS, type VisualMotif } from "@/lib/visuals";
-import de from "../../messages/de.json";
-import en from "../../messages/en.json";
-import { classesOf, render } from "./support/render";
+import { classesOf, drawingsOf, render } from "./support/render";
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 
-/** The color tokens from @theme: the only colors a drawing may use. */
+/** The color tokens from @theme: the only colors a picture may use. */
 const TOKENS = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
   (match) => match[1],
 );
 
-/** Tailwind utilities that take a color, as in fill-holz or stroke-graphit/30. */
+/** Tailwind utilities that take a color, as in bg-linie or from-graphit/15. */
 const COLOR_UTILITY =
   /^(?:@[\w-]+:)?(bg|text|border|fill|stroke|stop|from|via|to)-(.+?)(?:\/\d+)?$/;
 /** Utilities with these prefixes that are not colors. */
 const NOT_A_COLOR = /^(linear-to-[a-z]+|[trblxy]|\d+|none|current)$/;
 
-const RELIEF = Object.keys(RELIEF_MOTIFS) as VisualMotif[];
+const RELIEF = Object.keys(MOTIFS) as VisualMotif[];
 const FRAME = "aspect-4/3";
-
-/** The opening tag of the outermost element. */
-const rootTag = (html: string): string => html.match(/^<[^>]+>/)?.[0] ?? "";
 
 /** The body of an @utility block in globals.css. */
 const utility = (name: string): string =>
@@ -60,83 +66,132 @@ const PAINTS = [
 ] as const;
 
 /** Every id in the markup, and every url(#…) that points at one. */
-const idsOf = (html: string): string[] =>
-  [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
-const refsOf = (html: string): string[] =>
-  [...html.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
+const idsOf = (markup: string): string[] =>
+  [...markup.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const refsOf = (markup: string): string[] =>
+  [...markup.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
+
+/** The style of a file and what comes after it. */
+const partsOf = (svg: string) => {
+  const [, style = "", body = ""] =
+    svg.match(/<style>([\s\S]*?)<\/style>([\s\S]*)<\/svg>$/) ?? [];
+  return { style, body };
+};
+
+/** The rule of one class in the style of a file. */
+const ruleFor = (style: string, name: string): string | undefined => {
+  const selector = `.${name.replace(/[^a-zA-Z0-9_-]/g, "\\$&")}{`;
+  const start = style.indexOf(selector);
+  return start < 0
+    ? undefined
+    : style.slice(start + selector.length, style.indexOf("}", start));
+};
+
+/** Paths of the source files, with forward slashes. */
+const sources = (pattern: RegExp): string[] =>
+  [...readdirSync("src", { recursive: true, encoding: "utf8" })]
+    .filter((path) => pattern.test(path))
+    .map((path) => join("src", path).replaceAll("\\", "/"));
 
 describe("motifs in relief", () => {
   it("draws every motif in relief", () => {
     expect([...RELIEF].sort()).toEqual([...VISUAL_MOTIFS].sort());
   });
 
-  it.each([
-    ["de", de],
-    ["en", en],
-  ] as const)(
-    "a picture that stands alone keeps its role and caption, still or tilting, in %s",
-    (locale, messages) => {
-      for (const html of RELIEF.flatMap((motif) => [
-        render(<TiltVisual motif={motif} frameClassName={FRAME} />, locale),
-        render(
-          <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-          locale,
-        ),
-      ])) {
-        const motif = RELIEF.find((key) =>
-          html.includes(`aria-label="${messages.Visuals[key]}"`),
-        );
-        expect(motif).toBeDefined();
-        if (!motif) continue;
-        const root = rootTag(html);
+  it("tilts only the large picture at the top of a page: cards and the other pictures keep still", () => {
+    const usersOf = (component: string): string[] =>
+      sources(/\.tsx$/)
+        .filter((path) =>
+          readFileSync(path, "utf8").includes(
+            `from "@/components/ui/${component}"`,
+          ),
+        )
+        .sort();
 
-        expect(root).toContain('role="img"');
-        expect(root).toContain(`aria-label="${messages.Visuals[motif]}"`);
-        expect(root).not.toContain("aria-hidden");
-        expect(root).not.toContain("tabindex");
-        expect(classesOf(root)).toEqual(
-          expect.arrayContaining([
-            "visual-frame",
-            "relief-frame",
-            "aspect-4/3",
-          ]),
-        );
-        expect(html).toContain('class="relief-scene');
-        expect(html.split('role="img"')).toHaveLength(2);
-        expect(html.split("aria-label=")).toHaveLength(2);
-      }
-    },
-  );
-
-  it.each(RELIEF)("%s: decorative in a card, without a caption", (motif) => {
-    const html = render(
-      <CodeVisual motif={motif} frameClassName={FRAME} decorative relief />,
-    );
-
-    expect(rootTag(html)).toContain('aria-hidden="true"');
-    expect(classesOf(rootTag(html))).toContain("relief-frame");
-    expect(html).not.toContain('role="img"');
-    expect(html).not.toContain("aria-label");
+    expect(usersOf("TiltVisual")).toEqual([
+      "src/app/(frontend)/[locale]/dev/ui/DevUiShowcase.tsx",
+      "src/components/about/AboutIntro.tsx",
+      "src/components/careers/CareersIntro.tsx",
+      "src/components/home/Hero.tsx",
+      "src/components/projects/ProjectIntro.tsx",
+      "src/components/services/ServiceIntro.tsx",
+    ]);
+    // Cards, the pictures further down the home page and the stand-in of
+    // the 3D scene: in relief, but still.
+    for (const path of [
+      "src/components/home/Services.tsx",
+      "src/components/home/Projects.tsx",
+      "src/components/home/Jobs.tsx",
+      "src/components/home/AboutTeaser.tsx",
+      "src/components/services/ServiceList.tsx",
+      "src/components/projects/ProjectCard.tsx",
+      "src/components/wardrobe/WardrobePicture.tsx",
+    ]) {
+      expect(usersOf("CodeVisual"), path).toContain(path);
+    }
   });
 
-  it("stays flat unless asked: the pages keep the flat drawings for now", () => {
-    for (const motif of VISUAL_MOTIFS) {
-      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
-      expect(html).not.toContain("relief-");
+  it("loads first only the picture at the top of a page, the one that tilts", () => {
+    for (const motif of RELIEF) {
+      const [top] = drawingsOf(
+        render(<TiltVisual motif={motif} frameClassName={FRAME} />),
+      );
+      const [still] = drawingsOf(
+        render(<CodeVisual motif={motif} frameClassName={FRAME} />),
+      );
+      const [card] = drawingsOf(
+        render(<CodeVisual motif={motif} frameClassName={FRAME} decorative />),
+      );
+
+      expect(top).toContain('fetchPriority="high"');
+      expect(top).not.toContain("loading=");
+      for (const tag of [still, card]) {
+        expect(tag).not.toContain("fetchPriority");
+        expect(tag).toContain('loading="lazy"');
+      }
+    }
+    // Nothing else asks for priority: TiltVisual is the one place.
+    for (const path of sources(/\.tsx$/)) {
+      if (
+        [
+          "src/components/ui/CodeVisual.tsx",
+          "src/components/ui/TiltVisual.tsx",
+        ].includes(path)
+      ) {
+        continue;
+      }
+      expect(readFileSync(path, "utf8"), path).not.toMatch(
+        /<(Code|Tilt)Visual\b[^>]*\bpriority\b/,
+      );
     }
   });
 
   it.each(RELIEF)(
-    "%s: colors only from the tokens, inline styles only for geometry",
+    "%s: the page has the room and an img of the file, not the drawing",
     (motif) => {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
+      const html = render(<TiltVisual motif={motif} frameClassName={FRAME} />);
+      const file = visualFile(motif);
+      const [drawing] = drawingsOf(html);
+
+      expect(html).not.toContain("<svg");
+      expect(drawingsOf(html)).toHaveLength(1);
+      expect(drawing).toContain(`src="${file.href}"`);
+      // Its size for the layout before the file is there, though the
+      // frame sets it anyway.
+      expect(drawing).toContain(`width="${file.width}"`);
+      expect(drawing).toContain(`height="${file.height}"`);
+      // A few hundred bytes instead of the drawing.
+      expect(html.length).toBeLessThan(2_000);
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: the room takes its colors from the tokens and its styles carry geometry only",
+    (motif) => {
+      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
 
       expect(html).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/i);
-      expect(html).not.toMatch(/\b(fill|stroke|color)="(?!none)/);
       expect(classesOf(html).filter((name) => name.includes("["))).toEqual([]);
-
       const colors = classesOf(html)
         .map((name) => name.match(COLOR_UTILITY)?.[2])
         .filter((name): name is string => !!name && !NOT_A_COLOR.test(name));
@@ -144,19 +199,10 @@ describe("motifs in relief", () => {
       for (const color of colors) {
         expect([...TOKENS, "transparent"]).toContain(color);
       }
-      // The wood tones carry the drawing.
-      expect(colors).toEqual(expect.arrayContaining(["holz", "holz-dunkel"]));
 
-      // Inline styles carry geometry, and on the svg the custom
-      // properties that point the faces to its own gradients.
       for (const [, style] of html.matchAll(/style="([^"]*)"/g)) {
         for (const rule of style.split(";").filter(Boolean)) {
-          const [name, value] = rule.split(/:(.*)/s).map((part) => part.trim());
-          if (name.startsWith("--relief-")) {
-            expect(PAINTS).toContain(name.slice("--relief-".length));
-            expect(value).toMatch(/^url\(#[\w-]+\)$/);
-            continue;
-          }
+          const [name] = rule.split(/:(.*)/s).map((part) => part.trim());
           expect([
             "left",
             "top",
@@ -171,53 +217,189 @@ describe("motifs in relief", () => {
   );
 
   it.each(RELIEF)(
+    "%s: in a room with a floor that reads on Papier, the drawing nearer than the wall",
+    (motif) => {
+      const html = render(<CodeVisual motif={motif} frameClassName={FRAME} />);
+      const classes = classesOf(html);
+
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          "relief-frame",
+          "relief-scene",
+          "relief-near",
+          "relief-vignette",
+        ]),
+      );
+      expect(classes).not.toContain("bg-papier");
+      const floor = [...html.matchAll(/<div class="([^"]*)" style="([^"]*)"/g)]
+        .filter(([, , style]) => /bottom:-10%/.test(style))
+        .map(([, names]) => names.split(" "));
+      expect(floor).toHaveLength(1);
+      expect(floor[0]).toContain("border-feldrand");
+      expect(floor[0].some((name) => /^bg-(linie|holz)/.test(name))).toBe(true);
+      // The img sits in the drawing's place, nearer than the wall.
+      expect(html).toMatch(/class="relief-near[^"]*"[^>]*><img /);
+    },
+  );
+
+  it("places the file over the drawing's size, with what reaches past it", () => {
+    const html = render(<CodeVisual motif="ausbau" frameClassName={FRAME} />);
+    const [drawing] = drawingsOf(html);
+    const {
+      size: [width, height],
+      bounds: [left, top, right, bottom],
+    } = MOTIFS.ausbau;
+    const share = (part: number, whole: number) =>
+      `${Math.round((part / whole) * 10000) / 100}%`;
+
+    expect(drawing).toContain(
+      `style="left:${share(left, width)};top:${share(top, height)};width:${share(right - left, width)};height:${share(bottom - top, height)}"`,
+    );
+    // Preflight keeps an img within its box; this one is larger.
+    expect(classesOf(drawing)).toContain("max-w-none");
+  });
+});
+
+describe("files of the drawings", () => {
+  it("has one file per motif, named by the motif and the hash of its content", () => {
+    const files = visualFiles();
+
+    expect(files.map(({ name }) => name.split(".")[0])).toEqual([
+      ...VISUAL_MOTIFS,
+    ]);
+    for (const file of files) {
+      const hash = createHash("sha256")
+        .update(file.svg)
+        .digest("hex")
+        .slice(0, 10);
+      expect(file.name).toMatch(/^[a-z]+\.[0-9a-f]{10}\.svg$/);
+      expect(file.name).toContain(`.${hash}.`);
+      expect(file.href).toBe(`${VISUALS_PATH}/${file.name}`);
+      // The same code gives the same file.
+      expect(visualFile(file.name.split(".")[0] as VisualMotif)).toBe(file);
+    }
+    expect(VISUALS_PATH).toBe("/visuals");
+  });
+
+  it.each(RELIEF)(
+    "%s: an SVG document of the drawing, as large as what it shows",
+    (motif) => {
+      const { svg, width, height } = visualFile(motif);
+      const [left, top, right, bottom] = MOTIFS[motif].bounds;
+
+      expect(svg).toMatch(
+        new RegExp(
+          `^<svg xmlns="http://www\\.w3\\.org/2000/svg" viewBox="${left} ${top} ${width} ${height}" width="${width}" height="${height}" stroke-width="0\\.6"><style>`,
+        ),
+      );
+      expect(width).toBe(right - left);
+      expect(height).toBe(bottom - top);
+      expect(svg.endsWith("</svg>")).toBe(true);
+      // The bounds take in at least the drawing's own size.
+      const [w, h] = MOTIFS[motif].size;
+      expect(right - left).toBeGreaterThanOrEqual(w * 0.9);
+      expect(bottom - top).toBeGreaterThanOrEqual(h * 0.9);
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: colors only from the tokens, written as their values",
+    (motif) => {
+      const { svg } = visualFile(motif);
+      const { style, body } = partsOf(svg);
+      const values = Object.values(THEME_COLORS) as string[];
+
+      expect(svg).not.toMatch(/rgba?\(|hsla?\(|oklch\(|color-mix|var\(/i);
+      // Colors only in the style: no fill or stroke attribute of its own.
+      expect(body).not.toMatch(/\b(fill|stroke|stop-color|color)="/);
+      expect(body).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+      const colors = [...style.matchAll(/#([0-9a-f]+)\b/gi)].map(
+        (match) => match[1],
+      );
+      expect(colors.length).toBeGreaterThan(0);
+      for (const hex of colors) {
+        // A token, and with /45 the opacity as two more digits.
+        expect([6, 8]).toContain(hex.length);
+        expect(values).toContain(`#${hex.slice(0, 6)}`);
+      }
+
+      // Each class has the value of its token: fill-holz/45 is holz at 45%.
+      for (const name of classesOf(body)) {
+        const match = name.match(/^(fill|stroke|stop)-([a-z-]+?)(?:\/(\d+))?$/);
+        if (!match || match[2] === "none") continue;
+        const [, kind, token, opacity] = match;
+        expect(TOKENS, name).toContain(token);
+        const alpha =
+          opacity === undefined
+            ? ""
+            : Math.round((Number(opacity) / 100) * 255)
+                .toString(16)
+                .padStart(2, "0");
+        expect(ruleFor(style, name), name).toBe(
+          `${kind === "stop" ? "stop-color" : kind}:${THEME_COLORS[token as keyof typeof THEME_COLORS]}${alpha}`,
+        );
+      }
+      // The wood tones carry the drawing.
+      expect(classesOf(body)).toEqual(
+        expect.arrayContaining(["fill-holz", "fill-holz-dunkel"]),
+      );
+    },
+  );
+
+  it.each(RELIEF)(
+    "%s: every class has its style, nothing else is in the file",
+    (motif) => {
+      const { style, body } = partsOf(visualFile(motif).svg);
+
+      for (const name of new Set(classesOf(body))) {
+        if (name === "relief-ribbon") continue;
+        if (name === "@max-xs:hidden") {
+          expect(style).toMatch(
+            /@media \(width &lt; \d+px\)\{\.\\@max-xs\\:hidden\{display:none\}\}/,
+          );
+          continue;
+        }
+        expect(ruleFor(style, name), name).toBeDefined();
+      }
+      for (const name of PAINTS.filter((paint) =>
+        classesOf(body).includes(`paint-${paint}`),
+      )) {
+        expect(ruleFor(style, `paint-${name}`)).toBe(`fill:url(#${name})`);
+      }
+    },
+  );
+
+  it.each(RELIEF)(
     "%s: no image files, no links, nothing from other domains",
     (motif) => {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
+      const { svg } = visualFile(motif);
+      const inside = svg.replace(' xmlns="http://www.w3.org/2000/svg"', "");
 
-      expect(html).not.toMatch(
-        /<(img|image|picture|source|use|script|style|link|iframe|foreignObject|filter|pattern|mask|clipPath)\b/i,
+      expect(inside).not.toMatch(
+        /<(img|image|picture|source|use|script|link|iframe|foreignObject|filter|pattern|mask|clipPath|a)\b/i,
       );
-      expect(html).not.toMatch(/\b(src|srcset|href|xlink:href)=/i);
-      expect(html).not.toMatch(/https?:|\/\//i);
+      expect(inside).not.toMatch(/\b(src|srcset|href|xlink:href)=/i);
+      expect(inside).not.toMatch(/https?:|\/\/|@import/i);
       // url() only points into the same drawing, ids only name gradients.
-      expect(html.replace(/url\(#[\w-]+\)/g, "")).not.toMatch(/url\(/i);
-      for (const [tag] of html.matchAll(/<[a-zA-Z]+\b[^>]*\bid="[^"]*"/g)) {
+      expect(inside.replace(/url\(#[\w-]+\)/g, "")).not.toMatch(/url\(/i);
+      for (const [tag] of inside.matchAll(/<[a-zA-Z]+\b[^>]*\bid="[^"]*"/g)) {
         expect(tag).toMatch(/^<(linearGradient|radialGradient)\b/);
       }
     },
   );
 
   it.each(RELIEF)(
-    "%s: soft light from gradients of its own, and no two drawings share one",
+    "%s: soft light from the gradients of the paints, each defined once",
     (motif) => {
-      const once = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
-      const twice = render(
-        <>
-          <CodeVisual motif={motif} frameClassName={FRAME} relief />
-          <TiltVisual motif={motif} frameClassName={FRAME} />
-        </>,
-      );
+      const { svg } = visualFile(motif);
+      const ids = idsOf(svg);
 
-      expect(idsOf(once)).toHaveLength(PAINTS.length);
-      const ids = idsOf(twice);
-      expect(ids).toHaveLength(PAINTS.length * 2);
-      expect(new Set(ids).size).toBe(ids.length);
-      for (const ref of refsOf(twice)) {
+      expect([...ids].sort()).toEqual([...PAINTS].sort());
+      for (const ref of refsOf(svg)) {
         expect(ids).toContain(ref);
       }
-      // Each paint the faces use is defined in their drawing.
-      for (const name of classesOf(once).filter((c) =>
-        c.startsWith("paint-"),
-      )) {
-        expect(PAINTS).toContain(name.slice("paint-".length));
-      }
       // A gradient is made of token colors at some opacity, nothing else.
-      for (const [stop] of once.matchAll(/<stop\b[^>]*>/g)) {
+      for (const [stop] of svg.matchAll(/<stop\b[^>]*>/g)) {
         expect(stop).toMatch(/class="stop-[a-z-]+"/);
         expect(stop).toMatch(/stop-opacity="(0|1|0?\.\d+)"/);
       }
@@ -225,21 +407,20 @@ describe("motifs in relief", () => {
   );
 
   it.each(RELIEF)(
-    "%s: every outline is one width; only grain and shavings set their own",
+    "%s: every outline is one width in CSS pixels; only grain and shavings set their own",
     (motif) => {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
-      const svg = html.match(/<svg\b[^>]*>/)?.[0] ?? "";
+      const { svg } = visualFile(motif);
+      const { style, body } = partsOf(svg);
 
-      expect(svg).toMatch(/stroke-width="0\.6"/);
-      expect(classesOf(svg)).toContain("relief-lines");
-      expect(html).not.toContain("vector-effect");
-      for (const [tag] of html.matchAll(
-        /<(?!svg)[a-z]+\b[^>]*stroke-width="[^"]*"[^>]*>/g,
+      expect(
+        style.startsWith(
+          ":where(path,polygon,line,circle):not(.relief-ribbon){vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}",
+        ),
+      ).toBe(true);
+      expect(body).not.toContain("vector-effect");
+      for (const [tag] of body.matchAll(
+        /<[a-z]+\b[^>]*stroke-width="[^"]*"[^>]*>/g,
       )) {
-        // Grain and rings are a little finer; a shaving is a ribbon that
-        // grows with the drawing.
         expect(
           /stroke-width="0\.5"/.test(tag) || tag.includes("relief-ribbon"),
           tag,
@@ -249,46 +430,22 @@ describe("motifs in relief", () => {
   );
 
   it.each(RELIEF)(
-    "%s: stays within its budget: at most 100 kB of markup, 16 kB gzipped",
+    "%s: stays within its budget: at most 100 kB, 16 kB gzipped",
     (motif) => {
-      const Relief = RELIEF_MOTIFS[motif];
-      expect(Relief).toBeDefined();
-      if (!Relief) return;
-      const html = render(<Relief />);
+      const { svg } = visualFile(motif);
 
-      expect(html.length).toBeLessThanOrEqual(100_000);
-      expect(gzipSync(html).length).toBeLessThanOrEqual(16_000);
+      expect(svg.length).toBeLessThanOrEqual(100_000);
+      expect(gzipSync(svg).length).toBeLessThanOrEqual(16_000);
     },
   );
 
   it.each(RELIEF)(
-    "%s: every svg is hidden from screen readers and not focusable",
+    "%s: in relief, with lit tops, darker sides and shadows",
     (motif) => {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
-      const svgs = html.match(/<svg\b[^>]*>/g) ?? [];
-
-      expect(svgs.length).toBeGreaterThan(0);
-      for (const svg of svgs) {
-        expect(svg).toContain('aria-hidden="true"');
-        expect(svg).toContain('focusable="false"');
-      }
-    },
-  );
-
-  it.each(RELIEF)(
-    "%s: in relief, with lit tops, darker sides, shadows and a floor that reads on Papier",
-    (motif) => {
-      const html = render(
-        <CodeVisual motif={motif} frameClassName={FRAME} relief />,
-      );
-      const classes = classesOf(html);
+      const classes = classesOf(visualFile(motif).svg);
 
       expect(classes).toEqual(
         expect.arrayContaining([
-          "relief-near",
-          "relief-vignette",
           "paint-front",
           "paint-top",
           "paint-side",
@@ -298,27 +455,34 @@ describe("motifs in relief", () => {
           "stroke-weiss/45",
         ]),
       );
-      expect(html).toMatch(/<polygon points="[^"]+"/);
-      expect(classes).not.toContain("bg-papier");
-
-      const floor = [...html.matchAll(/<div class="([^"]*)" style="([^"]*)"/g)]
-        .filter(([, , style]) => /bottom:-10%/.test(style))
-        .map(([, names]) => names.split(" "));
-      expect(floor).toHaveLength(1);
-      expect(floor[0]).toContain("border-feldrand");
-      expect(floor[0].some((name) => /^bg-(linie|holz)/.test(name))).toBe(true);
+      expect(visualFile(motif).svg).toMatch(/<polygon points="[^"]+"/);
     },
   );
 
+  it("hides the smallest details of a drawing in a small frame", () => {
+    for (const motif of ["werkbank", "schrank"] as const) {
+      const { style, body } = partsOf(visualFile(motif).svg);
+      const width = Number(style.match(/@media \(width &lt; (\d+)px\)/)?.[1]);
+      const {
+        size: [w],
+        bounds: [left, , right],
+        maxWidth,
+      } = MOTIFS[motif];
+
+      expect(body).toContain("@max-xs:hidden");
+      // About as wide as the file is in a card of 20rem.
+      expect(width).toBeGreaterThan(0);
+      expect(width).toBeLessThanOrEqual(
+        Math.round(((maxWidth / 100) * 320 * (right - left)) / w),
+      );
+    }
+  });
+
   it("shows the details of the trade: woods, knots, end grain, steel", () => {
-    const count = (html: string, name: string) =>
-      classesOf(html).filter((c) => c === name).length;
-    const bench = render(
-      <CodeVisual motif="werkbank" frameClassName={FRAME} relief />,
-    );
-    const wardrobe = render(
-      <CodeVisual motif="schrank" frameClassName={FRAME} relief />,
-    );
+    const count = (svg: string, name: string) =>
+      classesOf(svg).filter((c) => c === name).length;
+    const bench = visualFile("werkbank").svg;
+    const wardrobe = visualFile("schrank").svg;
 
     // Four woods by their grain: oak, beech, spruce, walnut.
     for (const grain of [
@@ -340,24 +504,20 @@ describe("motifs in relief", () => {
   });
 
   it("shows the kitchen, the door and the room by their details", () => {
-    const count = (html: string, name: string) =>
-      classesOf(html).filter((c) => c === name).length;
-    const kitchen = render(
-      <CodeVisual motif="kueche" frameClassName={FRAME} relief />,
-    );
-    const door = render(
-      <CodeVisual motif="tuer" frameClassName={FRAME} relief />,
-    );
-    const room = render(
-      <CodeVisual motif="ausbau" frameClassName={FRAME} relief />,
-    );
+    const count = (svg: string, name: string) =>
+      classesOf(svg).filter((c) => c === name).length;
+    const kitchen = visualFile("kueche").svg;
+    const door = visualFile("tuer").svg;
+    const room = visualFile("ausbau").svg;
 
     // Kitchen: a lamp under each of the two shelves lights the wall, the
     // sink, tap, knife and oven are steel, the floor is tiled.
     expect(count(kitchen, "paint-glow")).toBe(2);
     expect(count(kitchen, "paint-metal")).toBeGreaterThanOrEqual(10);
     expect(count(kitchen, "paint-sheen")).toBeGreaterThanOrEqual(3);
-    expect(classesOf(kitchen)).toContain("floor-tiles");
+    expect(
+      classesOf(render(<CodeVisual motif="kueche" frameClassName={FRAME} />)),
+    ).toContain("floor-tiles");
     // Beech fronts and oak worktop and shelves, by their grain.
     for (const grain of ["stroke-holz-dunkel/25", "stroke-holz-dunkel/45"]) {
       expect(classesOf(kitchen)).toContain(grain);
@@ -378,53 +538,111 @@ describe("motifs in relief", () => {
     expect(classesOf(room)).toContain("fill-moos");
   });
 
-  it("draws on the server: the motifs have no JavaScript of their own", () => {
-    for (const path of readdirSync("src/components/visuals/relief").map(
-      (name) => `src/components/visuals/relief/${name}`,
-    )) {
-      const source = readFileSync(path, "utf8");
-      expect(source, path).not.toMatch(/["']use client["']/);
-      expect(source, path).not.toMatch(/\buse(State|Effect|Ref)\b/);
+  it("keeps the keys of repeated parts apart: none missing, no two alike", () => {
+    // Two alike would stop svgMarkup (below); a missing one React reports.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const motif of RELIEF) {
+      render(createElement(MOTIFS[motif].Drawing));
     }
-    // Only the tilt is a client component.
-    expect(readFileSync("src/components/ui/TiltFrame.tsx", "utf8")).toMatch(
-      /^"use client";/,
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});
+
+describe("the route of the files", () => {
+  it("is built ahead for every file and knows no other", () => {
+    expect(route.dynamic).toBe("force-static");
+    expect(route.dynamicParams).toBe(false);
+    expect(route.generateStaticParams()).toEqual(
+      visualFiles().map(({ name }) => ({ file: name })),
     );
   });
 
-  it("brings the tilt only where a picture tilts: TiltFrame is imported by TiltVisual alone", () => {
-    // Turbopack puts every client component a page's server code imports
-    // into the page's JavaScript, rendered or not. So CodeVisual, which
-    // almost every page uses, must not import TiltFrame.
-    const importers = [
-      ...readdirSync("src", { recursive: true, encoding: "utf8" }),
-    ]
-      .filter((path) => /\.tsx?$/.test(path))
-      .map((path) => join("src", path))
-      .filter((path) =>
-        /from "@\/components\/ui\/TiltFrame"|from "\.\/TiltFrame"/.test(
-          readFileSync(path, "utf8"),
-        ),
-      )
-      .map((path) => path.replaceAll("\\", "/"));
-    expect(importers).toEqual(["src/components/ui/TiltVisual.tsx"]);
+  it.each(RELIEF)(
+    "%s: serves the file as SVG, cached for good",
+    async (motif) => {
+      const file = visualFile(motif);
+      const response = await route.GET(
+        new Request(`http://localhost${file.href}`),
+        {
+          params: Promise.resolve({ file: file.name }),
+        },
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toBe(
+        "image/svg+xml; charset=utf-8",
+      );
+      expect(response.headers.get("Cache-Control")).toBe(VISUAL_CACHE);
+      expect(VISUAL_CACHE).toBe("public, max-age=31536000, immutable");
+      expect(await response.text()).toBe(file.svg);
+    },
+  );
+
+  it("answers 404 for a name it does not know", async () => {
+    const response = await route.GET(new Request("http://localhost/x"), {
+      params: Promise.resolve({ file: "werkbank.0000000000.svg" }),
+    });
+    expect(response.status).toBe(404);
+  });
+});
+
+/** A part of a drawing as the motifs write them: a function component. */
+const Part = ({ label }: { label: string }) => (
+  <text className="fill-holz">{label}</text>
+);
+
+describe("svgMarkup", () => {
+  it("writes elements and attributes as SVG, text escaped", () => {
     expect(
-      readFileSync("src/components/ui/CodeVisual.tsx", "utf8"),
-    ).not.toMatch(/TiltFrame"/);
+      svgMarkup(
+        <>
+          <g strokeWidth={0.5} fillRule="evenodd">
+            <path d="M0 0" className="fill-none stroke-graphit/30" />
+            {false}
+            {null}
+            {[1, 2].map((n) => (
+              <circle key={n} r={n} />
+            ))}
+          </g>
+          <Part label={'a < b & "c"'} />
+          <svg viewBox="0 0 1 1" />
+        </>,
+      ),
+    ).toBe(
+      '<g stroke-width="0.5" fill-rule="evenodd"><path d="M0 0" class="fill-none stroke-graphit/30"/><circle r="1"/><circle r="2"/></g><text class="fill-holz">a &lt; b &amp; &quot;c&quot;</text><svg viewBox="0 0 1 1"/>',
+    );
+  });
+
+  it("refuses what is not an attribute, and two siblings with one key", () => {
+    expect(() => svgMarkup(<g style={{ fill: "red" }} />)).toThrow();
+    expect(() =>
+      svgMarkup(
+        <g>
+          {[1, 1].map((n, index) => (
+            <circle key={n} r={index} />
+          ))}
+        </g>,
+      ),
+    ).toThrow(/share a key/);
   });
 });
 
 describe("relief patterns and motion in globals.css", () => {
-  it("colors gradient stops only from the tokens, and paints only from the drawing", () => {
-    expect(utility("stop-*")).toMatch(/stop-color: --value\(--color-\*\);/);
-    for (const name of PAINTS) {
-      expect(utility(`paint-${name}`).trim()).toBe(
-        `fill: var(--relief-${name});`,
-      );
+  it("leaves the paints and lines of the drawings to their files", () => {
+    for (const name of [
+      "relief-lines",
+      "stop-*",
+      ...PAINTS.map((p) => `paint-${p}`),
+    ]) {
+      expect(utility(name), name).toBe("");
     }
-    // No SVG filter, blur or shadow anywhere in relief: they are slow to
-    // draw and a tilt would redraw them.
-    for (const name of ["relief-lines", "relief-vignette", "relief-scene"]) {
+    // Tailwind does not read the drawings: their class names are not CSS
+    // of the pages.
+    expect(css).toContain('@source not "../../components/visuals";');
+    // No SVG filter, blur or shadow in relief: they are slow to draw and a
+    // tilt would redraw them.
+    for (const name of ["relief-vignette", "relief-scene", "relief-near"]) {
       expect(utility(name)).not.toMatch(/filter|blur|shadow/);
     }
   });
@@ -433,13 +651,10 @@ describe("relief patterns and motion in globals.css", () => {
     "relief-frame",
     "relief-scene",
     "relief-near",
-    "relief-lines",
     "relief-vignette",
     "floor-joints",
     "floor-tiles",
     "floor-boards",
-    "stop-*",
-    ...PAINTS.map((name) => `paint-${name}`),
   ])("%s takes its colors from the tokens and nothing from outside", (name) => {
     const body = utility(name);
 
@@ -474,6 +689,56 @@ describe("relief patterns and motion in globals.css", () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?transition-duration: 0\.01ms;/,
     );
+  });
+});
+
+describe("server code", () => {
+  it("draws on the server: the motifs and the room have no JavaScript of their own", () => {
+    for (const path of [
+      ...readdirSync("src/components/visuals").map(
+        (name) => `src/components/visuals/${name}`,
+      ),
+      "src/components/ui/ReliefRoom.tsx",
+      "src/components/ui/CodeVisual.tsx",
+      "src/lib/visual-files.ts",
+      "src/lib/svg-markup.ts",
+    ]) {
+      const source = readFileSync(path, "utf8");
+      expect(source, path).not.toMatch(/["']use client["']/);
+      expect(source, path).not.toMatch(/\buse(State|Effect|Ref|Id)\b/);
+    }
+    // Only the tilt is a client component.
+    expect(readFileSync("src/components/ui/TiltFrame.tsx", "utf8")).toMatch(
+      /^"use client";/,
+    );
+  });
+
+  it("builds the files only on the server: in CodeVisual and the route", () => {
+    const importers = sources(/\.tsx?$/)
+      .filter((path) =>
+        readFileSync(path, "utf8").includes('from "@/lib/visual-files"'),
+      )
+      .sort();
+
+    expect(importers).toEqual([
+      "src/app/visuals/[file]/route.ts",
+      "src/components/ui/CodeVisual.tsx",
+    ]);
+  });
+
+  it("brings the tilt only where a picture tilts: TiltFrame is imported by TiltVisual alone", () => {
+    // Turbopack puts every client component a page's server code imports
+    // into the page's JavaScript, rendered or not. So CodeVisual, which
+    // almost every page uses, must not import TiltFrame.
+    const importers = sources(/\.tsx?$/).filter((path) =>
+      /from "@\/components\/ui\/TiltFrame"|from "\.\/TiltFrame"/.test(
+        readFileSync(path, "utf8"),
+      ),
+    );
+    expect(importers).toEqual(["src/components/ui/TiltVisual.tsx"]);
+    expect(
+      readFileSync("src/components/ui/CodeVisual.tsx", "utf8"),
+    ).not.toMatch(/TiltFrame"/);
   });
 });
 

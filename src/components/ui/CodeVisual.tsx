@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ComponentType } from "react";
+import { drawingPlacement, ReliefRoom } from "@/components/ui/ReliefRoom";
 import { MOTIFS } from "@/components/visuals";
-import { RELIEF_MOTIFS } from "@/components/visuals/relief";
 import { cn } from "@/lib/cn";
+import { visualFile } from "@/lib/visual-files";
 import type { VisualMotif } from "@/lib/visuals";
 
 type CodeVisualProps = {
@@ -19,36 +20,39 @@ type CodeVisualProps = {
    */
   decorative?: boolean;
   /**
-   * Draw the motif in relief, if it has a drawing in relief
-   * (src/components/visuals/relief/). Off by default: the relief motifs
-   * are shown on /dev/ui until the pages switch them on.
+   * The large picture at the top of a page, the largest thing on its first
+   * screen: its file loads first (fetchpriority high), the others when
+   * they come near the screen. Without a preload hint: see the picture
+   * element below.
    */
-  relief?: boolean;
+  priority?: boolean;
   /**
-   * The element of a picture in relief that stands alone. TiltVisual
-   * passes TiltFrame here, so the picture tilts under the mouse. This
-   * file does not import TiltFrame itself: Turbopack puts every client
-   * component a page's server code imports into that page's JavaScript,
-   * rendered or not, and most pages show no picture that tilts.
+   * The element of a picture that stands alone. TiltVisual passes
+   * TiltFrame here, so the picture tilts under the mouse. This file does
+   * not import TiltFrame itself: Turbopack puts every client component a
+   * page's server code imports into that page's JavaScript, rendered or
+   * not, and most pictures do not tilt.
    */
   frame?: ComponentType<ComponentProps<"div">>;
 };
 
 /**
- * A picture drawn in code, AGENTS.md rule 5 and
- * docs/css-visuals-analysis.md, 3.1: a front view in the "Werkzeichnung"
- * style, made of elements with token colors and the patterns from
- * globals.css. No image file, no JavaScript, nothing from other domains
- * (the tilt of a picture in relief comes with TiltVisual).
+ * A picture drawn in code, AGENTS.md rule 5 and BRIEF.md "Картинки,
+ * нарисованные кодом": a joiner's sketch in relief. The drawing is an SVG
+ * file of the site (src/lib/visual-files.ts), made from the code in
+ * src/components/visuals/ with the colors of the tokens; the room it
+ * stands in (floor, daylight, darker corners) is markup in token colors
+ * (ReliefRoom). Nothing from other domains, no JavaScript (the tilt of a
+ * picture at the top of a page comes with TiltVisual).
  * The frame keeps the size and proportions of the photos it replaced, so
- * the layout of the pages stayed as it was. A picture that stands alone is an image
- * for screen readers, with its caption from messages (Visuals.<motif>).
+ * the layout of the pages stayed as it was. A picture that stands alone is
+ * an image with its caption from messages (Visuals.<motif>) as alt text.
  */
 export function CodeVisual({
   motif,
   frameClassName,
   decorative = false,
-  relief = false,
+  priority = false,
   frame: Frame,
 }: CodeVisualProps) {
   const t = useTranslations("Visuals");
@@ -65,46 +69,43 @@ export function CodeVisual({
     return <div aria-hidden="true" className={frameClass} />;
   }
 
-  const Relief = relief ? RELIEF_MOTIFS[motif] : undefined;
+  const scene = MOTIFS[motif];
+  const file = visualFile(motif);
+  const Alone = decorative ? "div" : (Frame ?? "div");
+  const image = (
+    // biome-ignore lint/performance/noImgElement: an SVG file of the site; next/image would not change it and would bring its client JavaScript to every page with a picture.
+    <img
+      src={file.href}
+      alt={decorative ? "" : t(motif)}
+      width={file.width}
+      height={file.height}
+      fetchPriority={priority ? "high" : undefined}
+      loading={priority ? undefined : "lazy"}
+      draggable={false}
+      className="absolute max-w-none select-none"
+      style={drawingPlacement(scene)}
+    />
+  );
 
-  if (Relief) {
-    // The scene turns as a whole (relief-scene); the frame gives it the
-    // perspective and clips it, so a tilt never reaches past the frame.
-    const scene = (
-      <div className="relief-scene absolute inset-0">
-        <Relief />
-      </div>
-    );
-    const reliefFrame = cn(frameClass, "relief-frame");
-
-    if (decorative) {
-      return (
-        <div aria-hidden="true" className={reliefFrame}>
-          {scene}
-        </div>
-      );
-    }
-    const Alone = Frame ?? "div";
-    return (
-      <Alone role="img" aria-label={t(motif)} className={reliefFrame}>
-        {scene}
-      </Alone>
-    );
-  }
-
-  const Motif = MOTIFS[motif];
-
-  if (decorative) {
-    return (
-      <div aria-hidden="true" className={frameClass}>
-        <Motif />
-      </div>
-    );
-  }
-
+  // The scene turns as a whole (relief-scene); the frame gives it the
+  // perspective and clips it, so a tilt never reaches past the frame.
   return (
-    <div role="img" aria-label={t(motif)} className={frameClass}>
-      <Motif />
-    </div>
+    <Alone
+      aria-hidden={decorative ? "true" : undefined}
+      className={cn(frameClass, "relief-frame")}
+    >
+      <div className="relief-scene absolute inset-0">
+        <ReliefRoom motif={scene}>
+          {/*
+           * React adds a preload hint for every img of server code that is
+           * not lazy, and that hint travels in the RSC payload: a prefetch
+           * of the page from any other page would load this file there too.
+           * React leaves out the images inside a picture element, so the
+           * top picture stands in one; fetchpriority still brings it first.
+           */}
+          {priority ? <picture>{image}</picture> : image}
+        </ReliefRoom>
+      </div>
+    </Alone>
   );
 }

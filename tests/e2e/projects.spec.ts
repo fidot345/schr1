@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { expectCardDrawings, expectDrawing } from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
@@ -212,16 +213,8 @@ test.describe("pictures drawn in code", () => {
       await page.goto(path);
       const list = page.getByRole("region", { name: title });
 
-      await expect(list.locator("img")).toHaveCount(0);
-      await expect(list.getByRole("img")).toHaveCount(0);
-      const frames = list.locator('a > div.visual-frame[aria-hidden="true"]');
-      await expect(frames).toHaveCount(6);
       // Every seeded project has a motif: no empty frame.
-      for (const frame of await frames.all()) {
-        expect(
-          await frame.evaluate((node) => node.childElementCount),
-        ).toBeGreaterThan(0);
-      }
+      await expectCardDrawings(list, 6);
     });
   }
 
@@ -236,24 +229,12 @@ test.describe("pictures drawn in code", () => {
       const main = page.locator("main");
       const top = page.locator('section[aria-labelledby="referenz-titel"]');
 
-      await expect(main.locator("img")).toHaveCount(0);
-      await expect(top.getByRole("img")).toHaveCount(1);
-      await expect(top.getByRole("img")).toHaveAttribute(
-        "aria-label",
-        messages.Visuals.kueche,
-      );
-      expect(
-        await top.getByRole("img").evaluate((frame) => {
-          const { width, height } = frame.getBoundingClientRect();
-          return width > 300 && height > 200 && frame.childElementCount > 0;
-        }),
-      ).toBe(true);
+      await expectDrawing(top, messages.Visuals.kueche);
       // The neighbours are cards: decorative, named by their heading.
       const more = page.locator('section[aria-labelledby="weitere-titel"]');
-      await expect(more.getByRole("img")).toHaveCount(0);
-      await expect(
-        more.locator('a > div.visual-frame[aria-hidden="true"]'),
-      ).toHaveCount(1);
+      await expectCardDrawings(more, 1);
+      // No other picture in the page.
+      await expect(main.locator("img")).toHaveCount(2);
       await expect(
         page.getByRole("heading", { name: photos, exact: true }),
       ).toHaveCount(0);
@@ -268,11 +249,7 @@ test.describe("pictures drawn in code", () => {
       'section[aria-labelledby="referenzen-titel"]',
     );
 
-    await expect(projects.locator("img")).toHaveCount(0);
-    await expect(projects.getByRole("img")).toHaveCount(0);
-    await expect(
-      projects.locator('a > div.visual-frame[aria-hidden="true"]'),
-    ).toHaveCount(3);
+    await expectCardDrawings(projects, 3);
   });
 });
 

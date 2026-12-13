@@ -19,7 +19,8 @@ type JobsProps = Pick<CareersBlock, "title" | "paragraphs" | "visual"> & {
  * right the heading and text of the "Karriere" block, the open positions
  * between lines, each a link with an arrow, and two buttons. Below 856px of
  * width the picture goes on top. It is drawn in code (CodeVisual) and stands
- * alone, so it is an image with its caption. Without open positions only
+ * alone, so it is an image with its caption. It keeps still: on the home
+ * page only the Hero tilts. Without open positions only
  * the buttons stay: /karriere says how to apply anyway.
  */
 export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {

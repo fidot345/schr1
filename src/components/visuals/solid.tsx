@@ -1,6 +1,5 @@
-import { type CSSProperties, type ReactNode, useId } from "react";
+import type { ComponentType } from "react";
 import { cn } from "@/lib/cn";
-import { FLOOR } from "../parts";
 
 /*
  * Building blocks of the motifs in relief: a joiner's sketch in cabinet
@@ -10,10 +9,14 @@ import { FLOOR } from "../parts";
  * the top left for every part: tops are lit, right sides turn away from
  * it, shadows fall to the right and to the back.
  *
- * Colors come only as token classes (fill-*, stroke-*, stop-*). The soft
- * light on the faces, the sheen of metal and the soft shadows are SVG
- * gradients (paint-* in globals.css), made of token colors at some
- * opacity over the material: no filters, nothing a tilt has to redraw.
+ * Each drawing becomes an SVG file of its own (src/lib/visual-files.ts).
+ * Colors come only as names of the tokens, in the words of Tailwind
+ * (fill-holz, stroke-graphit/30, stop-weiss); the file turns them into the
+ * values of the tokens. The soft light on the faces, the sheen of metal and
+ * the soft shadows are SVG gradients (paint-*, PaintDefs), made of token
+ * colors at some opacity over the material: no filters, nothing a tilt has
+ * to redraw. Tailwind does not read this folder (@source not in
+ * globals.css): these names never reach the CSS of the pages.
  */
 
 /** A point of the drawing: x to the right, y down, z away from the viewer. */
@@ -293,8 +296,9 @@ const knotSpots = (
 export type Facing = "front" | "top" | "side";
 
 /**
- * The light and the shadows as gradients over the material. The class
- * names stand here in full, so Tailwind finds them in this file.
+ * The light and the shadows as gradients over the material: a face takes
+ * one by its class, the file of the drawing fills it with the gradient of
+ * the same name (PaintDefs).
  */
 const PAINT = {
   front: "paint-front",
@@ -677,9 +681,9 @@ export function Recess({ opening, depth, fill }: RecessProps) {
 type Stop = readonly [offset: number, color: string, opacity: number];
 
 /**
- * The gradients of one drawing. Ids come from useId, so a motif shown
- * twice on a page keeps its own; the faces find them through custom
- * properties on the svg (paint-* in globals.css).
+ * The gradients of a drawing. Each drawing is a file of its own
+ * (src/lib/visual-files.ts), so the ids are simply the names of the
+ * paints; a face takes one by its paint-* class.
  */
 const LINEAR: Record<
   Exclude<Paint, "contact" | "sheen" | "dust">,
@@ -781,48 +785,45 @@ const stopsOf = (stops: readonly Stop[]) =>
     />
   ));
 
-/** The gradients and the custom properties that point the faces to them. */
-function usePaints(): { defs: ReactNode; style: CSSProperties } {
-  const base = `relief${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const style: Record<string, string> = {};
-  const defs = (
+/** The gradients of the light and the shadows, at the top of a drawing. */
+export function PaintDefs() {
+  return (
     <defs>
-      {Object.entries(LINEAR).map(([name, { to, stops }]) => {
-        style[`--relief-${name}`] = `url(#${base}-${name})`;
-        return (
-          <linearGradient
-            key={name}
-            id={`${base}-${name}`}
-            x1={to[0]}
-            y1={to[1]}
-            x2={to[2]}
-            y2={to[3]}
-          >
-            {stopsOf(stops)}
-          </linearGradient>
-        );
-      })}
-      {Object.entries(RADIAL).map(([name, { at, stops }]) => {
-        style[`--relief-${name}`] = `url(#${base}-${name})`;
-        return (
-          <radialGradient
-            key={name}
-            id={`${base}-${name}`}
-            cx={at[0]}
-            cy={at[1]}
-            r={at[2]}
-          >
-            {stopsOf(stops)}
-          </radialGradient>
-        );
-      })}
+      {Object.entries(LINEAR).map(([name, { to, stops }]) => (
+        <linearGradient
+          key={name}
+          id={name}
+          x1={to[0]}
+          y1={to[1]}
+          x2={to[2]}
+          y2={to[3]}
+        >
+          {stopsOf(stops)}
+        </linearGradient>
+      ))}
+      {Object.entries(RADIAL).map(([name, { at, stops }]) => (
+        <radialGradient key={name} id={name} cx={at[0]} cy={at[1]} r={at[2]}>
+          {stopsOf(stops)}
+        </radialGradient>
+      ))}
     </defs>
   );
-  return { defs, style };
 }
 
-type ReliefStageProps = {
-  /** Width and height of the drawing (the viewBox). */
+/** The floors of the rooms the drawings stand in (ReliefRoom). */
+export type Floor = "joints" | "tiles" | "boards" | "light-boards";
+
+/**
+ * A motif in relief: the drawing, which becomes a file of its own
+ * (src/lib/visual-files.ts), and the room it stands in, which the page
+ * draws around it (src/components/ui/ReliefRoom.tsx).
+ */
+export type Motif = {
+  /** The floor of the room. */
+  floor: Floor;
+  /** The band of daylight on the wall, over the drawing. */
+  daylight?: boolean;
+  /** Width and height of the drawing (the units of its parts). */
   size: readonly [number, number];
   /** The most of the frame the drawing may take, in % of its width. */
   maxWidth: number;
@@ -836,100 +837,13 @@ type ReliefStageProps = {
   wallLine: number;
   /** Horizontal center of the drawing, in % of the frame. */
   center?: number;
-  children: ReactNode;
+  /**
+   * What the file shows, in the units of the drawing: left, top, right,
+   * bottom. Shadows, a saw blade, the walls of a room reach past the size;
+   * the file takes them in, and the frame clips them as before.
+   * tests/e2e/visual-files.spec.ts measures that nothing is cut off.
+   */
+  bounds: readonly [number, number, number, number];
+  /** The parts of the drawing, in its units. */
+  Drawing: ComponentType;
 };
-
-/**
- * The drawing in relief, as large as the frame allows within maxWidth and
- * maxHeight, always in its own proportions (the frame is a size
- * container). It stands nearer than the wall (relief-near), so a tilt of
- * the scene moves it against the wall a little.
- */
-export function ReliefStage({
-  size,
-  maxWidth,
-  maxHeight,
-  wallLine,
-  center = 50,
-  children,
-}: ReliefStageProps) {
-  const [width, height] = size;
-  const ratio = width / height;
-  const drawnHeight = `min(${round(maxWidth / ratio)}cqw, ${maxHeight}cqh)`;
-  const { defs, style } = usePaints();
-
-  return (
-    <div
-      className="relief-near absolute -translate-x-1/2"
-      style={{
-        left: `${center}%`,
-        bottom: `calc(${FLOOR}% - ${round(wallLine / height)} * ${drawnHeight})`,
-        width: `min(${maxWidth}cqw, ${round(maxHeight * ratio)}cqh)`,
-        aspectRatio: String(round(ratio)),
-      }}
-    >
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        aria-hidden="true"
-        focusable="false"
-        className="relief-lines absolute inset-0 size-full overflow-visible"
-        strokeWidth={LINE}
-        style={style}
-      >
-        {defs}
-        {children}
-      </svg>
-    </div>
-  );
-}
-
-/**
- * The floor of the room in relief: a band along the bottom with a Feldrand
- * line at the wall and joints that run into the depth at the angle of the
- * drawing. It reaches past the frame, so a tilted scene shows no edge.
- * A skirting board in Weiß marks where the wall stands, with a soft
- * shadow on the floor in front of it.
- */
-export function ReliefFloor({ surface }: { surface: string }) {
-  return (
-    <>
-      <div
-        className={cn("absolute border-t border-feldrand", surface)}
-        style={{
-          left: "-10%",
-          width: "120%",
-          bottom: "-10%",
-          height: `${FLOOR + 10}%`,
-        }}
-      />
-      <div
-        className="absolute bg-linear-to-b from-graphit/15 to-transparent"
-        style={{
-          left: "-10%",
-          width: "120%",
-          bottom: `${FLOOR - 3}%`,
-          height: "3%",
-        }}
-      />
-      <div
-        className="absolute border-t border-linie bg-weiss"
-        style={{
-          left: "-10%",
-          width: "120%",
-          bottom: `${FLOOR}%`,
-          height: "1.5%",
-        }}
-      />
-    </>
-  );
-}
-
-/**
- * The corners of the room a little darker, as light falls off away from
- * the window at the top left. Over the whole scene, under nothing.
- */
-export function ReliefVignette() {
-  return (
-    <div className="relief-vignette pointer-events-none absolute inset-0" />
-  );
-}

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { THEME_COLORS } from "@/lib/theme-colors";
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 
@@ -55,6 +56,17 @@ describe("design tokens (docs/REDESIGN.md)", () => {
 
   it.each(Object.entries(COLORS))("color %s is %s", (name, hex) => {
     expect(declaration(`--color-${name}`)?.toUpperCase()).toBe(hex);
+  });
+
+  it("has the same values in code as in @theme, for what is drawn outside the page", () => {
+    const theme = Object.fromEntries(
+      [...css.matchAll(/^\s*--color-([a-z-]+):\s*([^;]+);/gm)].map((match) => [
+        match[1],
+        match[2].trim(),
+      ]),
+    );
+
+    expect(THEME_COLORS).toEqual(theme);
   });
 
   it("keeps the wood colors out of text: they are for drawings only", () => {

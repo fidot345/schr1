@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 /*
+ * The drawings in src/components/visuals/ name their colors in the words of
+ * Tailwind (fill-holz/45), but they become SVG files of their own with the
+ * values of the tokens (src/lib/visual-files.ts). Their classes are not
+ * needed on the pages, so Tailwind does not read the folder.
+ */
+@source not "../../components/visuals";
+
+/*
  * hover: as in Tailwind (only where the device can hover), plus an element
  * marked data-pin="hover". /dev/ui uses the mark to show the hover state of
  * a component without a mouse; nothing else sets it. The focus state is
@@ -301,63 +309,17 @@
  * them is a token, the angles, steps and percentages are the geometry of
  * the pattern.
  *
- * visual-frame: the frame is a size container, so a motif sizes its object
- * by the frame's width and height (cqw, cqh) and hides small details in
- * small frames (@max-xs:). Forced colors would drop the backgrounds and
- * leave an empty frame: a picture keeps its colors, as a photo would.
+ * visual-frame: the frame is a size container, so a motif sizes its
+ * drawing by the frame's width and height (cqw, cqh). Forced colors would
+ * drop the backgrounds and leave an empty frame: a picture keeps its
+ * colors, as a photo would.
  */
 @utility visual-frame {
   container-type: size;
   forced-color-adjust: none;
 }
 
-/* Wood with the grain running up: doors, fronts, legs. The mockup's .ph. */
-@utility wood {
-  /* Set here, so a part inside a wood-across part does not inherit the turn. */
-  --grain-turn: 0deg;
-  background-image:
-    repeating-linear-gradient(
-      calc(var(--grain-turn) + 96deg),
-      color-mix(in oklab, var(--color-graphit) 12%, transparent) 0 1px,
-      transparent 1px 9px
-    ),
-    repeating-linear-gradient(
-      calc(var(--grain-turn) + 92deg),
-      color-mix(in oklab, var(--color-weiss) 10%, transparent) 0 2px,
-      transparent 2px 31px
-    ),
-    linear-gradient(
-      165deg,
-      color-mix(in oklab, var(--color-weiss) 28%, transparent),
-      color-mix(in oklab, var(--color-graphit) 10%, transparent)
-    );
-}
-
-/* Wood with the grain running across: shelves, worktops, beams, boards. */
-@utility wood-across {
-  @apply wood;
-  --grain-turn: 90deg;
-}
-
-/* Joints of upright boards (panelling), over a wood surface. */
-@utility panelling {
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent 0 calc(var(--board, 6cqw) - 1px),
-    color-mix(in oklab, var(--color-holz-dunkel) 70%, transparent)
-      calc(var(--board, 6cqw) - 1px) var(--board, 6cqw)
-  );
-}
-
-/* Floor tiles: thin Weiß joints over a Linie floor, two rows in the floor band. */
-@utility tiles {
-  background-image:
-    linear-gradient(90deg, var(--color-weiss) 1px, transparent 1px),
-    linear-gradient(var(--color-weiss) 1px, transparent 1px);
-  background-size: 9cqw 50%;
-}
-
-/* A slanting band of daylight, laid over a whole picture. */
+/* A slanting band of daylight on the wall (ReliefRoom). */
 @utility sunlight {
   background-image: linear-gradient(
     115deg,
@@ -369,7 +331,7 @@
 }
 
 /*
- * Pictures in relief (src/components/visuals/relief/). The frame gives the
+ * Pictures in relief (CodeVisual, ReliefRoom). The frame gives the
  * perspective; the scene inside turns by --tilt-x and --tilt-y, which only
  * TiltFrame sets (src/lib/tilt.ts): for a mouse on a device that can hover,
  * without reduced motion. Elsewhere they are never set and the scene is at
@@ -453,70 +415,6 @@
       color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw
         10.5cqw
     );
-}
-
-/*
- * Light and shadow of the drawings in relief, as SVG gradients
- * (src/components/visuals/relief/solid.tsx). Each drawing defines its
- * gradients with ids of its own and points --relief-* at them; a face
- * takes one by its paint-* class. stop-* colors the stops from the tokens.
- */
-/*
- * Every line of a drawing in relief keeps its width in CSS pixels at any
- * size (the svg sets the width once) and has round ends and corners. A
- * ribbon (a shaving) is a shape drawn with a line and grows with the
- * drawing instead.
- */
-@utility relief-lines {
-  & :where(path, polygon, line, circle):not(.relief-ribbon) {
-    vector-effect: non-scaling-stroke;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-}
-
-@utility stop-* {
-  stop-color: --value(--color-*);
-}
-
-@utility paint-front {
-  fill: var(--relief-front);
-}
-
-@utility paint-top {
-  fill: var(--relief-top);
-}
-
-@utility paint-side {
-  fill: var(--relief-side);
-}
-
-@utility paint-metal {
-  fill: var(--relief-metal);
-}
-
-@utility paint-contact {
-  fill: var(--relief-contact);
-}
-
-@utility paint-cast {
-  fill: var(--relief-cast);
-}
-
-@utility paint-occlusion {
-  fill: var(--relief-occlusion);
-}
-
-@utility paint-sheen {
-  fill: var(--relief-sheen);
-}
-
-@utility paint-dust {
-  fill: var(--relief-dust);
-}
-
-@utility paint-glow {
-  fill: var(--relief-glow);
 }
 
 /* The corners of a scene in relief a little darker, away from the window. */

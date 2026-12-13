@@ -26,7 +26,6 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
 import { TiltVisual } from "@/components/ui/TiltVisual";
-import { RELIEF_MOTIFS } from "@/components/visuals/relief";
 import type { SiteContent } from "@/lib/content";
 import { VISUAL_MOTIFS } from "@/lib/visuals";
 
@@ -406,39 +405,27 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
                 <p className="text-small text-schiefer">
                   {common(`Visuals.${motif}`)}
                 </p>
-                {(RELIEF_MOTIFS[motif] ? [false, true] : [false]).map(
-                  (relief) => (
-                    <div key={String(relief)} className="mt-4">
-                      {RELIEF_MOTIFS[motif] && (
-                        <p className="text-xs font-bold">
-                          {t(relief ? "visuals.relief" : "visuals.flat")}
-                        </p>
+                <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  {VISUAL_FRAMES.map((frame, index) => (
+                    <div key={frame.key}>
+                      <p className="text-xs text-schiefer">
+                        {t(`visuals.frames.${frame.key}`)}
+                      </p>
+                      {index === 0 ? (
+                        <TiltVisual
+                          motif={motif}
+                          frameClassName={`mt-2 ${frame.className}`}
+                        />
+                      ) : (
+                        <CodeVisual
+                          motif={motif}
+                          frameClassName={`mt-2 ${frame.className}`}
+                          decorative
+                        />
                       )}
-                      <div className="mt-2 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        {VISUAL_FRAMES.map((frame, index) => (
-                          <div key={frame.key}>
-                            <p className="text-xs text-schiefer">
-                              {t(`visuals.frames.${frame.key}`)}
-                            </p>
-                            {relief && index === 0 ? (
-                              <TiltVisual
-                                motif={motif}
-                                frameClassName={`mt-2 ${frame.className}`}
-                              />
-                            ) : (
-                              <CodeVisual
-                                motif={motif}
-                                frameClassName={`mt-2 ${frame.className}`}
-                                decorative={index > 0}
-                                relief={relief}
-                              />
-                            )}
-                          </div>
-                        ))}
-                      </div>
                     </div>
-                  ),
-                )}
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

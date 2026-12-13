@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { expectCardDrawings, expectDrawing } from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
@@ -90,16 +91,8 @@ test.describe("pictures drawn in code", () => {
       await page.goto(path);
       const list = page.getByRole("region", { name: title, exact: true });
 
-      await expect(list.locator("img")).toHaveCount(0);
-      await expect(list.getByRole("img")).toHaveCount(0);
-      const frames = list.locator('a > div.visual-frame[aria-hidden="true"]');
-      await expect(frames).toHaveCount(4);
       // Each card draws its motif: the frame is not empty.
-      for (const frame of await frames.all()) {
-        expect(
-          await frame.evaluate((node) => node.childElementCount),
-        ).toBeGreaterThan(0);
-      }
+      await expectCardDrawings(list, 4);
     });
   }
 
@@ -113,12 +106,7 @@ test.describe("pictures drawn in code", () => {
       await page.goto(path);
       const top = page.locator('section[aria-labelledby="leistung-titel"]');
 
-      await expect(top.getByRole("img")).toHaveCount(1);
-      await expect(top.getByRole("img")).toHaveAttribute(
-        "aria-label",
-        messages.Visuals.kueche,
-      );
-      await expect(top.locator("img")).toHaveCount(0);
+      await expectDrawing(top, messages.Visuals.kueche);
       await expect(page.locator("#bilder-titel")).toHaveCount(0);
       await expect(
         page.getByRole("heading", { name: gallery, exact: true }),

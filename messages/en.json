@@ -422,7 +422,7 @@
   "Visuals": {
     "werkbank": "Drawing of a workbench: a board in the vice, a saw in the cut and sawdust in the light",
     "kueche": "Drawing of a kitchen with handleless fronts in light wood, lit open shelves and a tall cupboard",
-    "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth",
+    "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth; the left door stands open, with folded linen on the shelves",
     "tuer": "Drawing of a wooden door with four horizontal panels and a lever handle in sunlight",
     "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway"
   },
@@ -442,9 +442,7 @@
       "visuals": "Pictures drawn in code"
     },
     "visuals": {
-      "note": "Every motif in the frames the pages use. The first picture in each row has its description, the others are decorative, as in a card.",
-      "flat": "So far: flat",
-      "relief": "New: in relief. The first picture tilts under the mouse; on a phone and with reduced motion it stays still.",
+      "note": "Every motif in the frames the pages use. The first picture in each row has its description and tilts under the mouse, as at the top of a page; on a phone and with reduced motion it stays still. The others are decorative and still, as in a card.",
       "frames": {
         "card": "Card 4:3",
         "intro": "Page top 3:2",

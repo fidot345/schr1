@@ -11,9 +11,11 @@ export const WARDROBE_MOTIF: VisualMotif = "schrank";
 /**
  * The finished wardrobe drawn in code, BRIEF.md section 4 "Загрузка" and
  * "Запасной вариант", with its caption from messages (Visuals.schrank).
- * A server component: the page hands it to WardrobeSection, so the drawing
- * comes as markup and adds no JavaScript to the client section. It fills
- * the box it is put in, which keeps the size of the photo it replaced.
+ * Drawn in relief, like every picture, and still: CodeVisual, not
+ * TiltVisual, as the scene takes its place. A server component: the page
+ * hands it to WardrobeSection, so the drawing comes as markup and adds no
+ * JavaScript to the client section. It fills the box it is put in, which
+ * keeps the size of the photo it replaced.
  */
 export function WardrobePicture() {
   return <CodeVisual motif={WARDROBE_MOTIF} frameClassName="size-full" />;

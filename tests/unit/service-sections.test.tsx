@@ -9,7 +9,7 @@ import { ServiceProjects } from "@/components/services/ServiceProjects";
 import type { ServiceCard } from "@/lib/content";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { render, tagWithId } from "./support/render";
+import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -88,7 +88,7 @@ describe("ServiceList", () => {
   it("draws the pictures in code, decorative, and keeps the frame without a motif", () => {
     const frames = visuals(html);
 
-    expect(count(html, /<img /g)).toBe(0);
+    expect(otherImagesOf(html)).toEqual([]);
     expect(frames).toHaveLength(2);
     for (const frame of frames) {
       expect(frame).toContain('aria-hidden="true"');
@@ -140,10 +140,10 @@ describe("ServiceIntro", () => {
   it("draws the service's motif as an image with its caption, 4:5 on the phone and 3:2 from md", () => {
     const [frame] = visuals(html);
 
-    expect(count(html, /<img /g)).toBe(0);
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain('role="img"');
-    expect(frame).toContain(`aria-label="${de.Visuals.kueche}"`);
+    expect(drawingsOf(html)).toHaveLength(1);
+    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
     expect(frame).toContain("aspect-4/5");
     expect(frame).toContain("md:aspect-3/2");
   });
@@ -167,7 +167,7 @@ describe("ServiceIntro", () => {
       />,
     );
 
-    expect(english).toContain(`aria-label="${en.Visuals.kueche}"`);
+    expect(english).toContain(`alt="${en.Visuals.kueche}"`);
     const [frame] = visuals(empty);
     expect(frame).toContain('aria-hidden="true"');
     expect(frame).toContain("md:aspect-3/2");
@@ -242,7 +242,7 @@ describe("ServiceProjects", () => {
     expect(tagWithId(html, "referenzen-titel")).toMatch(/^<h2 /);
     expect(count(html, /<h3[ >]/g)).toBe(1);
     // The card's picture is drawn in code and decorative: the h3 names the link.
-    expect(html).not.toContain("<img");
+    expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
     expect(visuals(html)[0]).toContain('aria-hidden="true"');
     expect(html).not.toContain('role="img"');
