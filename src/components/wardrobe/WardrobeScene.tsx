@@ -20,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -30,6 +31,7 @@ import {
   type DirectionalLight,
   HalfFloatType,
   NeutralToneMapping,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   setConsoleFunction,
@@ -41,9 +43,21 @@ import { Board } from "./Board";
 import { grainOffset } from "./grain";
 import { useWardrobeMaterials } from "./materials";
 import { CAMERA, cameraAt, PARTS } from "./parts";
-import { isWeakDevice, qualityFor, REBUILDS } from "./quality";
+import {
+  type Adaptation,
+  adapt,
+  createFrameMeter,
+  DENSITY_CEILING,
+  FIRST_ADAPTATION,
+  isWeakDevice,
+  ladderFor,
+  qualityFor,
+  qualityNote,
+  REBUILDS,
+} from "./quality";
 import { Room } from "./Room";
 import {
+  reportQuality,
   reportRebuild,
   SceneBoundary,
   type SceneFailure,
@@ -80,8 +94,15 @@ const CAMERA_SETTINGS = {
 };
 /** Wheel and touch go to the page: the scene follows only the scroll. */
 const STYLE = { pointerEvents: "none" } as const;
-/** Real shadows from the light, PCF with a soft radius (three's soft PCF is gone). */
-const SHADOW_TYPE = "percentage";
+/**
+ * Real shadows from the light, on and off as the scene steps down: PCF
+ * with a soft radius. The type is given when off too, or fiber would set
+ * three's soft PCF, which is gone and warns once the shadows come back.
+ */
+const SHADOW_MAP = {
+  on: { enabled: true, type: PCFShadowMap },
+  off: { enabled: false, type: PCFShadowMap },
+};
 
 /**
  * WebGL 2 is there (the section asked), but the renderer of the scene got
@@ -132,7 +153,6 @@ const RESTORE_WAIT = 3000;
 const SUN = {
   position: [3, 5, 4] as const,
   shadow: {
-    mapSize: [2048, 2048] as const,
     // left, right, top, bottom, near, far of its shadow camera: the stack
     // far behind on the left and the 2 m parts standing up above it.
     camera: [-3, 3, 3, -3, 1, 14] as const,
@@ -151,9 +171,9 @@ const WARM_LIGHT = "#ffe8cc";
 const ENVIRONMENT = { ground: 0.3 };
 /**
  * How strong the one light and the light all round are. With real shadows
- * (computer) the light leads and the inside of the carcass falls into its
- * shade; without them (phone, light scene) the soft light all round leads,
- * or the light would shine through the boards.
+ * the light leads and the inside of the carcass falls into its shade;
+ * without them (a light scene, or a device short of frames) the soft light
+ * all round leads, or the light would shine through the boards.
  */
 const BRIGHTNESS = {
   shadows: { sun: 2.6, surroundings: 0.7 },
@@ -187,7 +207,10 @@ function mediaQuery(query: string) {
     matches: () => window.matchMedia(query).matches,
   };
 }
-/** Real shadows from the light on a computer only, BRIEF.md "Материалы и свет". */
+/**
+ * A computer: the brief's pixel density at most, and it never starts
+ * lighter for its cores. Phones and tablets get more pixels (quality.ts).
+ */
 const COMPUTER = mediaQuery("(width >= 48rem) and (pointer: fine)");
 /** The phone layout of the section: the scene above one caption. */
 const PHONE = mediaQuery("(width < 48rem)");
@@ -263,7 +286,10 @@ function CameraPath({
   return null;
 }
 
-/** The one light; it warms in step 5 and casts real shadows on a computer. */
+/**
+ * The one light; it warms in step 5 and casts real shadows into a map of
+ * `shadows` pixels a side, none at 0.
+ */
 function Sun({
   motion,
   color,
@@ -271,7 +297,7 @@ function Sun({
 }: {
   motion: WardrobeMotion;
   color: string;
-  shadows: boolean;
+  shadows: number;
 }) {
   const light = useRef<DirectionalLight>(null);
   const [colors] = useState(() => ({
@@ -283,13 +309,28 @@ function Sun({
     light.current?.color.lerpColors(colors.white, colors.warm, motion.warmth);
   });
 
+  // three makes the map of the shadows only when there is none: one of a
+  // new size, or none at all, frees the one there is.
+  useLayoutEffect(() => {
+    const shadow = light.current?.shadow;
+    if (!shadow) return;
+    if (shadows > 0) shadow.mapSize.set(shadows, shadows);
+    return () => {
+      const { map } = shadow;
+      if (!map) return;
+      map.depthTexture?.dispose();
+      map.depthTexture = null;
+      map.dispose();
+      shadow.map = null;
+    };
+  }, [shadows]);
+
   return (
     <directionalLight
       ref={light}
       position={SUN.position}
-      intensity={BRIGHTNESS[shadows ? "shadows" : "plain"].sun}
-      castShadow={shadows}
-      shadow-mapSize={SUN.shadow.mapSize}
+      intensity={BRIGHTNESS[shadows > 0 ? "shadows" : "plain"].sun}
+      castShadow={shadows > 0}
       shadow-bias={SUN.shadow.bias}
       shadow-normalBias={SUN.shadow.normalBias}
       shadow-radius={SUN.shadow.radius}
@@ -397,21 +438,102 @@ function ContextWatch({
   return null;
 }
 
+/**
+ * How long at most, in milliseconds, the scene draws on its own to measure
+ * its frame rate once its wood is there and it comes into view: a few
+ * measures, so it has stepped down where it must before the scroll builds
+ * the wardrobe. Nothing moves meanwhile; the same picture is drawn again.
+ */
+const PROBE_TIME = 3000;
+
+/**
+ * Measures the frame rate of the canvas (quality.ts) and tells it to
+ * `onFrameRate`: while the scroll moves the scene, and at first while
+ * `probe`, drawing frame after frame on its own until it is in view for
+ * PROBE_TIME. Each new `step` of detail is measured afresh. It counts the
+ * frames of the page meanwhile, to tell a pause in the scroll from a slow
+ * frame.
+ */
+function FrameWatch({
+  step,
+  probe,
+  onFrameRate,
+}: {
+  step: number;
+  probe: boolean;
+  onFrameRate: (fps: number) => void;
+}) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const [meter] = useState(createFrameMeter);
+  const measured = useRef(step);
+  const pageFrames = useRef(0);
+  const lastFrame = useRef(0);
+  const [inView, setInView] = useState(false);
+  const probeEnds = useRef<number | null>(null);
+
+  useEffect(() => {
+    let frame = requestAnimationFrame(function count() {
+      pageFrames.current += 1;
+      frame = requestAnimationFrame(count);
+    });
+    // A hidden page has no frames: the gap over it is no frame of the scene.
+    const restart = () => meter.reset();
+    document.addEventListener("visibilitychange", restart);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", restart);
+    };
+  }, [meter]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      setInView(entries.some((entry) => entry.isIntersecting));
+    });
+    observer.observe(gl.domElement);
+    return () => observer.disconnect();
+  }, [gl]);
+
+  const probing = probe && inView;
+  useEffect(() => {
+    if (!probing) return;
+    probeEnds.current ??= performance.now() + PROBE_TIME;
+    invalidate();
+  }, [probing, invalidate]);
+
+  useFrame(() => {
+    if (measured.current !== step) {
+      measured.current = step;
+      meter.reset();
+    }
+    const now = performance.now();
+    const fps = meter.frame(now, pageFrames.current - lastFrame.current);
+    lastFrame.current = pageFrames.current;
+    if (probing && probeEnds.current !== null && now < probeEnds.current) {
+      invalidate();
+    }
+    if (fps !== null) onFrameRate(fps);
+  });
+  return null;
+}
+
 /** The 16 parts in their materials; suspends until the textures are there. */
 function Wardrobe({
   motion,
   metal,
   shadows,
   textureSize,
+  anisotropy,
   onReady,
 }: {
   motion: WardrobeMotion;
   metal: string;
   shadows: boolean;
   textureSize: number;
+  anisotropy: number;
   onReady: () => void;
 }) {
-  const materials = useWardrobeMaterials(metal, textureSize);
+  const materials = useWardrobeMaterials(metal, textureSize, anisotropy);
 
   useEffect(() => {
     onReady();
@@ -435,9 +557,15 @@ function Wardrobe({
  * floor, the room in step 6. A frame is drawn only when the timeline moves.
  * Hidden from assistive technology: the captions next to it tell the steps.
  *
+ * It starts sharp, with smooth edges and real shadows from the light, on a
+ * phone too (Maxon, session 63), and measures its frame rate: at first
+ * for a moment on its own, then while the scroll moves it. Short of about
+ * 60 frames a second, it steps down while it runs: fewer pixels, softer
+ * shadows, none (quality.ts). The console says where it settled.
+ *
  * The canvas is built anew when the browser takes its WebGL context away
  * (BRIEF.md "Запасной вариант", Maxon, session 37): once the context comes
- * back, or after RESTORE_WAIT in view, on a new canvas, one step lighter
+ * back, or after RESTORE_WAIT in view, on a new canvas, one build lighter
  * (quality.ts). So it is when the renderer gets no context. The pin and
  * the timeline stay, so the window keeps its place in the story. After
  * REBUILDS new builds the next setback is the end: the still picture.
@@ -471,6 +599,53 @@ export default function WardrobeScene({
   const [lost, setLost] = useState(false);
   const waiting = useRef(false);
 
+  // Where the build stands on its ladder of details; each build starts at
+  // the top of its own, with its wood not yet there and a first measure to
+  // take.
+  const quality = qualityFor(build, weak);
+  const ladder = useMemo(
+    () =>
+      ladderFor(
+        quality.detail,
+        DENSITY_CEILING[computer ? "computer" : "handheld"],
+        window.devicePixelRatio,
+      ),
+    [quality, computer],
+  );
+  const adaptation = useRef<Adaptation>(FIRST_ADAPTATION);
+  const [step, setStep] = useState(0);
+  const [measuring, setMeasuring] = useState(true);
+  const [probing, setProbing] = useState(true);
+  const [woodThere, setWoodThere] = useState(false);
+  const measures = useRef(0);
+
+  const onFrameRate = useCallback(
+    (fps: number) => {
+      const before = adaptation.current;
+      const after = adapt(before, fps, ladder.length);
+      adaptation.current = after;
+      const note = qualityNote(
+        before,
+        after,
+        fps,
+        ladder,
+        measures.current === 0,
+      );
+      measures.current += 1;
+      if (note) reportQuality(note);
+      setStep(after.step);
+      setMeasuring(!after.settled);
+      // Each step down is measured at once; enough frames end the probe.
+      if (after.step <= before.step) setProbing(false);
+    },
+    [ladder],
+  );
+
+  const onWoodThere = useCallback(() => {
+    setWoodThere(true);
+    onReady();
+  }, [onReady]);
+
   const rebuild = useCallback(
     (reason: SceneSetback, cause?: unknown) => {
       waiting.current = false;
@@ -480,6 +655,12 @@ export default function WardrobeScene({
       }
       builds.current += 1;
       reportRebuild(reason, builds.current, REBUILDS);
+      adaptation.current = FIRST_ADAPTATION;
+      measures.current = 0;
+      setStep(0);
+      setMeasuring(true);
+      setProbing(true);
+      setWoodThere(false);
       setLost(false);
       setBuild(builds.current);
     },
@@ -526,8 +707,8 @@ export default function WardrobeScene({
     [rebuild, onFailure],
   );
 
-  const quality = qualityFor(build, weak);
-  const shadows = computer && quality.realShadows;
+  const detail = ladder[Math.min(step, ladder.length - 1)];
+  const shadows = detail.shadows > 0;
   const brightness = BRIGHTNESS[shadows ? "shadows" : "plain"];
 
   return (
@@ -535,16 +716,23 @@ export default function WardrobeScene({
       <Canvas
         aria-hidden="true"
         frameloop="demand"
-        dpr={quality.dpr}
+        dpr={[1, detail.density]}
         camera={CAMERA_SETTINGS}
         gl={quality.antialias ? RENDERERS.smooth : RENDERERS.plain}
         onCreated={toneMapNeutral}
-        shadows={shadows ? SHADOW_TYPE : false}
+        shadows={shadows ? SHADOW_MAP.on : SHADOW_MAP.off}
         style={STYLE}
       >
         <ContextWatch onLost={onContextLost} onRestored={buildAgain} />
+        {measuring ? (
+          <FrameWatch
+            step={step}
+            probe={probing && woodThere}
+            onFrameRate={onFrameRate}
+          />
+        ) : null}
         <CameraPath motion={motion} phone={phone} />
-        <Sun motion={motion} color={colors.light} shadows={shadows} />
+        <Sun motion={motion} color={colors.light} shadows={detail.shadows} />
         <Surroundings
           ground={colors.ground}
           intensity={brightness.surroundings}
@@ -562,7 +750,8 @@ export default function WardrobeScene({
             metal={colors.metal}
             shadows={shadows}
             textureSize={quality.textureSize}
-            onReady={onReady}
+            anisotropy={quality.anisotropy}
+            onReady={onWoodThere}
           />
         </Suspense>
       </Canvas>

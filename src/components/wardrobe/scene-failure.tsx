@@ -58,6 +58,15 @@ export function reportReducedMotion() {
   );
 }
 
+/**
+ * Not a warning either: the frame rate the scene measured and the detail
+ * it draws with (quality.ts), once at the start and on every change. On a
+ * real phone, remote debugging shows where the scene settled.
+ */
+export function reportQuality(note: string) {
+  console.info(`${PREFIX} quality: ${note}`);
+}
+
 type SceneBoundaryProps = {
   /** Hears what went wrong; the parent decides what comes instead. */
   onError: (error: unknown) => void;
