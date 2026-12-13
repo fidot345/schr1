@@ -159,8 +159,9 @@ export type WardrobePart = {
   /** A door: the vertical line it turns on and how far it stands open on arrival. */
   hinge?: { x: number; z: number; open: number };
   /**
-   * When it turns from lying to standing, as shares of its flight; in the
-   * middle of it (TURN) unless given.
+   * When it turns from lying to standing, as shares of its way from the
+   * stack to its place; unless given, in the middle of it (TURN) and done
+   * before the last stretch.
    */
   turn?: readonly [number, number];
   /** How round its edges are, in metres; the 2 mm of EDGE unless given. */
@@ -398,6 +399,9 @@ export const PARTS: readonly WardrobePart[] = [
     },
     via: [],
     approach: FROM_BEHIND,
+    // Its 2 m stand up only as high as its place: earlier its foot would go
+    // through the floor. So it is upright only on the last stretch.
+    turn: [0.15, 0.85],
   },
   leftShelf(0, shelfInRow(0), FRONT_ROW),
   leftShelf(1, shelfInRow(1), FRONT_ROW),
@@ -447,7 +451,7 @@ export const PARTS: readonly WardrobePart[] = [
     },
     via: [[-0.55, 1.2, -1]],
     approach: [0, 0.1, -0.5],
-    turn: [0.2, 0.6],
+    turn: [0.2, 0.66],
   },
   {
     id: "door-left",
@@ -543,8 +547,10 @@ export const partsOfStep = (step: SceneStep): WardrobePart[] =>
 export type PartMotion = {
   /** Step 1: it rises off the stack. */
   lift: number;
-  /** Its flight from the stack to its place. */
+  /** Its flight from the stack to the start of the last stretch, where it comes to rest. */
   fly: number;
+  /** The last stretch: from rest it sets down into its place. */
+  settle: number;
   /** A door: it closes on its hinge. */
   swing: number;
 };
@@ -553,13 +559,15 @@ export type PartMotion = {
 const LIFT_GAP = 0.03;
 /** How high a part goes up before it flies. */
 const RISE = 0.4;
-/** Most parts turn upright in the middle of their flight. */
+/** Most parts turn upright in the middle of their way. */
 const TURN = [0.15, 0.85] as const;
 
 const UP = new Vector3(0, 1, 0);
 
 type Track = {
   path: CatmullRomCurve3;
+  /** Where the last stretch starts, as a share of the way along `path`. */
+  landing: number;
   from: Quaternion;
   to: Quaternion;
 };
@@ -590,9 +598,24 @@ function liftedFrom(part: WardrobePart, lift: number, out: Vector3): Vector3 {
 }
 
 /**
+ * How far along `path` its point at the curve parameter `t` lies, as a share
+ * of the whole way: the inverse of the mapping getPointAt uses.
+ */
+function shareOfWayAt(path: CatmullRomCurve3, t: number): number {
+  const lengths = path.getLengths();
+  const divisions = lengths.length - 1;
+  const index = Math.min(Math.floor(t * divisions), divisions - 1);
+  const rest = t * divisions - index;
+  const length = lengths[index] + (lengths[index + 1] - lengths[index]) * rest;
+  return length / lengths[divisions];
+}
+
+/**
  * The flight of a part, worked out once: up from the stack, through its
  * points, to the start of the last stretch and into its place. A door
  * arrives open. Centripetal Catmull-Rom keeps the curve free of loops.
+ * The part comes to rest where the last stretch starts (`landing`), so the
+ * bend there is taken at rest, and sets down from there.
  */
 function trackOf(part: WardrobePart): Track {
   const known = tracks.get(part);
@@ -601,19 +624,17 @@ function trackOf(part: WardrobePart): Track {
   const start = liftedFrom(part, 1, new Vector3());
   const open = part.hinge?.open ?? 0;
   const arrival = onHinge(part, open, new Vector3());
-  const path = new CatmullRomCurve3(
-    [
-      start,
-      start.clone().add(new Vector3(0, RISE, 0)),
-      ...part.via.map(vector),
-      arrival.clone().add(vector(part.approach)),
-      arrival,
-    ],
-    false,
-    "centripetal",
-  );
+  const points = [
+    start,
+    start.clone().add(new Vector3(0, RISE, 0)),
+    ...part.via.map(vector),
+    arrival.clone().add(vector(part.approach)),
+    arrival,
+  ];
+  const path = new CatmullRomCurve3(points, false, "centripetal");
   const track = {
     path,
+    landing: shareOfWayAt(path, (points.length - 2) / (points.length - 1)),
     from: new Quaternion().setFromEuler(
       new Euler(...part.stack.rotation, "YXZ"),
     ),
@@ -629,10 +650,20 @@ const smoothstep = (from: number, to: number, value: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** How far along its way a part is for its motion, 0 to 1 of the whole way. */
+function wayOf(track: Track, motion: PartMotion): number {
+  if (motion.settle > 0) {
+    return track.landing + (1 - track.landing) * Math.min(motion.settle, 1);
+  }
+  return track.landing * Math.min(motion.fly, 1);
+}
+
 /**
  * Puts the centre and the turn of a part for its motion into `position`
- * and `quaternion`. It turns from lying to standing in the middle of its
- * flight, after it has risen and before it settles.
+ * and `quaternion`. It flies to the start of the last stretch and sets down
+ * from there; the way is the same curve for both. It turns from lying to
+ * standing in the middle of its way, after it has risen: by TURN, and then
+ * it stands as in the wardrobe before it sets down, or by its own `turn`.
  */
 export function placePart(
   part: WardrobePart,
@@ -648,14 +679,19 @@ export function placePart(
     quaternion.setFromAxisAngle(UP, angle);
     return;
   }
-  if (motion.fly > 0) {
-    track.path.getPointAt(Math.min(motion.fly, 1), position);
+  const way = wayOf(track, motion);
+  if (way > 0) {
+    track.path.getPointAt(way, position);
   } else {
     liftedFrom(part, motion.lift, position);
   }
+  const [turnFrom, turnTo] = part.turn ?? [
+    TURN[0],
+    Math.min(TURN[1], track.landing),
+  ];
   quaternion.slerpQuaternions(
     track.from,
     track.to,
-    smoothstep(...(part.turn ?? TURN), motion.fly),
+    smoothstep(turnFrom, turnTo, way),
   );
 }

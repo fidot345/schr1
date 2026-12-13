@@ -1,6 +1,6 @@
 import type gsap from "gsap";
 import { PARTS, type PartMotion } from "./parts";
-import { type SceneStep, STEP_RANGES } from "./steps";
+import type { SceneStep } from "./steps";
 
 /*
  * The storyboard of BRIEF.md section 4 as one GSAP timeline: what moves in
@@ -21,42 +21,75 @@ export type WardrobeMotion = {
 };
 
 export const createMotion = (): WardrobeMotion => ({
-  parts: PARTS.map(() => ({ lift: 0, fly: 0, swing: 0 })),
+  parts: PARTS.map(() => ({ lift: 0, fly: 0, settle: 0, swing: 0 })),
   camera: 0,
   warmth: 0,
   room: 0,
 });
 
-/** Up, across and gently down: the curve of the brief for every motion. */
+/**
+ * Up, across and gently down: the curve of the brief for every motion. Each
+ * motion starts and ends at rest, so where one follows another (a part
+ * flies, then sets down) the speed goes through nought instead of jumping.
+ */
 const EASE = "power2.inOut";
 
-const span = (step: SceneStep): [number, number] => {
-  const { from, to } = STEP_RANGES[step - 1];
-  return [from, to];
-};
+/**
+ * The stretch of the pinned scroll (0 to 1) each motion takes. The captions
+ * keep the steps of the brief (STEP_RANGES); the motion of a step starts a
+ * little before its caption, while the last part of the step before sets
+ * down, so the scene never stands still between two steps. Step 3 (seven
+ * parts) and the handles have more room than their captions, the camera
+ * goes down to eye level over all of step 5 and a little after it.
+ */
+const STRETCH = {
+  lift: [0, 0.14],
+  carcass: [0.12, 0.4],
+  interior: [0.36, 0.555],
+  doors: [0.53, 0.695],
+  swing: [0.68, 0.755],
+  handles: [0.7, 0.88],
+  camera: [0.74, 0.93],
+  room: [0.9, 1],
+} as const satisfies Record<string, readonly [number, number]>;
 
 /**
- * Tweens `key` of each target from 0 to 1 within [from, to]. Each tween
- * takes `share` of the stretch and they start one after another, evenly
- * spread over the rest, so the last one ends at `to`.
+ * Within its turn: how much of a part's time each of its motions takes.
+ * A part flies to the start of its last stretch and comes to rest there,
+ * then sets down into its place.
+ */
+const FLY_AND_SETTLE = [
+  ["fly", 0.7],
+  ["settle", 0.3],
+] as const;
+
+type Phases<T> = readonly (readonly [keyof T & string, number])[];
+
+/**
+ * Tweens the keys of `phases` of each target from 0 to 1, one after the
+ * other, each taking its weight's share of the target's turn. A turn takes
+ * `share` of [from, to]; the turns start one after another, evenly spread
+ * over the rest, so the last one ends at `to`.
  */
 function inTurn<T extends object>(
   timeline: gsap.core.Timeline,
   targets: T[],
-  key: keyof T & string,
-  [from, to]: [number, number],
+  phases: Phases<T>,
+  [from, to]: readonly [number, number],
   share: number,
 ) {
   const length = to - from;
-  const duration = targets.length > 1 ? length * share : length;
+  const turn = targets.length > 1 ? length * share : length;
   const offset =
-    targets.length > 1 ? (length - duration) / (targets.length - 1) : 0;
+    targets.length > 1 ? (length - turn) / (targets.length - 1) : 0;
+  const weights = phases.reduce((sum, [, weight]) => sum + weight, 0);
   targets.forEach((target, index) => {
-    timeline.to(
-      target,
-      { [key]: 1, duration, ease: EASE },
-      from + index * offset,
-    );
+    let at = from + index * offset;
+    for (const [key, weight] of phases) {
+      const duration = (turn * weight) / weights;
+      timeline.to(target, { [key]: 1, duration, ease: EASE }, at);
+      at += duration;
+    }
   });
 }
 
@@ -80,30 +113,24 @@ export function buildTimeline(
   timeline: gsap.core.Timeline,
   motion: WardrobeMotion,
 ) {
-  const [doorsFrom, doorsTo] = span(4);
-
   // 1 Zuschnitt: the stack loosens, one layer after another from the top.
-  inTurn(timeline, stackedOf(motion), "lift", span(1), 0.35);
+  inTurn(timeline, stackedOf(motion), [["lift", 1]], STRETCH.lift, 0.35);
   // 2 Korpus: sides, base, top and divider.
-  inTurn(timeline, motionsOf(motion, 2), "fly", span(2), 0.5);
+  const carcass = motionsOf(motion, 2);
+  inTurn(timeline, carcass, FLY_AND_SETTLE, STRETCH.carcass, 0.5);
   // 3 Innenleben: shelves, rail and back panel.
-  inTurn(timeline, motionsOf(motion, 3), "fly", span(3), 0.45);
-  // 4 Fronten: the doors come in open, then close on their hinges.
+  const interior = motionsOf(motion, 3);
+  inTurn(timeline, interior, FLY_AND_SETTLE, STRETCH.interior, 0.5);
+  // 4 Fronten: the doors come in open onto their hinges, then close one
+  // after the other.
   const doors = motionsOf(motion, 4);
-  inTurn(timeline, doors, "fly", [doorsFrom, doorsFrom + 0.14], 0.75);
-  inTurn(timeline, doors, "swing", [doorsFrom + 0.13, doorsTo], 0.7);
+  inTurn(timeline, doors, FLY_AND_SETTLE, STRETCH.doors, 0.75);
+  inTurn(timeline, doors, [["swing", 1]], STRETCH.swing, 0.8);
   // 5 Montage: the handles, the camera goes down to eye level and the
   // light warms.
-  const [mountFrom, mountTo] = span(5);
-  inTurn(
-    timeline,
-    motionsOf(motion, 5),
-    "fly",
-    [mountFrom, mountTo - 0.04],
-    0.7,
-  );
-  inTurn(timeline, [motion], "camera", span(5), 1);
-  inTurn(timeline, [motion], "warmth", span(5), 1);
+  inTurn(timeline, motionsOf(motion, 5), FLY_AND_SETTLE, STRETCH.handles, 0.85);
+  inTurn(timeline, [motion], [["camera", 1]], STRETCH.camera, 1);
+  inTurn(timeline, [motion], [["warmth", 1]], STRETCH.camera, 1);
   // 6 Fertig: the room around the wardrobe.
-  inTurn(timeline, [motion], "room", span(6), 1);
+  inTurn(timeline, [motion], [["room", 1]], STRETCH.room, 1);
 }

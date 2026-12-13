@@ -99,9 +99,29 @@ for (const [language, texts] of Object.entries(TRIAL)) {
         await page.mouse.wheel(0, 200);
         await page.waitForTimeout(50);
       }
-      const box = await button.boundingBox();
-      if (!box) throw new Error("the button is not on the page");
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      // A last short turn keeps the page gliding. Clicking at a position
+      // measured before would race the glide: on a busy computer the button
+      // had moved on and the click hit the section around it (session 61).
+      // So the page checks that it still glides and clicks the button in
+      // the same frame, where the button is then, as a reader would.
+      await page.mouse.wheel(0, 40);
+      const clicked = await button.evaluate(
+        (link: HTMLElement) =>
+          new Promise<string>((resolve) => {
+            const before = window.scrollY;
+            requestAnimationFrame(() => {
+              const { top, bottom } = link.getBoundingClientRect();
+              if (window.scrollY === before) resolve("the page stood still");
+              else if (top < 0 || bottom > window.innerHeight)
+                resolve("the button was off screen");
+              else {
+                link.click();
+                resolve("clicked while gliding");
+              }
+            });
+          }),
+      );
+      expect(clicked).toBe("clicked while gliding");
 
       await expectLandedOn(page, "#bewerben");
       // The glide does not carry the page away afterwards.

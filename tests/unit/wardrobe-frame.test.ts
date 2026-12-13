@@ -201,8 +201,9 @@ describe("the storyboard", () => {
       const progress = sample / SAMPLES;
       timeline.progress(progress);
       PARTS.forEach((part, index) => {
-        const { fly } = motion.parts[index];
-        if (fly <= 0 || fly >= 1) return;
+        // On its way: in flight or on the last stretch into its place.
+        const { fly, settle } = motion.parts[index];
+        if (fly <= 0 || settle >= 1) return;
         placePart(part, motion.parts[index], position, quaternion);
         const goesRound = part.step >= 4;
         for (const x of [-1, -0.5, 0, 0.5, 1]) {
@@ -240,6 +241,85 @@ describe("the storyboard", () => {
     }
 
     expect([...wrong.values()]).toEqual([]);
+  });
+
+  /*
+   * Session 61: calm and without jerks. A part moves no faster than about
+   * 1.3 m per 1 % of the scroll (3.5 cm per pixel of a 900 px window) and
+   * never jumps from one place to another, and something moves all the way
+   * from the first board to the last handle: no standstill between steps.
+   */
+  it("moves every part smoothly and calmly, with no standstill between the steps", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const fine = 4000;
+    const fastest = 1.3 / (fine / 100);
+    const position = new Vector3();
+    const quaternion = new Quaternion();
+    const before = PARTS.map(() => new Vector3());
+    const valuesOf = () => [
+      ...motion.parts.flatMap(({ lift, fly, settle, swing }) => [
+        lift,
+        fly,
+        settle,
+        swing,
+      ]),
+      motion.camera,
+    ];
+    let previous = valuesOf();
+    // A part comes to rest for a moment over its place; the scene as a
+    // whole does not stand for longer than 0.5 % of the scroll (13 px).
+    const pause = 0.005;
+    let lastChange = 0;
+    const fast = new Map<string, string>();
+    const still: string[] = [];
+
+    for (let sample = 0; sample <= fine; sample++) {
+      const progress = sample / fine;
+      timeline.progress(progress);
+      PARTS.forEach((part, index) => {
+        placePart(part, motion.parts[index], position, quaternion);
+        const moved = position.distanceTo(before[index]);
+        if (sample > 0 && moved > fastest && !fast.has(part.id)) {
+          fast.set(
+            part.id,
+            `${part.id}: ${(moved * (fine / 100)).toFixed(2)} m per 1 % at ${progress.toFixed(4)}`,
+          );
+        }
+        before[index].copy(position);
+      });
+      const values = valuesOf();
+      if (values.some((value, key) => value !== previous[key])) {
+        lastChange = progress;
+      } else if (progress < 0.86 && progress - lastChange > pause) {
+        still.push(progress.toFixed(4));
+      }
+      previous = values;
+    }
+
+    expect([...fast.values()]).toEqual([]);
+    expect(still).toEqual([]);
+  });
+
+  it("closes a door only once it has set down on its hinge", () => {
+    const motion = createMotion();
+    const timeline = gsap.timeline({ paused: true });
+    buildTimeline(timeline, motion);
+    const early: string[] = [];
+
+    for (let sample = 0; sample <= SAMPLES * 10; sample++) {
+      const progress = sample / (SAMPLES * 10);
+      timeline.progress(progress);
+      PARTS.forEach((part, index) => {
+        const { settle, swing } = motion.parts[index];
+        if (part.hinge && swing > 0 && settle < 1) {
+          early.push(`${part.id} at ${progress.toFixed(4)}`);
+        }
+      });
+    }
+
+    expect(early).toEqual([]);
   });
 });
 
