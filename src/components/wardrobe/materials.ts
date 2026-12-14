@@ -1,6 +1,6 @@
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
   MeshStandardMaterial,
   RepeatWrapping,
@@ -129,6 +129,13 @@ export function useWardrobeMaterials(
       all: new Set([...Object.values(shared), ...materials]),
     };
   }, [gl, textures, metal, anisotropy]);
+
+  // The wood goes to the graphics card now, while the still picture still
+  // stands, not in the first frame of the scroll: 2K textures and their
+  // mipmaps take a moment, a jolt in the scroll otherwise.
+  useLayoutEffect(() => {
+    for (const texture of textures) gl.initTexture(texture);
+  }, [gl, textures]);
 
   useEffect(
     () => () => {
