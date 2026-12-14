@@ -3,11 +3,50 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
 import { layGrain } from "./grain";
+import { barHandle, type HandlePiece } from "./handle";
 import { isWood, TILE } from "./materials";
 import { EDGE, type PartMotion, placePart, type WardrobePart } from "./parts";
 
-/** Segments round the hanging rail. */
+/** Segments round the hanging rail and the bar of a handle. */
 const ROD_SEGMENTS = 24;
+/** Segments round a post of a handle, and over the rounded end of its bar. */
+const POST_SEGMENTS = 16;
+const CAP_SEGMENTS = 6;
+/** A cylinder lies along y; a post stands off the door along z. */
+const ALONG_Z = [Math.PI / 2, 0, 0] as const;
+
+/** The parts in polished steel are the bar handles of the doors. */
+const isHandle = (part: WardrobePart) => part.material === "polished-metal";
+
+/** One round piece of a bar handle: the bar with its rounded ends, or a post. */
+function HandlePieceMesh({
+  piece,
+  material,
+  shadows,
+}: {
+  piece: HandlePiece;
+  material: MeshStandardMaterial;
+  shadows: boolean;
+}) {
+  const { axis, radius, length, centre } = piece;
+  return (
+    <mesh
+      position={centre}
+      rotation={axis === "z" ? ALONG_Z : undefined}
+      material={material}
+      castShadow={shadows}
+      receiveShadow={shadows}
+    >
+      {axis === "y" ? (
+        <capsuleGeometry
+          args={[radius, length - 2 * radius, CAP_SEGMENTS, ROD_SEGMENTS]}
+        />
+      ) : (
+        <cylinderGeometry args={[radius, radius, length, POST_SEGMENTS]} />
+      )}
+    </mesh>
+  );
+}
 
 type BoardProps = {
   part: WardrobePart;
@@ -17,13 +56,14 @@ type BoardProps = {
   material: MeshStandardMaterial;
   /** Where on the wood texture this part takes its piece from, in tiles. */
   grainOffset: readonly [number, number];
-  /** Casts and takes real shadows from the light (computer only). */
+  /** Casts and takes real shadows from the light, while the scene has them. */
   shadows: boolean;
 };
 
 /**
- * One part of the wardrobe: a board with soft edges, or the round rail.
- * Each frame puts it where its motion says, between stack and wardrobe.
+ * One part of the wardrobe: a board with soft edges, the round rail or a
+ * bar handle (handle.ts). Each frame puts it where its motion says,
+ * between stack and wardrobe.
  */
 export function Board({
   part,
@@ -49,6 +89,22 @@ export function Board({
   }, [part, grainOffset]);
 
   const [width, height, depth] = part.size;
+
+  if (isHandle(part)) {
+    const { bar, posts } = barHandle(part.size);
+    return (
+      <group ref={group}>
+        {[bar, ...posts].map((piece) => (
+          <HandlePieceMesh
+            key={piece.centre.join(" ")}
+            piece={piece}
+            material={material}
+            shadows={shadows}
+          />
+        ))}
+      </group>
+    );
+  }
 
   return (
     <group ref={group}>

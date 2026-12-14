@@ -46,8 +46,6 @@ const BIRCH_ROUGHNESS = 0.7;
  */
 const METAL = { metalness: 0.9, roughness: 0.3 };
 const POLISHED_METAL = { metalness: 0.9, roughness: 0.22 };
-/** Sharper wood on the boards seen at a slant, within what phones handle. */
-const MAX_ANISOTROPY = 8;
 
 // The textures start loading as soon as the code of the scene is there,
 // BRIEF.md "Загрузка". The same list as below: one entry in the cache.
@@ -76,13 +74,16 @@ function atMost(texture: Texture, size: number): Texture {
 /**
  * The four materials of the parts, made once and shared by all of them;
  * `metal` is the colour of rail and handles, a token of globals.css. The
- * wood textures are at most `textureSize` pixels on a side: smaller ones
- * for a light scene (quality.ts). Suspends until the textures are loaded;
- * gives everything back to the graphics card when the scene goes.
+ * wood textures are at most `textureSize` pixels on a side, and stay sharp
+ * on boards seen at a slant up to `anisotropy` (as far as the graphics
+ * card goes): less of both for a light scene (quality.ts). Suspends until
+ * the textures are loaded; gives everything back to the graphics card
+ * when the scene goes.
  */
 export function useWardrobeMaterials(
   metal: string,
   textureSize: number,
+  anisotropy: number,
 ): Record<PartMaterial, MeshStandardMaterial> {
   const gl = useThree((state) => state.gl);
   const loaded = useTexture(TEXTURES);
@@ -93,14 +94,11 @@ export function useWardrobeMaterials(
 
   const materials = useMemo(() => {
     const [oakColor, oakRoughness, oakNormal, birchColor] = textures;
-    const anisotropy = Math.min(
-      gl.capabilities.getMaxAnisotropy(),
-      MAX_ANISOTROPY,
-    );
+    const slant = Math.min(gl.capabilities.getMaxAnisotropy(), anisotropy);
     for (const texture of textures) {
       texture.wrapS = RepeatWrapping;
       texture.wrapT = RepeatWrapping;
-      texture.anisotropy = anisotropy;
+      texture.anisotropy = slant;
     }
     // Colours are sRGB pictures; roughness and normals stay plain data.
     oakColor.colorSpace = SRGBColorSpace;
@@ -123,7 +121,7 @@ export function useWardrobeMaterials(
         ...POLISHED_METAL,
       }),
     };
-  }, [gl, textures, metal]);
+  }, [gl, textures, metal, anisotropy]);
 
   useEffect(
     () => () => {

@@ -10,8 +10,10 @@ import { axeViolations, watchConsole } from "./support/page-checks";
  * the still picture stands in its place. A lost WebGL context builds the
  * scene anew, lighter, up to three times; only then, or when the scene does
  * not load, comes the still picture, with a warning that names the cause.
- * A weak phone starts with the light scene. On a phone the wardrobe fills
- * most of a tall scene. On a low screen the steps other than the current
+ * A strong phone starts sharp, a weak one with the light scene; the scene
+ * measures its frame rate and tells the console where it settled. On a
+ * phone the wardrobe fills most of a tall scene. On a low screen the steps
+ * other than the current
  * one show their name only. The button of the last step leads to the
  * request form.
  */
@@ -104,12 +106,60 @@ const tellDevice = ({ memory, cores }: Device) => {
 const STRONG_PHONE: Device = { memory: 8, cores: 8 };
 const WEAK_PHONE: Device = { memory: 2, cores: 8 };
 
-/** The canvas of the scene: pixels per CSS pixel and whether its edges are smoothed. */
+/**
+ * Notes on each canvas every width it is given, in `data-widths`: the scene
+ * may step down to fewer pixels while a test runs (a software renderer is
+ * slow), so where it started is the widest it has been. For
+ * page.addInitScript.
+ */
+const recordCanvasWidths = () => {
+  const width = Object.getOwnPropertyDescriptor(
+    HTMLCanvasElement.prototype,
+    "width",
+  );
+  const { get, set } = width ?? {};
+  if (!get || !set) return;
+  Object.defineProperty(HTMLCanvasElement.prototype, "width", {
+    configurable: true,
+    get,
+    set(this: HTMLCanvasElement, value: number) {
+      this.dataset.widths = `${this.dataset.widths ?? ""} ${value}`.trim();
+      set.call(this, value);
+    },
+  });
+};
+
+/**
+ * The canvas of the scene: pixels per CSS pixel now and when it started,
+ * and whether its edges are smoothed.
+ */
 const canvasOf = (page: Page) =>
-  page.locator(`${SECTION} canvas`).evaluate((canvas: HTMLCanvasElement) => ({
-    density: canvas.width / canvas.clientWidth,
-    antialias: canvas.getContext("webgl2")?.getContextAttributes()?.antialias,
-  }));
+  page.locator(`${SECTION} canvas`).evaluate((canvas: HTMLCanvasElement) => {
+    const widths = (canvas.dataset.widths ?? `${canvas.width}`)
+      .split(" ")
+      .map(Number);
+    return {
+      density: canvas.width / canvas.clientWidth,
+      start: Math.max(...widths) / canvas.clientWidth,
+      antialias: canvas.getContext("webgl2")?.getContextAttributes()?.antialias,
+    };
+  });
+
+/** The notes of the scene on its frame rate and detail, as the console has them. */
+function watchQualityNotes(page: Page): string[] {
+  const notes: string[] = [];
+  page.on("console", (message) => {
+    const text = message.text();
+    if (text.startsWith("[wardrobe-scene] quality:")) {
+      notes.push(`${message.type()}: ${text}`);
+    }
+  });
+  return notes;
+}
+
+/** One note of the scene on what it measured and what it draws with now. */
+const QUALITY_NOTE =
+  /^info: \[wardrobe-scene\] quality: \d+ fps, (kept|one step lighter|hardly more than one step up: back to|the lightest already): [\d.]+ pixels? per CSS pixel, (real shadows \d+|no real shadows)(, kept)?\.$/;
 
 /**
  * Takes the WebGL context of the scene away, as the browser does on a phone
@@ -458,7 +508,7 @@ test.describe("the still picture instead of the scene", () => {
   });
 });
 
-/** Chrome on Android on a Pixel 7: touch, no real shadows. */
+/** Chrome on Android on a Pixel 7: touch, a screen of 2.625 pixels per CSS pixel. */
 const PIXEL_7 = devices["Pixel 7"];
 const ON_PIXEL_7 = {
   viewport: PIXEL_7.viewport,
@@ -635,6 +685,7 @@ test.describe("a renderer that gets no context", () => {
 
 test.describe("how much the scene asks of a phone", () => {
   test.use(ON_PIXEL_7);
+  test.beforeEach(({ page }) => page.addInitScript(recordCanvasWidths));
 
   test("a weak phone starts with the light scene: no smoothing, 1.5 pixels per CSS pixel", async ({
     page,
@@ -646,20 +697,55 @@ test.describe("how much the scene asks of a phone", () => {
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(false);
-    expect(canvas.density).toBeCloseTo(1.5, 1);
+    expect(canvas.start).toBeCloseTo(1.5, 1);
     expect(ownProblems(problems)).toEqual([]);
   });
 
-  test("a strong phone draws the brief's scene: smooth edges, 1.75 pixels per CSS pixel", async ({
+  test("a strong phone starts sharp: smooth edges, 2.5 pixels per CSS pixel on a screen of 2.6", async ({
     page,
   }) => {
     await page.addInitScript(tellDevice, STRONG_PHONE);
+    const problems = watchConsole(page);
     await comeNear(page);
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(true);
-    expect(canvas.density).toBeCloseTo(1.75, 1);
+    expect(canvas.start).toBeCloseTo(2.5, 1);
+    // It may step down on a slow renderer, never up past where it started.
+    expect(canvas.density).toBeLessThanOrEqual(canvas.start + 0.01);
+    expect(ownProblems(problems)).toEqual([]);
+  });
+});
+
+test.describe("the frame rate of the scene", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test.beforeEach(({ page }) => page.addInitScript(recordCanvasWidths));
+
+  test("is measured and told to the console, not as a warning", async ({
+    page,
+  }) => {
+    const notes = watchQualityNotes(page);
+    const problems = watchConsole(page);
+    await comeNear(page);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+
+    // The scene draws on its own for a moment once in view, then the scroll moves it.
+    const start = await pinStart(page);
+    for (let step = 1; step <= 10 && notes.length === 0; step++) {
+      await page.evaluate(
+        (y) => window.scrollTo(0, y),
+        start + (step / 10) * 3 * 900,
+      );
+      await page.waitForTimeout(500);
+    }
+    await expect.poll(() => notes.length, SCENE_ARRIVES).toBeGreaterThan(0);
+
+    for (const note of notes) expect(note).toMatch(QUALITY_NOTE);
+    // Short of frames it steps down, never up past where it started.
+    const canvas = await canvasOf(page);
+    expect(canvas.density).toBeLessThanOrEqual(canvas.start + 0.01);
+    expect(ownProblems(problems)).toEqual([]);
   });
 });
 
