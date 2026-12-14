@@ -41,7 +41,7 @@ import {
 } from "three";
 import { Board } from "./Board";
 import { grainOffset } from "./grain";
-import { useWardrobeMaterials } from "./materials";
+import { preloadWood, useWardrobeMaterials } from "./materials";
 import { CAMERA, cameraAt, PARTS } from "./parts";
 import {
   type Adaptation,
@@ -54,6 +54,7 @@ import {
   qualityFor,
   qualityNote,
   REBUILDS,
+  TEXTURE_CEILING,
 } from "./quality";
 import { Room } from "./Room";
 import {
@@ -217,6 +218,13 @@ const PHONE = mediaQuery("(width < 48rem)");
 
 /** Each part takes its own piece of the wood texture. */
 const GRAIN_OFFSETS = PARTS.map((_, index) => grainOffset(index));
+
+/** The largest wood textures for this device, from the start of the scene. */
+const textureCeiling = () =>
+  TEXTURE_CEILING[COMPUTER.matches() ? "computer" : "handheld"];
+
+// The wood starts loading as soon as the code of the scene is there.
+preloadWood(textureCeiling());
 
 /*
  * Two warnings of three are dropped; everything else three reports goes to
@@ -544,7 +552,7 @@ function Wardrobe({
       key={part.id}
       part={part}
       motion={motion.parts[index]}
-      material={materials[part.material]}
+      material={materials[index]}
       grainOffset={GRAIN_OFFSETS[index]}
       shadows={shadows}
     />
@@ -582,6 +590,9 @@ export default function WardrobeScene({
   // Only a phone or tablet starts lighter: a computer of 4 cores still
   // draws the brief's scene, real shadows included.
   const [weak] = useState(() => !COMPUTER.matches() && isWeakDevice(navigator));
+  // Kept when the window changes: new textures would hide the wardrobe
+  // while they load.
+  const [ceiling] = useState(textureCeiling);
   const computer = useSyncExternalStore(
     COMPUTER.subscribe,
     COMPUTER.matches,
@@ -749,7 +760,7 @@ export default function WardrobeScene({
             motion={motion}
             metal={colors.metal}
             shadows={shadows}
-            textureSize={quality.textureSize}
+            textureSize={Math.min(quality.textureSize, ceiling)}
             anisotropy={quality.anisotropy}
             onReady={onWoodThere}
           />

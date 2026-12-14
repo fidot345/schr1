@@ -1,6 +1,6 @@
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
   MeshStandardMaterial,
   RepeatWrapping,
@@ -9,33 +9,30 @@ import {
   TextureSource,
   Vector2,
 } from "three";
-import type { PartMaterial } from "./parts";
+import { isWood, woodTone } from "./grain";
+import { PARTS, type PartMaterial } from "./parts";
+import { woodFiles } from "./quality";
 
 /*
  * The materials of the wardrobe, BRIEF.md section 4 "Материалы и свет":
  * oak with colour, roughness and normals, the light back panel, the metal
- * of the rail and the dark metal of the handles. The textures come from
- * our own domain (public/textures, sources in docs/credits.md); their grain
+ * of the rail and the dark metal of the handles. The wood is drawn in code
+ * (scripts/generate-wood.ts) and comes from our own domain, public/textures,
+ * in two sets: 2K for a computer, 1K for a phone (quality.ts). Its grain
  * runs up the picture.
  */
 
-/** Oak colour, oak roughness, oak normals, back panel colour. */
-const TEXTURES = [
-  "/textures/oak/color.webp",
-  "/textures/oak/roughness.webp",
-  "/textures/oak/normal.webp",
-  "/textures/birch/color.webp",
-];
+/**
+ * Starts loading the wood for textures of `size` pixels, as soon as the
+ * code of the scene is there (BRIEF.md "Загрузка"); the same list as
+ * useWardrobeMaterials asks for, so one entry in the cache.
+ */
+export function preloadWood(size: number) {
+  useTexture.preload(woodFiles(size));
+}
 
-/** How wide one tile of a wood texture is on the board, in metres, as Poly Haven gives it. */
-export const TILE = { oak: 1.83, birch: 1 } as const;
-
-export type Wood = keyof typeof TILE;
-export const isWood = (material: PartMaterial): material is Wood =>
-  material in TILE;
-
-/** The relief of the oak, a little softer than the scan: veneer is sanded. */
-const OAK_RELIEF = new Vector2(0.6, 0.6);
+/** The relief of the oak, lightly brushed: the light runs along the rings. */
+const OAK_RELIEF = new Vector2(1, 1);
 /** The back panel: plain, matt plywood. */
 const BIRCH_ROUGHNESS = 0.7;
 /**
@@ -46,10 +43,6 @@ const BIRCH_ROUGHNESS = 0.7;
  */
 const METAL = { metalness: 0.9, roughness: 0.3 };
 const POLISHED_METAL = { metalness: 0.9, roughness: 0.22 };
-
-// The textures start loading as soon as the code of the scene is there,
-// BRIEF.md "Загрузка". The same list as below: one entry in the cache.
-useTexture.preload(TEXTURES);
 
 /**
  * `texture` at most `size` pixels on its longest side: itself when it is
@@ -72,7 +65,9 @@ function atMost(texture: Texture, size: number): Texture {
 }
 
 /**
- * The four materials of the parts, made once and shared by all of them;
+ * The material of each part of PARTS, in its order. Four materials, made
+ * once; every wooden part has its own copy of its wood, a little lighter
+ * or darker (woodTone), with the same textures and the same shader.
  * `metal` is the colour of rail and handles, a token of globals.css. The
  * wood textures are at most `textureSize` pixels on a side, and stay sharp
  * on boards seen at a slant up to `anisotropy` (as far as the graphics
@@ -84,15 +79,16 @@ export function useWardrobeMaterials(
   metal: string,
   textureSize: number,
   anisotropy: number,
-): Record<PartMaterial, MeshStandardMaterial> {
+): readonly MeshStandardMaterial[] {
   const gl = useThree((state) => state.gl);
-  const loaded = useTexture(TEXTURES);
+  const files = useMemo(() => woodFiles(textureSize), [textureSize]);
+  const loaded = useTexture(files);
   const textures = useMemo(
     () => loaded.map((texture) => atMost(texture, textureSize)),
     [loaded, textureSize],
   );
 
-  const materials = useMemo(() => {
+  const { materials, all } = useMemo(() => {
     const [oakColor, oakRoughness, oakNormal, birchColor] = textures;
     const slant = Math.min(gl.capabilities.getMaxAnisotropy(), anisotropy);
     for (const texture of textures) {
@@ -104,7 +100,7 @@ export function useWardrobeMaterials(
     oakColor.colorSpace = SRGBColorSpace;
     birchColor.colorSpace = SRGBColorSpace;
 
-    return {
+    const shared: Record<PartMaterial, MeshStandardMaterial> = {
       oak: new MeshStandardMaterial({
         map: oakColor,
         roughnessMap: oakRoughness,
@@ -121,14 +117,32 @@ export function useWardrobeMaterials(
         ...POLISHED_METAL,
       }),
     };
+    const materials = PARTS.map((part, index) => {
+      const material = shared[part.material];
+      if (!isWood(part.material)) return material;
+      const toned = material.clone();
+      toned.color.setRGB(...woodTone(index));
+      return toned;
+    });
+    return {
+      materials,
+      all: new Set([...Object.values(shared), ...materials]),
+    };
   }, [gl, textures, metal, anisotropy]);
+
+  // The wood goes to the graphics card now, while the still picture still
+  // stands, not in the first frame of the scroll: 2K textures and their
+  // mipmaps take a moment, a jolt in the scroll otherwise.
+  useLayoutEffect(() => {
+    for (const texture of textures) gl.initTexture(texture);
+  }, [gl, textures]);
 
   useEffect(
     () => () => {
-      for (const material of Object.values(materials)) material.dispose();
+      for (const material of all) material.dispose();
       for (const texture of textures) texture.dispose();
     },
-    [materials, textures],
+    [all, textures],
   );
 
   return materials;

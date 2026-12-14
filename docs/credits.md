@@ -6,14 +6,13 @@
 
 ## Текстуры 3D-сцены
 
-Лежат в `public/textures/`: 1K-JPG с Poly Haven пересжаты в WebP (sharp), иначе файлы не влезали в 300 КБ.
+С сессии 64 (B.4) текстуры свои: их рисует скрипт `scripts/generate-wood.ts` (фиксированный seed, кодирование в WebP через sharp из зависимостей проекта). Чужих источников и лицензий нет. Текстуры Poly Haven (дуб «Oak Veneer 01» и клён «White Maple Veneer», CC0, автор Jenelle van Heerden), которые стояли с сессии 34, удалены.
 
-| Файл | Что на нём | Автор | Источник (ссылка) | Лицензия |
-|---|---|---|---|---|
-| textures/oak/color.webp | дуб «Oak Veneer 01», цвет; 1K, плитка 1,83 м, волокна вдоль картинки | Jenelle van Heerden | https://polyhaven.com/a/oak_veneer_01 | CC0 |
-| textures/oak/roughness.webp | дуб «Oak Veneer 01», шероховатость (в оттенках серого) | Jenelle van Heerden | https://polyhaven.com/a/oak_veneer_01 | CC0 |
-| textures/oak/normal.webp | дуб «Oak Veneer 01», нормали (OpenGL) | Jenelle van Heerden | https://polyhaven.com/a/oak_veneer_01 | CC0 |
-| textures/birch/color.webp | клён «White Maple Veneer», цвет; 1K, плитка 1 м, повёрнут на 90°, чтобы волокна шли вдоль картинки. Замена берёзовой фанеры для задней стенки: CC0-текстуры берёзовой фанеры на Poly Haven и ambientCG нет (решение Максона, сессия 34) | Jenelle van Heerden | https://polyhaven.com/a/white_maple_veneer | CC0 |
+| Файл | Что на нём | Автор | Лицензия |
+|---|---|---|---|
+| textures/oak/{color,normal,roughness}-2k.webp | дуб плоского распила: цвет, нормали (OpenGL), шероховатость; 2048 px, плитка 0,75 × 2,25 м (поперёк × вдоль волокон), для компьютера | сделаны в проекте | как у кода проекта (MIT) |
+| textures/oak/{color,normal,roughness}-1k.webp | то же, 1024 px, для телефона и планшета | сделаны в проекте | MIT |
+| textures/birch/color-{2k,1k}.webp | светлая фанера задней стенки, только цвет; плитка 1,25 × 2,5 м | сделаны в проекте | MIT |
 
 ## Шрифты
 

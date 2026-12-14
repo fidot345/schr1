@@ -77,6 +77,29 @@ async function comeNear(page: Page) {
   await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
 }
 
+/** The wood textures the page loads: their paths and answers. */
+function watchTextures(page: Page) {
+  const textures: { path: string; status: number }[] = [];
+  page.on("response", (response) => {
+    const { pathname } = new URL(response.url());
+    if (pathname.startsWith("/textures/")) {
+      textures.push({ path: pathname, status: response.status() });
+    }
+  });
+  return textures;
+}
+
+/**
+ * The four files of the wood drawn in code (scripts/generate-wood.ts):
+ * 2K on a computer, 1K on a phone or tablet.
+ */
+const woodSet = (set: "2k" | "1k") => [
+  `/textures/birch/color-${set}.webp`,
+  `/textures/oak/color-${set}.webp`,
+  `/textures/oak/normal-${set}.webp`,
+  `/textures/oak/roughness-${set}.webp`,
+];
+
 /** The warning the section leaves when the scene fails, by its code. */
 const failureWarning = (code: string) =>
   `warning: [wardrobe-scene] ${code}: the still picture stands in for the 3D scene.`;
@@ -239,6 +262,10 @@ for (const { name, width, height, screens } of SCREENS) {
     }) => {
       const problems = watchConsole(page);
       await comeNear(page);
+      // The wood in place first: a headless browser decodes and uploads the
+      // 2K wood in software, seconds in a parallel run, and the scroll would
+      // wait for it (the loading has tests of its own).
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
       const start = await pinStart(page);
       const length = screens * height;
 
@@ -355,39 +382,35 @@ test.describe("loading", () => {
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
   });
 
-  test("takes the wood textures from our own domain and nothing from others", async ({
-    page,
-    baseURL,
-  }) => {
-    const textures: { url: string; status: number }[] = [];
-    const foreign: string[] = [];
-    page.on("response", (response) => {
-      const url = response.url();
-      if (url.includes("/textures/")) {
-        textures.push({ url, status: response.status() });
-      }
-    });
-    page.on("request", (request) => {
-      const url = request.url();
-      if (!url.startsWith(baseURL ?? "") && !url.startsWith("data:")) {
-        foreign.push(url);
-      }
-    });
+  // The phone layout takes the 1K wood, a computer the 2K wood.
+  for (const { width, height, set } of [
+    { width: 390, height: 844, set: "1k" },
+    { width: 1440, height: 900, set: "2k" },
+  ] as const) {
+    test(`takes the ${set} wood at ${width} px from our own domain and nothing from others`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const textures = watchTextures(page);
+      const foreign: string[] = [];
+      page.on("request", (request) => {
+        const url = request.url();
+        if (!url.startsWith(baseURL ?? "") && !url.startsWith("data:")) {
+          foreign.push(url);
+        }
+      });
 
-    await page.goto("/");
-    await page.locator(SECTION).scrollIntoViewIfNeeded();
-    // The picture stays until the wardrobe has its wood.
-    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+      await page.goto("/");
+      await page.locator(SECTION).scrollIntoViewIfNeeded();
+      // The picture stays until the wardrobe has its wood.
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
-    expect(textures.map(({ url }) => new URL(url).pathname).sort()).toEqual([
-      "/textures/birch/color.webp",
-      "/textures/oak/color.webp",
-      "/textures/oak/normal.webp",
-      "/textures/oak/roughness.webp",
-    ]);
-    expect(textures.every(({ status }) => status === 200)).toBe(true);
-    expect(foreign).toEqual([]);
-  });
+      expect(textures.map(({ path }) => path).sort()).toEqual(woodSet(set));
+      expect(textures.every(({ status }) => status === 200)).toBe(true);
+      expect(foreign).toEqual([]);
+    });
+  }
 });
 
 test.describe("opened below the section", () => {
@@ -635,7 +658,9 @@ for (const { name, use, screens } of FAILING_SCREENS) {
 
     test("a texture does not load: the picture instead", async ({ page }) => {
       const problems = watchConsole(page);
-      await page.route("**/textures/oak/normal.webp", (route) => route.abort());
+      await page.route("**/textures/oak/normal-*.webp", (route) =>
+        route.abort(),
+      );
       await page.goto("/");
       await page.locator(SECTION).scrollIntoViewIfNeeded();
 
@@ -692,12 +717,14 @@ test.describe("how much the scene asks of a phone", () => {
   }) => {
     await page.addInitScript(tellDevice, WEAK_PHONE);
     const problems = watchConsole(page);
+    const textures = watchTextures(page);
     await comeNear(page);
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(false);
     expect(canvas.start).toBeCloseTo(1.5, 1);
+    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
     expect(ownProblems(problems)).toEqual([]);
   });
 
@@ -706,11 +733,15 @@ test.describe("how much the scene asks of a phone", () => {
   }) => {
     await page.addInitScript(tellDevice, STRONG_PHONE);
     const problems = watchConsole(page);
+    const textures = watchTextures(page);
     await comeNear(page);
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(true);
+    // The 1K wood, as on every phone: the 2K files are for a computer.
+    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
+    expect(textures.every(({ status }) => status === 200)).toBe(true);
     expect(canvas.start).toBeCloseTo(2.5, 1);
     // It may step down on a slow renderer, never up past where it started.
     expect(canvas.density).toBeLessThanOrEqual(canvas.start + 0.01);

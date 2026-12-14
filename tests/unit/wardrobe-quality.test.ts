@@ -15,6 +15,8 @@ import {
   qualityFor,
   qualityNote,
   REBUILDS,
+  TEXTURE_CEILING,
+  textureSet,
 } from "@/components/wardrobe/quality";
 
 /*
@@ -39,10 +41,10 @@ const device = (memory: number | undefined, cores: number): Navigator => {
 const SCREEN = { pixel7: 2.625, iphone: 3, monitor: 1, laptop: 1.5, retina: 2 };
 
 describe("qualityFor", () => {
-  it("starts with smooth edges, 1K wood, sharp at a slant, at the top of the details", () => {
+  it("starts with smooth edges, 2K wood, sharp at a slant, at the top of the details", () => {
     expect(qualityFor(0, false)).toEqual({
       antialias: true,
-      textureSize: 1024,
+      textureSize: 2048,
       anisotropy: 16,
       contactShadows: 512,
       environment: 256,
@@ -88,6 +90,22 @@ describe("qualityFor", () => {
       density: 1,
       shadows: 0,
     });
+  });
+});
+
+describe("textureSet", () => {
+  it("gives a computer the 2K wood and a phone or tablet the 1K wood", () => {
+    expect(textureSet(TEXTURE_CEILING.computer)).toBe("2k");
+    expect(textureSet(TEXTURE_CEILING.handheld)).toBe("1k");
+    // The first build on a phone: 2K asked for, 1K the most it gets.
+    expect(
+      textureSet(Math.min(QUALITIES[0].textureSize, TEXTURE_CEILING.handheld)),
+    ).toBe("1k");
+  });
+
+  it("takes the 1K files for the lighter builds, which draw them smaller", () => {
+    expect(textureSet(QUALITIES[1].textureSize)).toBe("1k");
+    expect(textureSet(QUALITIES[2].textureSize)).toBe("1k");
   });
 });
 

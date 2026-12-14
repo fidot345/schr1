@@ -18,7 +18,7 @@
 export type Quality = {
   /** Smooth edges (multisampling): the most memory per pixel. */
   antialias: boolean;
-  /** The longest side of the wood textures, in pixels. */
+  /** The longest side of the wood textures, in pixels, at most TEXTURE_CEILING. */
   textureSize: number;
   /** How sharp the wood stays on a board seen at a slant (anisotropic filtering). */
   anisotropy: number;
@@ -58,7 +58,7 @@ export const DETAILS: readonly Detail[] = [
 export const QUALITIES: readonly Quality[] = [
   {
     antialias: true,
-    textureSize: 1024,
+    textureSize: 2048,
     anisotropy: 16,
     contactShadows: 512,
     environment: 256,
@@ -88,6 +88,29 @@ export const QUALITIES: readonly Quality[] = [
  * per CSS pixel), so up to 2.5 there: more would cost much and show little.
  */
 export const DENSITY_CEILING = { computer: 1.75, handheld: 2.5 } as const;
+
+/**
+ * The largest wood textures, in pixels (BRIEF.md "Материалы и свет"): the
+ * 2K files on a computer, the 1K files on a phone or tablet, which shows
+ * the wardrobe smaller and has less memory and bandwidth to spare (Maxon,
+ * session 64). Chosen once, when the scene starts.
+ */
+export const TEXTURE_CEILING = { computer: 2048, handheld: 1024 } as const;
+
+/** The set of files of the wood with textures of `size` pixels at most. */
+export const textureSet = (size: number): "2k" | "1k" =>
+  size > TEXTURE_CEILING.handheld ? "2k" : "1k";
+
+/** Oak colour, oak roughness, oak normals, back panel colour: the set for textures of `size` pixels at most. */
+export function woodFiles(size: number): string[] {
+  const set = textureSet(size);
+  return [
+    `/textures/oak/color-${set}.webp`,
+    `/textures/oak/roughness-${set}.webp`,
+    `/textures/oak/normal-${set}.webp`,
+    `/textures/birch/color-${set}.webp`,
+  ];
+}
 
 /**
  * How often the scene is built anew, lighter each time, before the still

@@ -2,9 +2,8 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
-import { layGrain } from "./grain";
+import { isWood, layGrain, TILE } from "./grain";
 import { barHandle, type HandlePiece } from "./handle";
-import { isWood, TILE } from "./materials";
 import { EDGE, type PartMotion, placePart, type WardrobePart } from "./parts";
 
 /** Segments round the hanging rail and the bar of a handle. */
@@ -52,7 +51,7 @@ type BoardProps = {
   part: WardrobePart;
   /** Read on every frame: GSAP changes it, React does not. */
   motion: PartMotion;
-  /** Shared by all parts of the same material. */
+  /** Its own copy for a wooden part, else shared by all parts of the same material. */
   material: MeshStandardMaterial;
   /** Where on the wood texture this part takes its piece from, in tiles. */
   grainOffset: readonly [number, number];
