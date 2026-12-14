@@ -378,28 +378,35 @@ test.describe("loading", () => {
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
   });
 
-  test("takes the 2K wood from our own domain on a computer and nothing from others", async ({
-    page,
-    baseURL,
-  }) => {
-    const textures = watchTextures(page);
-    const foreign: string[] = [];
-    page.on("request", (request) => {
-      const url = request.url();
-      if (!url.startsWith(baseURL ?? "") && !url.startsWith("data:")) {
-        foreign.push(url);
-      }
+  // The phone layout takes the 1K wood, a computer the 2K wood.
+  for (const { width, height, set } of [
+    { width: 390, height: 844, set: "1k" },
+    { width: 1440, height: 900, set: "2k" },
+  ] as const) {
+    test(`takes the ${set} wood at ${width} px from our own domain and nothing from others`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const textures = watchTextures(page);
+      const foreign: string[] = [];
+      page.on("request", (request) => {
+        const url = request.url();
+        if (!url.startsWith(baseURL ?? "") && !url.startsWith("data:")) {
+          foreign.push(url);
+        }
+      });
+
+      await page.goto("/");
+      await page.locator(SECTION).scrollIntoViewIfNeeded();
+      // The picture stays until the wardrobe has its wood.
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+
+      expect(textures.map(({ path }) => path).sort()).toEqual(woodSet(set));
+      expect(textures.every(({ status }) => status === 200)).toBe(true);
+      expect(foreign).toEqual([]);
     });
-
-    await page.goto("/");
-    await page.locator(SECTION).scrollIntoViewIfNeeded();
-    // The picture stays until the wardrobe has its wood.
-    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
-
-    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("2k"));
-    expect(textures.every(({ status }) => status === 200)).toBe(true);
-    expect(foreign).toEqual([]);
-  });
+  }
 });
 
 test.describe("opened below the section", () => {

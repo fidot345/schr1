@@ -285,6 +285,10 @@ test.describe("privacy of the home page", () => {
       context,
       baseURL,
     }) => {
+      // Both home pages load the 3D scene; at 1440 px with the 2K wood,
+      // which a headless browser decodes and draws in software (about 23 s
+      // alone, more in a parallel run). The same time as wardrobe.spec.ts.
+      test.setTimeout(60_000);
       await page.setViewportSize({ width, height });
       const hosts = new Set<string>();
       page.on("request", (request) => {
