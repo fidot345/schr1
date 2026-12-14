@@ -56,7 +56,7 @@ type BoardProps = {
   material: MeshStandardMaterial;
   /** Where on the wood texture this part takes its piece from, in tiles. */
   grainOffset: readonly [number, number];
-  /** Casts and takes real shadows from the light (computer only). */
+  /** Casts and takes real shadows from the light, while the scene has them. */
   shadows: boolean;
 };
 
