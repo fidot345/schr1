@@ -139,6 +139,26 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
+
+  /*
+   * Motion on scroll, the one set of settings (AGENTS.md rule 13, BRIEF.md
+   * "Движение"); the rules that use it are under "Motion on scroll" below.
+   * The animations follow the scroll, not the clock, so their "duration" is
+   * a distance: a block starts to appear once its top is --motion-start
+   * inside the bottom of the window and has fully appeared
+   * --motion-distance later. Each next item of a list starts
+   * --motion-stagger later. A block rises by --motion-shift as it appears;
+   * a picture drifts by --motion-parallax either way while it crosses the
+   * window. --motion-ease slows the appearing down towards its end.
+   */
+  /* 32px, 160px, 48px */
+  --motion-start: 2rem;
+  --motion-distance: 10rem;
+  --motion-stagger: 3rem;
+  /* 24px, 14px */
+  --motion-shift: 1.5rem;
+  --motion-parallax: 0.875rem;
+  --motion-ease: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /*
@@ -424,6 +444,88 @@
     transparent 55%,
     color-mix(in oklab, var(--color-graphit) 12%, transparent)
   );
+}
+
+/*
+ * Motion on scroll (AGENTS.md rule 13), set on a page with data-motion
+ * (src/lib/motion.ts):
+ *
+ * reveal:   the block appears, rising a little, as it scrolls into view;
+ * stagger:  each child of the element does so, one after the other;
+ * parallax: a picture drawn in code drifts a little against the text
+ *           while it crosses the window. The whole frame moves, so the
+ *           drawing stays on its floor.
+ *
+ * Only CSS, scroll-driven (animation-timeline: view()): no JavaScript, so
+ * nothing is hidden waiting for a script, and the first load of a page does
+ * not grow. A block is at rest unless the browser can tie animations to the
+ * scroll, motion is not reduced and the page is on a screen (print shows
+ * everything). Before it comes into view a block is transparent; once it
+ * has come in, it stays as it is without the animation, also after a jump
+ * further down. Only opacity and translate (a transform) move, so the
+ * layout never shifts. The settings are the --motion-* tokens above.
+ */
+@keyframes motion-reveal {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-shift);
+  }
+}
+
+@keyframes motion-parallax {
+  from {
+    translate: 0 var(--motion-parallax);
+  }
+
+  to {
+    translate: 0 calc(var(--motion-parallax) * -1);
+  }
+}
+
+@layer components {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      [data-motion="reveal"],
+      [data-motion="stagger"] > * {
+        --motion-from: calc(
+          var(--motion-start) +
+          var(--motion-index, 0) *
+          var(--motion-stagger)
+        );
+
+        animation: motion-reveal auto var(--motion-ease) both;
+        animation-timeline: view();
+        animation-range: cover var(--motion-from) cover
+          calc(var(--motion-from) + var(--motion-distance));
+      }
+
+      /*
+       * The place of a child in its row, from md (48rem), where the items
+       * stand side by side: a grid of up to four columns starts each row
+       * anew; in a narrower grid a row starts a step later, still in order.
+       * Below md the items stand one under the other and come into view one
+       * by one anyway, so each starts at once.
+       */
+      @media (width >= 48rem) {
+        [data-motion="stagger"] > :nth-child(4n + 2) {
+          --motion-index: 1;
+        }
+
+        [data-motion="stagger"] > :nth-child(4n + 3) {
+          --motion-index: 2;
+        }
+
+        [data-motion="stagger"] > :nth-child(4n + 4) {
+          --motion-index: 3;
+        }
+      }
+
+      [data-motion="parallax"] {
+        animation: motion-parallax auto linear both;
+        animation-timeline: view();
+      }
+    }
+  }
 }
 
 /*

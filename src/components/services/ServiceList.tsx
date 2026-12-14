@@ -30,7 +30,10 @@ export function ServiceList({ services }: ServiceListProps) {
           {t("title")}
         </h1>
         <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
-        <ul className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8">
+        <ul
+          data-motion="stagger"
+          className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8"
+        >
           {services.map((service) => (
             <li key={service.id}>
               <AppLink

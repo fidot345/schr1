@@ -24,8 +24,15 @@ export function AboutPrinciples({ principles }: AboutPrinciplesProps) {
   return (
     <Section variant="moos" labelledBy="grundsaetze-titel">
       <Container>
-        <SectionHeading id="grundsaetze-titel" title={t("principlesTitle")} />
-        <ul className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10">
+        <SectionHeading
+          id="grundsaetze-titel"
+          title={t("principlesTitle")}
+          reveal
+        />
+        <ul
+          data-motion="stagger"
+          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10"
+        >
           {principles.map((principle) => (
             <li key={principle.id} className="flex flex-col gap-3">
               <h3 className="font-display text-h4">{principle.title}</h3>

@@ -74,9 +74,10 @@ export function Projects({ projects }: ProjectsProps) {
           id="projekte-titel"
           title={t("projectsTitle")}
           link={{ href: "/referenzen", label: t("allProjects") }}
+          reveal
         />
         {featured ? (
-          <div className="mt-10 flex flex-wrap gap-8">
+          <div data-motion="stagger" className="mt-10 flex flex-wrap gap-8">
             <div className="flex min-w-0 flex-[7_1_480px] flex-col">
               <ProjectCard project={featured} size="large" />
             </div>

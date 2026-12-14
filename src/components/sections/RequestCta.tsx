@@ -20,7 +20,7 @@ export function RequestCta({ link }: RequestCtaProps) {
 
   return (
     <Section variant="line" labelledBy="anfrage-titel">
-      <Container>
+      <Container data-motion="reveal">
         <h2 id="anfrage-titel" className="font-display text-h2">
           {t("title")}
         </h2>

@@ -33,8 +33,9 @@ export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
         <CodeVisual
           motif={visual}
           frameClassName="h-80 min-w-0 flex-[5_1_340px] md:h-130"
+          parallax
         />
-        <div className="min-w-0 flex-[7_1_460px]">
+        <div data-motion="reveal" className="min-w-0 flex-[7_1_460px]">
           <h2 id="jobs-titel" className="font-display text-h2">
             {title}
           </h2>

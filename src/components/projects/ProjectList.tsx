@@ -77,7 +77,10 @@ export function ProjectList({
           </ul>
         </nav>
         {projects.length > 0 ? (
-          <ul className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <ul
+            data-motion="stagger"
+            className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3"
+          >
             {projects.map((project) => (
               <li key={project.id}>
                 <ProjectCard project={project} headingLevel="h2" />

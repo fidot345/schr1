@@ -30,8 +30,8 @@ export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
   return (
     <Section labelledBy="weitere-titel">
       <Container>
-        <SectionHeading id="weitere-titel" title={t("moreTitle")} />
-        <ul className="mt-10 grid gap-8 md:grid-cols-4">
+        <SectionHeading id="weitere-titel" title={t("moreTitle")} reveal />
+        <ul data-motion="stagger" className="mt-10 grid gap-8 md:grid-cols-4">
           {previous ? (
             <li className={card}>
               <ProjectCard

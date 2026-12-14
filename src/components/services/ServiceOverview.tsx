@@ -41,8 +41,15 @@ export function ServiceOverview({
   return (
     <Section variant="moos" labelledBy="ueberblick-titel">
       <Container>
-        <SectionHeading id="ueberblick-titel" title={t("overviewTitle")} />
-        <div className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10">
+        <SectionHeading
+          id="ueberblick-titel"
+          title={t("overviewTitle")}
+          reveal
+        />
+        <div
+          data-motion="stagger"
+          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10"
+        >
           {included.length > 0 ? (
             <div>
               <h3 className="font-display text-h4">{t("includedTitle")}</h3>

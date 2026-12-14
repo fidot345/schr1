@@ -34,6 +34,13 @@ type CodeVisualProps = {
    * not, and most pictures do not tilt.
    */
   frame?: ComponentType<ComponentProps<"div">>;
+  /**
+   * A picture that stands next to text further down a page: the frame
+   * drifts a little against the text while it crosses the window
+   * (src/lib/motion.ts). The drawing moves with its room, never off its
+   * floor. At rest without it.
+   */
+  parallax?: boolean;
 };
 
 /**
@@ -54,6 +61,7 @@ export function CodeVisual({
   decorative = false,
   priority = false,
   frame: Frame,
+  parallax = false,
 }: CodeVisualProps) {
   const t = useTranslations("Visuals");
   // The Linie border keeps the edge of the frame visible where the drawing
@@ -63,10 +71,13 @@ export function CodeVisual({
     "visual-frame relative overflow-hidden rounded border border-linie bg-moos",
     frameClassName,
   );
+  const motion = parallax ? "parallax" : undefined;
 
   // Without a motif there is nothing to describe.
   if (motif === null) {
-    return <div aria-hidden="true" className={frameClass} />;
+    return (
+      <div aria-hidden="true" className={frameClass} data-motion={motion} />
+    );
   }
 
   const scene = MOTIFS[motif];
@@ -93,6 +104,7 @@ export function CodeVisual({
     <Alone
       aria-hidden={decorative ? "true" : undefined}
       className={cn(frameClass, "relief-frame")}
+      data-motion={motion}
     >
       <div className="relief-scene absolute inset-0">
         <ReliefRoom motif={scene}>
