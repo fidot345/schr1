@@ -262,6 +262,10 @@ for (const { name, width, height, screens } of SCREENS) {
     }) => {
       const problems = watchConsole(page);
       await comeNear(page);
+      // The wood in place first: a headless browser decodes and uploads the
+      // 2K wood in software, seconds in a parallel run, and the scroll would
+      // wait for it (the loading has tests of its own).
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
       const start = await pinStart(page);
       const length = screens * height;
 
