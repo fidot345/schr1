@@ -139,7 +139,7 @@ test.describe("security headers", () => {
   });
 
   test("an image file of the site answers with them", async ({ request }) => {
-    const response = await request.get("/textures/oak/color.webp");
+    const response = await request.get("/textures/oak/color-1k.webp");
 
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("image/webp");
@@ -155,7 +155,7 @@ test.describe("security headers", () => {
   }) => {
     expect((await request.get("/api/media?limit=1")).status()).toBe(404);
     const optimized = await request.get(
-      "/_next/image?url=%2Ftextures%2Foak%2Fcolor.webp&w=640&q=75",
+      "/_next/image?url=%2Ftextures%2Foak%2Fcolor-1k.webp&w=640&q=75",
     );
     expect(optimized.status()).toBe(400);
   });
