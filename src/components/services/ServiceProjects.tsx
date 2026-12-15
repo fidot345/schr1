@@ -28,8 +28,12 @@ export function ServiceProjects({ projects }: ServiceProjectsProps) {
           id="referenzen-titel"
           title={t("projectsTitle")}
           link={{ href: "/referenzen", label: t("allProjects") }}
+          reveal
         />
-        <ul className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <ul
+          data-motion="stagger"
+          className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3"
+        >
           {projects.map((project) => (
             <li key={project.id}>
               <ProjectCard project={project} headingLevel="h3" />

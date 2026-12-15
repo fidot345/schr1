@@ -23,11 +23,12 @@ export function TeamList({ team }: TeamListProps) {
   return (
     <Section labelledBy="team-titel">
       <Container>
-        <SectionHeading id="team-titel" title={t("teamTitle")} />
+        <SectionHeading id="team-titel" title={t("teamTitle")} reveal />
         <dl className="mt-8 border-b border-linie">
           {team.map((member) => (
             <div
               key={member.id}
+              data-motion="reveal"
               className="grid gap-x-8 gap-y-1 border-t border-linie py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)] md:items-baseline"
             >
               <dt className="font-display text-h4">{member.name}</dt>

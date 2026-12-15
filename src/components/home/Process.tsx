@@ -29,8 +29,11 @@ export function Process({ steps, note }: ProcessContent) {
   return (
     <Section variant="moos" labelledBy="ablauf-titel">
       <Container>
-        <SectionHeading id="ablauf-titel" title={tProcess("title")} />
-        <ol className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10">
+        <SectionHeading id="ablauf-titel" title={tProcess("title")} reveal />
+        <ol
+          data-motion="stagger"
+          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10"
+        >
           {steps.map((step, index) => (
             <li key={step.title} className="flex flex-col gap-3">
               <StepNumber value={index + 1} size={44} />
@@ -39,7 +42,10 @@ export function Process({ steps, note }: ProcessContent) {
             </li>
           ))}
         </ol>
-        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-linie pt-8">
+        <div
+          data-motion="reveal"
+          className="mt-14 flex flex-wrap items-center gap-6 border-t border-linie pt-8"
+        >
           {note ? <p className="text-lead">{note}</p> : null}
           <ButtonLink href="/anfrage" className="w-full md:w-auto">
             {t("requestCta")}

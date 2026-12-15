@@ -30,7 +30,7 @@ export function Contact({ company, openingHours, serviceArea }: ContactProps) {
 
   return (
     <Section variant="line" labelledBy="kontakt-titel">
-      <Container className="flex flex-wrap gap-14">
+      <Container data-motion="stagger" className="flex flex-wrap gap-14">
         <div className="min-w-0 flex-[6_1_400px]">
           <h2 id="kontakt-titel" className="font-display text-h2">
             {t("contactTitle")}

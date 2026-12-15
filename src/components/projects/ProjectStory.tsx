@@ -48,7 +48,7 @@ export function ProjectStory({ challenge, solution }: ProjectStoryProps) {
   }
 
   return (
-    <Container className="grid gap-x-8 md:grid-cols-2">
+    <Container data-motion="stagger" className="grid gap-x-8 md:grid-cols-2">
       <StoryPart
         id="aufgabe-titel"
         title={t("challengeTitle")}

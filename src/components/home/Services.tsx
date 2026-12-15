@@ -28,8 +28,12 @@ export function Services({ services }: ServicesProps) {
           id="leistungen-titel"
           title={t("servicesTitle")}
           intro={t("servicesIntro")}
+          reveal
         />
-        <ul className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-8">
+        <ul
+          data-motion="stagger"
+          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-8"
+        >
           {services.map((service) => (
             <li key={service.id}>
               <AppLink

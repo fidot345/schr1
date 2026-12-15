@@ -22,7 +22,7 @@ export function AboutTeaser({ title, paragraphs, visual }: AboutTeaserProps) {
   return (
     <Section labelledBy="familie-titel">
       <Container className="flex flex-wrap items-center gap-14">
-        <div className="min-w-0 flex-[5_1_380px]">
+        <div data-motion="reveal" className="min-w-0 flex-[5_1_380px]">
           <h2 id="familie-titel" className="font-display text-h2">
             {title}
           </h2>
@@ -41,6 +41,7 @@ export function AboutTeaser({ title, paragraphs, visual }: AboutTeaserProps) {
         <CodeVisual
           motif={visual}
           frameClassName="h-72 min-w-0 flex-[6_1_420px] md:h-110"
+          parallax
         />
       </Container>
     </Section>

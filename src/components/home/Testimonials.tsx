@@ -24,8 +24,15 @@ export function Testimonials({ testimonials }: TestimonialsProps) {
   return (
     <Section labelledBy="stimmen-titel">
       <Container>
-        <SectionHeading id="stimmen-titel" title={t("testimonialsTitle")} />
-        <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-10">
+        <SectionHeading
+          id="stimmen-titel"
+          title={t("testimonialsTitle")}
+          reveal
+        />
+        <div
+          data-motion="stagger"
+          className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-10"
+        >
           {testimonials.map((item) => (
             <figure
               key={item.id}
