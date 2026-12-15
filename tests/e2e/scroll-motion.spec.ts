@@ -1,12 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /*
- * Motion on scroll, AGENTS.md rule 13 and BRIEF.md "Движение": blocks
- * marked with data-motion appear as they scroll into view, pictures drift a
- * little; only CSS (animation-timeline: view()). Every block is seen in the
- * end, with reduced motion nothing moves, without JavaScript the blocks
- * still appear, and the pages with forms have no motion at all.
+ * Motion on a page, AGENTS.md rule 13 and BRIEF.md "Движение": the first
+ * screen appears as the page opens, the blocks below as they scroll into
+ * view (animation-timeline: view()), pictures drift a little; only CSS.
+ * Every block is seen in the end, with reduced motion nothing moves,
+ * without JavaScript the blocks still appear, the layout never shifts, and
+ * in a form the focus and the errors are never faded.
  */
+
+/** Next draws a 404 in the browser: without JavaScript its page is empty. */
+const NOT_FOUND = "/seite-gibt-es-nicht";
 
 const MOTION_PAGES = [
   "/",
@@ -16,21 +20,26 @@ const MOTION_PAGES = [
   "/referenzen/wohnkueche-in-eiche",
   "/ueber-uns",
   "/en/about",
-] as const;
-
-const STILL_PAGES = [
   "/anfrage",
   "/en/request",
+  "/anfrage/danke",
   "/kontakt",
   "/karriere",
   "/karriere/monteur",
+  "/karriere/danke",
   "/impressum",
   "/datenschutz",
-  "/seite-gibt-es-nicht",
+  NOT_FOUND,
 ] as const;
+
+/** --motion-enter-opacity and --motion-shift, 24px. */
+const ENTER = { opacity: 0.2, shift: 24 };
 
 /** --motion-parallax, 14px. */
 const PARALLAX = 14;
+
+/** The motions that follow the clock as the page opens, not the scroll. */
+const isEnter = ({ motion }: Block) => motion.startsWith("enter");
 
 type Block = {
   motion: string;
@@ -42,8 +51,9 @@ type Block = {
 };
 
 /**
- * The moving things of the page, in order: a reveal or parallax block
- * itself, each child of a stagger block. `only` reads just the one at that
+ * The moving things of the page, in order: a block that moves itself, or
+ * each child of one whose children move. What is not shown (the steps of a
+ * form still to come) is left out. `only` reads just the one at that
  * place; `center` first scrolls it to the middle of the window. No frame is
  * awaited in the page: without JavaScript requestAnimationFrame never runs
  * there, so the test waits instead (centerAndRead).
@@ -53,16 +63,17 @@ function readBlocks(
   only?: { index: number; center: boolean },
 ): Promise<Block[]> {
   return page.evaluate((only) => {
-    const items = [
-      ...document.querySelectorAll<HTMLElement>("[data-motion]"),
-    ].flatMap((element) =>
-      element.dataset.motion === "stagger"
-        ? [...element.children].map((child) => ({
-            element: child as HTMLElement,
-            motion: "stagger",
-          }))
-        : [{ element, motion: element.dataset.motion ?? "" }],
-    );
+    const items = [...document.querySelectorAll<HTMLElement>("[data-motion]")]
+      .flatMap((element) => {
+        const motion = element.dataset.motion ?? "";
+        return ["enter-stagger", "stagger", "each"].includes(motion)
+          ? [...element.children].map((child) => ({
+              element: child as HTMLElement,
+              motion,
+            }))
+          : [{ element, motion }];
+      })
+      .filter(({ element }) => element.getClientRects().length > 0);
     const chosen = only ? items.slice(only.index, only.index + 1) : items;
     if (only?.center) {
       chosen[0]?.element.scrollIntoView({
@@ -115,13 +126,17 @@ test.describe("with motion", () => {
       page,
     }) => {
       await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
       const before = await readBlocks(page);
       expect(before.length).toBeGreaterThan(0);
 
       // Below the window a block waits, transparent and a little lower.
       const height = page.viewportSize()?.height ?? 0;
       const below = before.filter(
-        (block) => block.motion !== "parallax" && block.top > height + 100,
+        (block) =>
+          block.motion !== "parallax" &&
+          !isEnter(block) &&
+          block.top > height + 100,
       );
       for (const block of below) {
         expect(block.opacity).toBe(0);
@@ -156,7 +171,16 @@ test.describe("with motion", () => {
 
   test("on the phone every block is seen at the end too", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ["/", "/referenzen", "/ueber-uns"]) {
+    for (const path of [
+      "/",
+      "/referenzen",
+      "/ueber-uns",
+      "/anfrage",
+      "/kontakt",
+      "/karriere",
+      "/impressum",
+      NOT_FOUND,
+    ]) {
       await page.goto(path);
       await scrollToEnd(page);
       await expect
@@ -195,12 +219,166 @@ test.describe("with motion", () => {
   });
 });
 
+test.describe("the first screen", () => {
+  for (const path of MOTION_PAGES) {
+    test(`${path}: appears by itself, never from nothing`, async ({ page }) => {
+      await page.goto(path);
+      const heading = page.locator("h1");
+      await expect(heading).toBeInViewport();
+
+      // It ends without a scroll, and nothing of it stays on the block.
+      await expect
+        .poll(async () =>
+          (await readBlocks(page)).filter(
+            (block) =>
+              isEnter(block) &&
+              (block.opacity !== 1 || block.shift !== 0 || block.animations),
+          ),
+        )
+        .toEqual([]);
+
+      // Started again and held at its first frame, the heading is there.
+      const first = await heading.evaluate((element) => {
+        const block = element.closest<HTMLElement>(
+          "[data-motion='enter-stagger'] > *",
+        );
+        if (!block) return null;
+        block.style.animationName = "none";
+        block.getBoundingClientRect();
+        block.style.animationName = "";
+        const [animation] = block.getAnimations();
+        if (!animation) return null;
+        animation.pause();
+        animation.currentTime = 0;
+        const { opacity, translate } = getComputedStyle(block);
+        const duration = Number(animation.effect?.getTiming().duration);
+        return { opacity, translate, duration };
+      });
+      expect(Number(first?.opacity)).toBe(ENTER.opacity);
+      expect(first?.translate).toBe(`0px ${ENTER.shift}px`);
+      expect(first?.duration).toBeGreaterThanOrEqual(500);
+      expect(first?.duration).toBeLessThanOrEqual(700);
+    });
+  }
+
+  test("a page opens without a layout shift of its own", async ({ page }) => {
+    for (const path of [
+      "/",
+      "/anfrage",
+      "/kontakt",
+      "/karriere",
+      "/impressum",
+    ]) {
+      await page.goto(path);
+      await page.waitForTimeout(1200);
+      const shift = await page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            new PerformanceObserver((list) => {
+              resolve(
+                list
+                  .getEntries()
+                  .reduce(
+                    (sum, entry) =>
+                      sum + (entry as unknown as { value: number }).value,
+                    0,
+                  ),
+              );
+            }).observe({ type: "layout-shift", buffered: true });
+            // No entry at all is no shift.
+            setTimeout(() => resolve(0), 300);
+          }),
+      );
+      // The web font replacing its fallback may move a line by a hair
+      // (0.0005 at most, also with reduced motion); 0.1 is the good CLS.
+      expect(shift, path).toBeLessThan(0.001);
+    }
+  });
+
+  test("a page shorter than the window shows everything at once", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1800 });
+    for (const path of [NOT_FOUND, "/kontakt", "/anfrage/danke"]) {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect
+        .poll(async () =>
+          (await readBlocks(page)).filter(
+            (block) => block.opacity !== 1 || block.shift !== 0,
+          ),
+        )
+        .toEqual([]);
+    }
+  });
+});
+
+test.describe("forms", () => {
+  test("a field at the bottom edge is seen in full once it has the focus", async ({
+    page,
+  }) => {
+    await page.goto("/karriere");
+    const field = page.locator("#application-email");
+    const block = page.locator("[data-motion='each'] > *", { has: field });
+    await block.evaluate((element) => {
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top - window.innerHeight + 70,
+        behavior: "instant",
+      });
+    });
+    const opacity = () =>
+      block.evaluate((element) => Number(getComputedStyle(element).opacity));
+    await expect.poll(opacity).toBeLessThan(0.9);
+    await field.evaluate((element) => element.focus({ preventScroll: true }));
+    await expect.poll(opacity).toBe(1);
+    await expect(block).toHaveCSS("translate", "none");
+  });
+
+  test("errors are there at once and start no motion; the next step appears", async ({
+    page,
+  }) => {
+    await page.goto("/anfrage");
+    const running = () =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                (animation as CSSAnimation).animationName === "motion-enter",
+            ).length,
+      );
+    await expect.poll(running).toBe(0);
+
+    await page.getByRole("button", { name: /^Weiter/ }).click();
+    const summary = page.locator("form").getByRole("alert").first();
+    await expect(summary).toBeVisible();
+    expect(await running()).toBe(0);
+    expect(
+      await summary.evaluate(
+        (element) => element.closest("[data-motion]") !== null,
+      ),
+    ).toBe(false);
+    await expect(page.locator("#request-projectType")).toBeFocused();
+
+    await page.getByRole("radio").first().check();
+    await page.locator("#request-description").fill("Ein Schrank im Flur.");
+    await page.getByRole("button", { name: /^Weiter/ }).click();
+    await expect(page.locator("#request-step-2")).toBeFocused();
+    expect(await running()).toBeGreaterThan(0);
+    await expect.poll(running).toBe(0);
+    await expect(page.locator("#request-postalCode")).toBeVisible();
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   for (const path of MOTION_PAGES) {
     test(`${path}: every block stands, seen at once`, async ({ page }) => {
       await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
       const blocks = await readBlocks(page);
       expect(blocks.length).toBeGreaterThan(0);
       for (const block of blocks) {
@@ -213,15 +391,19 @@ test.describe("with reduced motion", () => {
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  for (const path of MOTION_PAGES) {
+  for (const path of MOTION_PAGES.filter((path) => path !== NOT_FOUND)) {
     test(`${path}: every block is seen once it is in view`, async ({
       page,
     }) => {
       await page.goto(path);
+      // The first screen appears by the clock, within a second.
+      await page.waitForTimeout(1000);
       const blocks = await centerAndRead(page);
       expect(blocks.length).toBeGreaterThan(0);
       // The motion is CSS: it runs without a script, and needs none to end.
-      expect(blocks.every((block) => block.animations === 1)).toBe(true);
+      const onScroll = blocks.filter((block) => !isEnter(block));
+      expect(onScroll.length).toBeGreaterThan(0);
+      expect(onScroll.every((block) => block.animations === 1)).toBe(true);
       for (const block of blocks) {
         expect(block.opacity).toBe(1);
         expect(Math.abs(block.shift)).toBeLessThanOrEqual(PARALLAX);
@@ -230,30 +412,22 @@ test.describe("without JavaScript", () => {
   }
 });
 
-for (const path of STILL_PAGES) {
-  test(`${path} has no motion on scroll`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.locator("[data-motion]")).toHaveCount(0);
-    const running = await page.evaluate(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) =>
-            (animation as CSSAnimation).animationName?.startsWith("motion-"),
-          ).length,
-    );
-    expect(running).toBe(0);
-  });
-}
-
-test("the header, the footer and the mobile bar never move on scroll", async ({
+test("the header, the mobile bar and the wardrobe never move with it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(
-    page.locator(
-      "header [data-motion], footer [data-motion], [data-sticky-bar] [data-motion], [data-sticky-bar][data-motion]",
-    ),
-  ).toHaveCount(0);
+  const still = "header, [data-sticky-bar], #szene-titel";
+  await expect(page.locator(still).first()).toBeAttached();
+  const moving = await page
+    .locator(still)
+    .evaluateAll(
+      (elements) =>
+        elements.filter(
+          (element) =>
+            element.closest("[data-motion]") ||
+            element.querySelector("[data-motion]"),
+        ).length,
+    );
+  expect(moving).toBe(0);
 });
