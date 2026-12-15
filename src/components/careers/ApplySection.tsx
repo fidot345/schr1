@@ -42,10 +42,12 @@ export function ApplySection({
   return (
     <Section variant="line" id={APPLY_SECTION_ID} labelledBy="bewerben-titel">
       <Container>
-        <h2 id="bewerben-titel" className="font-display text-h2">
-          {t("title")}
-        </h2>
-        <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
+        <div data-motion="reveal">
+          <h2 id="bewerben-titel" className="font-display text-h2">
+            {t("title")}
+          </h2>
+          <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
+        </div>
         <noscript>
           <p className="mt-6 max-w-[34em] rounded bg-moos px-6 py-5 font-bold">
             {tel && phone
@@ -72,6 +74,7 @@ export function ApplySection({
           </div>
           <aside
             aria-labelledby="bewerben-danach"
+            data-motion="reveal"
             className="min-w-0 flex-[4_1_300px]"
           >
             <NextSteps

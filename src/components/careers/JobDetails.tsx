@@ -38,8 +38,11 @@ export function JobDetails({ tasks, requirements, benefits }: JobDetailsProps) {
   return (
     <Section variant="moos" labelledBy="details-titel">
       <Container>
-        <SectionHeading id="details-titel" title={t("detailsTitle")} />
-        <div className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10">
+        <SectionHeading id="details-titel" title={t("detailsTitle")} reveal />
+        <div
+          data-motion="stagger"
+          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-10"
+        >
           {lists.map((list) => (
             <div key={list.key}>
               <h3 className="font-display text-h4">{list.title}</h3>

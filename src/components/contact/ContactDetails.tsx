@@ -34,7 +34,7 @@ export function ContactDetails({
       topSpace="none"
       className="pt-10 pb-16 md:pt-14 md:pb-32"
     >
-      <Container className="flex flex-wrap gap-14">
+      <Container data-motion="enter-stagger" className="flex flex-wrap gap-14">
         <div className="min-w-0 flex-[6_1_400px]">
           <h1 id="kontakt-titel" className="font-display text-h1">
             {t("title")}

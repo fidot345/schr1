@@ -17,7 +17,7 @@ export function PageNotFound() {
       topSpace="none"
       className="pt-10 pb-16 md:pt-14 md:pb-32"
     >
-      <Container>
+      <Container data-motion="enter-stagger">
         <h1 id="nicht-gefunden-titel" className="font-display text-h1">
           {t("title")}
         </h1>

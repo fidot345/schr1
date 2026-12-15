@@ -70,10 +70,12 @@ export default async function RequestPage({ params }: PageProps) {
         className="pt-10 pb-16 md:pt-14 md:pb-24"
       >
         <Container>
-          <h1 id="anfrage-titel" className="font-display text-h1">
-            {t("title")}
-          </h1>
-          <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
+          <div data-motion="enter-stagger">
+            <h1 id="anfrage-titel" className="font-display text-h1">
+              {t("title")}
+            </h1>
+            <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
+          </div>
           <noscript>
             <p className="mt-6 max-w-[34em] rounded bg-moos px-6 py-5 font-bold">
               {tel && company.phone
@@ -96,21 +98,25 @@ export default async function RequestPage({ params }: PageProps) {
             </div>
             <aside
               aria-labelledby="anfrage-danach"
+              data-motion="enter"
               className="min-w-0 flex-[4_1_300px]"
             >
-              <NextSteps
-                headingId="anfrage-danach"
-                steps={[
-                  t("nextSteps.first"),
-                  t("nextSteps.second"),
-                  t("nextSteps.third"),
-                ]}
-              />
-              <CallBox
-                className="mt-9"
-                phone={company.phone}
-                openingHours={openingHours}
-              />
+              {/* On the phone the column is below the form: it appears again there. */}
+              <div data-motion="reveal">
+                <NextSteps
+                  headingId="anfrage-danach"
+                  steps={[
+                    t("nextSteps.first"),
+                    t("nextSteps.second"),
+                    t("nextSteps.third"),
+                  ]}
+                />
+                <CallBox
+                  className="mt-9"
+                  phone={company.phone}
+                  openingHours={openingHours}
+                />
+              </div>
             </aside>
           </div>
         </Container>

@@ -76,6 +76,10 @@ type RequestFormProps = {
  * as soon as a field is right. Errors never appear when a field is left:
  * the text pushing the button down would make the click on "Weiter" miss.
  * ?typ=kueche chooses the kind of work.
+ *
+ * The fields of a step appear one after the other when the step is shown
+ * (src/lib/motion.ts): CSS starts the animation anew each time `hidden` is
+ * taken away. The messages above them are there at once.
  */
 export function RequestForm({ phone }: RequestFormProps) {
   const t = useTranslations("RequestForm");
@@ -228,21 +232,24 @@ export function RequestForm({ phone }: RequestFormProps) {
           onLinkClick={(id) => document.getElementById(id)?.focus()}
         />
 
-        <div hidden={step !== 1}>
+        <div hidden={step !== 1} data-motion="enter-stagger">
           {stepHeading(1)}
-          <RadioCards
-            // Chosen from ?typ= after the first render: a new group then.
-            key={chosenType ?? "none"}
-            id={fieldId("projectType")}
-            name="projectType"
-            legend={t("typeLegend")}
-            defaultValue={chosenType ?? undefined}
-            error={error("projectType")}
-            options={PROJECT_TYPES.map((value) => ({
-              value,
-              label: t(`types.${value}`),
-            }))}
-          />
+          {/* The element that moves stays when ?typ= makes a new group. */}
+          <div>
+            <RadioCards
+              // Chosen from ?typ= after the first render: a new group then.
+              key={chosenType ?? "none"}
+              id={fieldId("projectType")}
+              name="projectType"
+              legend={t("typeLegend")}
+              defaultValue={chosenType ?? undefined}
+              error={error("projectType")}
+              options={PROJECT_TYPES.map((value) => ({
+                value,
+                label: t(`types.${value}`),
+              }))}
+            />
+          </div>
           <Field
             id={fieldId("description")}
             className="mt-8"
@@ -266,7 +273,7 @@ export function RequestForm({ phone }: RequestFormProps) {
           </Field>
         </div>
 
-        <div hidden={step !== 2}>
+        <div hidden={step !== 2} data-motion="enter-stagger">
           {stepHeading(2)}
           <div className="grid gap-7 md:grid-cols-3 md:gap-6">
             <Field
@@ -322,7 +329,7 @@ export function RequestForm({ phone }: RequestFormProps) {
           />
         </div>
 
-        <div hidden={step !== 3}>
+        <div hidden={step !== 3} data-motion="enter-stagger">
           {stepHeading(3)}
           <Field id={fieldId("name")} label={t("name")} error={error("name")}>
             {(control) => (

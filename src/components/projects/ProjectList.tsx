@@ -53,7 +53,7 @@ export function ProjectList({
       topSpace="none"
       className="pt-10 md:pt-14"
     >
-      <Container>
+      <Container data-motion="enter-stagger">
         <h1 id="referenzen-titel" className="font-display text-h1">
           {t("title")}
         </h1>

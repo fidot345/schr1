@@ -43,7 +43,7 @@ export function JobIntro({
       topSpace="none"
       className="pt-10 md:pt-14"
     >
-      <Container>
+      <Container data-motion="enter-stagger">
         <h1 id="stelle-titel" className="font-display text-h1">
           {title}
         </h1>

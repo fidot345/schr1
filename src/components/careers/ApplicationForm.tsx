@@ -237,107 +237,113 @@ export function ApplicationForm({
         onLinkClick={(id) => document.getElementById(id)?.focus()}
       />
 
-      <RadioCards
-        // Chosen from ?stelle= after the first render: a new group then.
-        key={`${choice.job ?? "none"}-${choice.times}`}
-        id={fieldId("job")}
-        name="job"
-        legend={t("jobLegend")}
-        defaultValue={choice.job}
-        error={error("job")}
-        options={[
-          ...jobs.map(({ id, title }) => ({ value: String(id), label: title })),
-          { value: TRIAL_DAY, label: t("trialDay") },
-        ]}
-      />
+      {/* Only the fields move: the messages above are there at once. */}
+      <div data-motion="each">
+        <RadioCards
+          // Chosen from ?stelle= after the first render: a new group then.
+          key={`${choice.job ?? "none"}-${choice.times}`}
+          id={fieldId("job")}
+          name="job"
+          legend={t("jobLegend")}
+          defaultValue={choice.job}
+          error={error("job")}
+          options={[
+            ...jobs.map(({ id, title }) => ({
+              value: String(id),
+              label: title,
+            })),
+            { value: TRIAL_DAY, label: t("trialDay") },
+          ]}
+        />
 
-      <Field
-        id={fieldId("name")}
-        className="mt-8"
-        label={t("name")}
-        error={error("name")}
-      >
-        {(control) => (
-          <TextInput
-            name="name"
-            autoComplete="name"
-            className="max-w-105"
-            {...control}
-          />
-        )}
-      </Field>
-      <Field
-        id={fieldId("phone")}
-        className="mt-7"
-        label={t("phone")}
-        hint={t("phoneHint")}
-        error={error("phone")}
-      >
-        {(control) => (
-          <TextInput
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            className="max-w-105"
-            {...control}
-          />
-        )}
-      </Field>
-      <Field
-        id={fieldId("email")}
-        className="mt-7"
-        label={t("email")}
-        optional
-        error={error("email")}
-      >
-        {(control) => (
-          <TextInput
-            name="email"
-            type="email"
-            autoComplete="email"
-            className="max-w-105"
-            {...control}
-          />
-        )}
-      </Field>
+        <Field
+          id={fieldId("name")}
+          className="mt-8"
+          label={t("name")}
+          error={error("name")}
+        >
+          {(control) => (
+            <TextInput
+              name="name"
+              autoComplete="name"
+              className="max-w-105"
+              {...control}
+            />
+          )}
+        </Field>
+        <Field
+          id={fieldId("phone")}
+          className="mt-7"
+          label={t("phone")}
+          hint={t("phoneHint")}
+          error={error("phone")}
+        >
+          {(control) => (
+            <TextInput
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              className="max-w-105"
+              {...control}
+            />
+          )}
+        </Field>
+        <Field
+          id={fieldId("email")}
+          className="mt-7"
+          label={t("email")}
+          optional
+          error={error("email")}
+        >
+          {(control) => (
+            <TextInput
+              name="email"
+              type="email"
+              autoComplete="email"
+              className="max-w-105"
+              {...control}
+            />
+          )}
+        </Field>
 
-      <RadioCards
-        id={fieldId("experience")}
-        className="mt-8"
-        name="experience"
-        legend={t("experienceLegend")}
-        error={error("experience")}
-        options={options(EXPERIENCES, (value) => t(`experiences.${value}`))}
-      />
-      <Field
-        id={fieldId("start")}
-        className="mt-8"
-        label={t("start.label")}
-        hint={t("start.hint")}
-        error={error("start")}
-      >
-        {(control) => (
-          <TextInput name="start" className="max-w-105" {...control} />
-        )}
-      </Field>
-      <RadioCards
-        id={fieldId("callTime")}
-        className="mt-8"
-        name="callTime"
-        legend={t("callTimeLegend")}
-        error={error("callTime")}
-        options={options(CALL_TIMES, (value) => t(`callTimes.${value}`))}
-      />
-      <Field
-        id={fieldId("message")}
-        className="mt-8"
-        label={t("message.label")}
-        optional
-        hint={t("message.hint")}
-        error={error("message")}
-      >
-        {(control) => <Textarea name="message" rows={4} {...control} />}
-      </Field>
+        <RadioCards
+          id={fieldId("experience")}
+          className="mt-8"
+          name="experience"
+          legend={t("experienceLegend")}
+          error={error("experience")}
+          options={options(EXPERIENCES, (value) => t(`experiences.${value}`))}
+        />
+        <Field
+          id={fieldId("start")}
+          className="mt-8"
+          label={t("start.label")}
+          hint={t("start.hint")}
+          error={error("start")}
+        >
+          {(control) => (
+            <TextInput name="start" className="max-w-105" {...control} />
+          )}
+        </Field>
+        <RadioCards
+          id={fieldId("callTime")}
+          className="mt-8"
+          name="callTime"
+          legend={t("callTimeLegend")}
+          error={error("callTime")}
+          options={options(CALL_TIMES, (value) => t(`callTimes.${value}`))}
+        />
+        <Field
+          id={fieldId("message")}
+          className="mt-8"
+          label={t("message.label")}
+          optional
+          hint={t("message.hint")}
+          error={error("message")}
+        >
+          {(control) => <Textarea name="message" rows={4} {...control} />}
+        </Field>
+      </div>
 
       <TrapField id="application-trap" />
 

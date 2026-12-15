@@ -63,15 +63,22 @@ type LegalTextProps = {
   className?: string;
 };
 
-/** A legal text from SiteSettings, at most 34em wide (68 characters). */
+/**
+ * A legal text from SiteSettings, at most 34em wide (68 characters). Its
+ * headings, paragraphs and lists appear each as it scrolls into view
+ * (src/lib/motion.ts), so they are direct children of the element here and
+ * not of RichText's own container.
+ */
 export function LegalText({ data, className }: LegalTextProps) {
   return (
-    <RichText
-      data={data}
-      converters={converters}
-      disableIndent
-      disableTextAlign
-      className={cn("max-w-[34em]", className)}
-    />
+    <div data-motion="each" className={cn("max-w-[34em]", className)}>
+      <RichText
+        data={data}
+        converters={converters}
+        disableContainer
+        disableIndent
+        disableTextAlign
+      />
+    </div>
   );
 }

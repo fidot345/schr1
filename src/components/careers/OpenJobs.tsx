@@ -46,15 +46,15 @@ export function OpenJobs({ jobs, phone }: OpenJobsProps) {
   return (
     <Section labelledBy="stellen-titel">
       <Container>
-        <SectionHeading id="stellen-titel" title={t("openTitle")} />
+        <SectionHeading id="stellen-titel" title={t("openTitle")} reveal />
         {jobs.length > 0 ? (
-          <ul className="mt-8 border-b border-linie">
+          <ul data-motion="each" className="mt-8 border-b border-linie">
             {jobs.map((job) => (
               <JobRow key={job.id} job={job} />
             ))}
           </ul>
         ) : (
-          <p className="mt-6 max-w-[34em]">
+          <p data-motion="reveal" className="mt-6 max-w-[34em]">
             {phone ? t("noJobs", { phone }) : t("noJobsNoPhone")}
           </p>
         )}
