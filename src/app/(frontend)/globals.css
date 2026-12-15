@@ -152,8 +152,8 @@
    * and counts as painted then (LCP).
    *
    * Further down the animations follow the scroll, not the clock, so their
-   * "duration" is a distance: a block starts to appear once its top is --motion-start
-   * inside the bottom of the window and has fully appeared
+   * "duration" is a distance: a block starts to appear once its top is
+   * --motion-start inside the bottom of the window and has fully appeared
    * --motion-distance later. Each next item of a list starts
    * --motion-stagger later. A picture drifts by --motion-parallax either way
    * while it crosses the window.
@@ -488,6 +488,12 @@
   }
 }
 
+@keyframes motion-enter-fade {
+  from {
+    opacity: var(--motion-enter-opacity);
+  }
+}
+
 @keyframes motion-reveal {
   from {
     opacity: 0;
@@ -518,6 +524,15 @@
 
       animation: motion-enter var(--motion-duration) var(--motion-ease)
         calc(var(--motion-index) * var(--motion-delay)) backwards;
+    }
+
+    /*
+     * The picture of the home page only fades in: on the phone it stands
+     * right under the header, where a rise would open a gap. Both at once
+     * on the largest picture also cost Lighthouse blocking time.
+     */
+    [data-motion="enter-stagger"] > .visual-frame {
+      animation-name: motion-enter-fade;
     }
 
     [data-motion="enter-stagger"] > :nth-child(2) {

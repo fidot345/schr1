@@ -25,11 +25,14 @@ export function ServiceList({ services }: ServiceListProps) {
       topSpace="none"
       className="pt-10 md:pt-14"
     >
-      <Container data-motion="enter-stagger">
-        <h1 id="leistungen-titel" className="font-display text-h1">
-          {t("title")}
-        </h1>
-        <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
+      <Container>
+        {/* The list is not part of it: fading all cards at once is slow on a phone. */}
+        <div data-motion="enter-stagger">
+          <h1 id="leistungen-titel" className="font-display text-h1">
+            {t("title")}
+          </h1>
+          <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
+        </div>
         <ul
           data-motion="stagger"
           className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8"

@@ -261,6 +261,20 @@ test.describe("the first screen", () => {
     });
   }
 
+  test("the picture of the home page stays right under the header on the phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    // It only fades in: a rise would open a gap below the header.
+    const names = await page
+      .locator("[data-motion='enter-stagger'] > .visual-frame")
+      .evaluateAll((frames) =>
+        frames.map((frame) => getComputedStyle(frame).animationName),
+      );
+    expect(names).toEqual(["motion-enter-fade"]);
+  });
+
   test("a page opens without a layout shift of its own", async ({ page }) => {
     for (const path of [
       "/",

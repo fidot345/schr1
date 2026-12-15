@@ -53,29 +53,32 @@ export function ProjectList({
       topSpace="none"
       className="pt-10 md:pt-14"
     >
-      <Container data-motion="enter-stagger">
-        <h1 id="referenzen-titel" className="font-display text-h1">
-          {t("title")}
-        </h1>
-        <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
-        <nav aria-label={t("filterLabel")} className="mt-10">
-          <ul className="flex flex-wrap gap-2">
-            {options.map((option) => {
-              const current = option.slug === selected;
-              return (
-                <li key={option.key}>
-                  <ButtonLink
-                    href={option.href}
-                    variant={current ? "primary" : "secondary"}
-                    aria-current={current ? "page" : undefined}
-                  >
-                    {option.label}
-                  </ButtonLink>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+      <Container>
+        {/* The list is not part of it: fading all cards at once is slow on a phone. */}
+        <div data-motion="enter-stagger">
+          <h1 id="referenzen-titel" className="font-display text-h1">
+            {t("title")}
+          </h1>
+          <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
+          <nav aria-label={t("filterLabel")} className="mt-10">
+            <ul className="flex flex-wrap gap-2">
+              {options.map((option) => {
+                const current = option.slug === selected;
+                return (
+                  <li key={option.key}>
+                    <ButtonLink
+                      href={option.href}
+                      variant={current ? "primary" : "secondary"}
+                      aria-current={current ? "page" : undefined}
+                    >
+                      {option.label}
+                    </ButtonLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
         {projects.length > 0 ? (
           <ul
             data-motion="stagger"
