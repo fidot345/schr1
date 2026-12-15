@@ -22,7 +22,10 @@ export function Hero({ title, text, visual, facts }: HeroProps) {
 
   return (
     <Section labelledBy="hero-titel" topSpace="none" className="md:pt-14">
-      <Container className="flex flex-col gap-6 lg:flex-row lg:items-end lg:gap-12">
+      <Container
+        data-motion="enter-stagger"
+        className="flex flex-col gap-6 lg:flex-row lg:items-end lg:gap-12"
+      >
         <div className="min-w-0 max-w-135 lg:flex-[1_1_400px] lg:pb-2">
           <h1 id="hero-titel" className="font-display text-display">
             {title}
@@ -48,7 +51,7 @@ export function Hero({ title, text, visual, facts }: HeroProps) {
       </Container>
 
       {facts.length > 0 ? (
-        <Container className="mt-10">
+        <Container data-motion="enter" className="mt-10">
           <ul className="flex flex-wrap gap-x-14 gap-y-4 border-t border-linie pt-6 text-ui text-schiefer">
             {facts.map((fact) => (
               <li key={fact.id}>

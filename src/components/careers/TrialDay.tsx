@@ -15,7 +15,7 @@ export function TrialDay() {
 
   return (
     <Section variant="moos" labelledBy="schnuppertag-titel">
-      <Container>
+      <Container data-motion="reveal">
         <h2 id="schnuppertag-titel" className="font-display text-h2">
           {t("trialTitle")}
         </h2>

@@ -53,15 +53,16 @@ export async function openAndScroll(page: Page, path: string) {
 }
 
 /*
- * Motion on scroll (data-motion, AGENTS.md rule 13) leaves a block at the
- * bottom edge of the window half faded in until the page scrolls on, and
- * axe would measure the contrast of that passing state. axe sees the blocks
+ * Motion (data-motion, AGENTS.md rule 13) leaves a block at the bottom edge
+ * of the window half faded in until the page scrolls on, and the first
+ * screen or the next step of a form for half a second; axe would measure
+ * the contrast of that passing state. axe sees the blocks
  * as they come to rest instead: only these animations are held at their
  * end while it runs. Reduced motion would do it too, but it also swaps the
  * 3D scene for its picture, so the page under test would change.
  */
 const MOTION_AT_REST =
-  "[data-motion], [data-motion='stagger'] > * { animation: none !important; }";
+  "[data-motion], [data-motion] > * { animation: none !important; }";
 
 /** The axe violations of the open page, one line each: "rule: targets". */
 export async function axeViolations(page: Page): Promise<string[]> {

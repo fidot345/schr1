@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { MOTIONS } from "@/lib/motion";
 
 /*
- * Motion on scroll, AGENTS.md rule 13 and BRIEF.md "Движение": blocks
- * marked with data-motion appear (and pictures drift) as they scroll into
- * view, in CSS alone. What the browser does with it is in
+ * Motion on a page, AGENTS.md rule 13 and BRIEF.md "Движение": blocks
+ * marked with data-motion appear as the page opens (its first screen) or as
+ * they scroll into view, and pictures drift, in CSS alone. What the browser does with it is in
  * tests/e2e/scroll-motion.spec.ts; here: the rules stand where they must.
  */
 
@@ -23,11 +23,11 @@ function sourceFiles(dir: string): string[] {
 
 /** The CSS from the keyframes of the motion to the safety net below them. */
 const motionCss = css.slice(
-  css.indexOf("@keyframes motion-reveal"),
+  css.indexOf("@keyframes motion-enter"),
   css.indexOf("Safety net for prefers-reduced-motion"),
 );
 
-describe("motion on scroll", () => {
+describe("motion on a page", () => {
   it("uses only the motions of src/lib/motion.ts, each with its rule", () => {
     const used = new Set(
       sourceFiles("src").flatMap((file) =>
@@ -46,7 +46,7 @@ describe("motion on scroll", () => {
     }
   });
 
-  it("moves only on a screen, without reduced motion, where CSS ties it to the scroll", () => {
+  it("moves only on a screen and without reduced motion, with the scroll only where CSS ties it to it", () => {
     const gate = motionCss.indexOf(
       "@media screen and (prefers-reduced-motion: no-preference)",
     );
@@ -54,12 +54,16 @@ describe("motion on scroll", () => {
       "@supports (animation-timeline: view())",
     );
     const firstRule = motionCss.indexOf("[data-motion=");
+    const firstOfScroll = motionCss.search(
+      /\[data-motion="(reveal|stagger|each|parallax)"\]/,
+    );
 
     expect(gate).toBeGreaterThan(0);
+    expect(firstRule).toBeGreaterThan(gate);
     expect(supports).toBeGreaterThan(gate);
-    expect(firstRule).toBeGreaterThan(supports);
+    expect(firstOfScroll).toBeGreaterThan(supports);
     // Outside the gate nothing hides a block: no JavaScript is needed to see it.
-    expect(css.slice(0, css.indexOf("@keyframes motion-reveal"))).not.toMatch(
+    expect(css.slice(0, css.indexOf("@keyframes motion-enter"))).not.toMatch(
       /\[data-motion/,
     );
   });
@@ -74,9 +78,12 @@ describe("motion on scroll", () => {
     expect(new Set(properties)).toEqual(new Set(["opacity", "translate"]));
   });
 
-  it("takes its distances, shifts and curve from the --motion-* tokens", () => {
+  it("takes its times, distances, shifts and curve from the --motion-* tokens", () => {
     const theme = css.slice(css.indexOf("@theme static {"));
     for (const token of [
+      "--motion-duration",
+      "--motion-delay",
+      "--motion-enter-opacity",
       "--motion-start",
       "--motion-distance",
       "--motion-stagger",
@@ -96,26 +103,79 @@ describe("motion on scroll", () => {
     expect(rules).not.toMatch(/cubic-bezier/);
   });
 
-  it("leaves the forms, the legal pages, first screens and the page shell at rest", () => {
-    const still = [
-      "src/components/careers",
-      "src/components/contact",
-      "src/components/request",
-      "src/components/form",
-      "src/components/legal",
-      "src/components/errors",
-      "src/components/layout",
-      "src/components/wardrobe",
+  it("keeps the motion soft: 500 to 700ms, at most 24px, a picture at most 14px", () => {
+    const token = (name: string) =>
+      css.match(new RegExp(`^\\s*${name}: ([^;]+);`, "m"))?.[1] ?? "";
+    const px = (name: string) => Number.parseFloat(token(name)) * 16;
+
+    expect(token("--motion-duration")).toMatch(/^\d+ms$/);
+    const duration = Number.parseFloat(token("--motion-duration"));
+    expect(duration).toBeGreaterThanOrEqual(500);
+    expect(duration).toBeLessThanOrEqual(700);
+
+    expect(token("--motion-shift")).toMatch(/rem$/);
+    expect(px("--motion-shift")).toBeGreaterThanOrEqual(16);
+    expect(px("--motion-shift")).toBeLessThanOrEqual(24);
+    expect(px("--motion-parallax")).toBeLessThanOrEqual(14);
+
+    // Ease-out without a bounce: both handles within 0 and 1.
+    const [x1 = -1, y1 = -1, x2 = -1, y2 = -1] = (
+      token("--motion-ease").match(/[\d.-]+/g) ?? []
+    )
+      .filter((part) => part !== "-")
+      .map(Number);
+    for (const value of [x1, y1, x2, y2]) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
+    }
+    expect(y1).toBeGreaterThan(x1);
+    expect(y2).toBeGreaterThan(x2);
+  });
+
+  it("never starts the first screen from nothing: it is painted with the first frame", () => {
+    const opacity = Number(css.match(/--motion-enter-opacity: ([\d.]+);/)?.[1]);
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
+    expect(motionCss).toMatch(
+      /@keyframes motion-enter \{\s*from \{\s*opacity: var\(--motion-enter-opacity\)/,
+    );
+  });
+
+  it("opens every page with its first screen appearing", () => {
+    for (const file of [
       "src/components/home/Hero.tsx",
+      "src/components/services/ServiceList.tsx",
       "src/components/services/ServiceIntro.tsx",
+      "src/components/projects/ProjectList.tsx",
       "src/components/projects/ProjectIntro.tsx",
       "src/components/about/AboutIntro.tsx",
+      "src/components/careers/CareersIntro.tsx",
+      "src/components/careers/JobIntro.tsx",
+      "src/components/contact/ContactDetails.tsx",
+      "src/components/legal/LegalPage.tsx",
+      "src/components/errors/PageNotFound.tsx",
+      "src/app/(frontend)/[locale]/(site)/anfrage/page.tsx",
+      "src/app/(frontend)/[locale]/(site)/anfrage/danke/page.tsx",
+      "src/app/(frontend)/[locale]/(site)/karriere/danke/page.tsx",
+    ]) {
+      expect(readFileSync(file, "utf8"), file).toContain(
+        'data-motion="enter-stagger"',
+      );
+    }
+  });
+
+  it("leaves the header, the mobile bar, the wardrobe, form messages and the admin panel at rest", () => {
+    const still = [
+      "src/components/layout/Header.tsx",
+      "src/components/layout/LocaleSwitcher.tsx",
+      "src/components/layout/MobileActionBar.tsx",
+      "src/components/layout/MobileMenu.tsx",
+      "src/components/layout/SkipLink.tsx",
+      "src/components/layout/VacationBanner.tsx",
+      "src/components/wardrobe",
+      "src/components/form",
+      "src/components/admin",
       "src/components/ui/TiltVisual.tsx",
-      "src/app/(frontend)/[locale]/(site)/anfrage",
-      "src/app/(frontend)/[locale]/(site)/kontakt",
-      "src/app/(frontend)/[locale]/(site)/karriere",
-      "src/app/(frontend)/[locale]/(site)/impressum",
-      "src/app/(frontend)/[locale]/(site)/datenschutz",
       "src/app/(payload)",
     ].flatMap((path) =>
       statSync(path).isDirectory() ? sourceFiles(path) : [path],

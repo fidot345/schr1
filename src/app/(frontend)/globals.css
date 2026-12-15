@@ -141,16 +141,26 @@
   --text-shadow-*: initial;
 
   /*
-   * Motion on scroll, the one set of settings (AGENTS.md rule 13, BRIEF.md
-   * "Движение"); the rules that use it are under "Motion on scroll" below.
-   * The animations follow the scroll, not the clock, so their "duration" is
-   * a distance: a block starts to appear once its top is --motion-start
-   * inside the bottom of the window and has fully appeared
+   * Motion, the one set of settings (AGENTS.md rule 13, BRIEF.md
+   * "Движение"); the rules that use it are under "Motion on a page" below.
+   * A block rises by --motion-shift as it appears and slows down towards
+   * its end (--motion-ease).
+   *
+   * The first screen appears by itself as the page opens, by the clock: in
+   * --motion-duration, each next block --motion-delay later. It starts at
+   * --motion-enter-opacity, not at 0: the text is there from the first frame
+   * and counts as painted then (LCP).
+   *
+   * Further down the animations follow the scroll, not the clock, so their
+   * "duration" is a distance: a block starts to appear once its top is
+   * --motion-start inside the bottom of the window and has fully appeared
    * --motion-distance later. Each next item of a list starts
-   * --motion-stagger later. A block rises by --motion-shift as it appears;
-   * a picture drifts by --motion-parallax either way while it crosses the
-   * window. --motion-ease slows the appearing down towards its end.
+   * --motion-stagger later. A picture drifts by --motion-parallax either way
+   * while it crosses the window.
    */
+  --motion-duration: 600ms;
+  --motion-delay: 80ms;
+  --motion-enter-opacity: 0.2;
   /* 32px, 160px, 48px */
   --motion-start: 2rem;
   --motion-distance: 10rem;
@@ -447,24 +457,43 @@
 }
 
 /*
- * Motion on scroll (AGENTS.md rule 13), set on a page with data-motion
- * (src/lib/motion.ts):
+ * Motion on a page (AGENTS.md rule 13), set with data-motion
+ * (src/lib/motion.ts).
  *
+ * As the page opens, for its first screen:
+ * enter:         the block appears, rising a little;
+ * enter-stagger: each child of the element does so, one after the other.
+ *
+ * As the page scrolls, for everything below:
  * reveal:   the block appears, rising a little, as it scrolls into view;
- * stagger:  each child of the element does so, one after the other;
+ * stagger:  each child of the element does so, one after the other in a row;
+ * each:     each child does so on its own, for items one under the other;
  * parallax: a picture drawn in code drifts a little against the text
  *           while it crosses the window. The whole frame moves, so the
  *           drawing stays on its floor.
  *
- * Only CSS, scroll-driven (animation-timeline: view()): no JavaScript, so
- * nothing is hidden waiting for a script, and the first load of a page does
- * not grow. A block is at rest unless the browser can tie animations to the
- * scroll, motion is not reduced and the page is on a screen (print shows
- * everything). Before it comes into view a block is transparent; once it
- * has come in, it stays as it is without the animation, also after a jump
- * further down. Only opacity and translate (a transform) move, so the
- * layout never shifts. The settings are the --motion-* tokens above.
+ * Only CSS: no JavaScript, so nothing is hidden waiting for a script, and
+ * the first load of a page does not grow. A block is at rest when motion is
+ * reduced and in print; what follows the scroll (animation-timeline:
+ * view()) also where the browser cannot tie an animation to it. Before it
+ * comes into view a block is transparent; once it has come in, it stays as
+ * it is without the animation, also after a jump further down. Only opacity
+ * and translate (a transform) move, so the layout never shifts. The
+ * settings are the --motion-* tokens above.
  */
+@keyframes motion-enter {
+  from {
+    opacity: var(--motion-enter-opacity);
+    translate: 0 var(--motion-shift);
+  }
+}
+
+@keyframes motion-enter-fade {
+  from {
+    opacity: var(--motion-enter-opacity);
+  }
+}
+
 @keyframes motion-reveal {
   from {
     opacity: 0;
@@ -484,12 +513,49 @@
 
 @layer components {
   @media screen and (prefers-reduced-motion: no-preference) {
+    /*
+     * Filled only backwards, for the delay: once it has ended, nothing of
+     * the animation is left on the block. --motion-index is set on every
+     * block anew, so one inside another does not inherit its place.
+     */
+    [data-motion="enter"],
+    [data-motion="enter-stagger"] > * {
+      --motion-index: 0;
+
+      animation: motion-enter var(--motion-duration) var(--motion-ease)
+        calc(var(--motion-index) * var(--motion-delay)) backwards;
+    }
+
+    /*
+     * The picture of the home page only fades in: on the phone it stands
+     * right under the header, where a rise would open a gap. Both at once
+     * on the largest picture also cost Lighthouse blocking time.
+     */
+    [data-motion="enter-stagger"] > .visual-frame {
+      animation-name: motion-enter-fade;
+    }
+
+    [data-motion="enter-stagger"] > :nth-child(2) {
+      --motion-index: 1;
+    }
+
+    [data-motion="enter-stagger"] > :nth-child(3) {
+      --motion-index: 2;
+    }
+
+    /* From the fourth on together, so nobody waits for a long list. */
+    [data-motion="enter-stagger"] > :nth-child(n + 4) {
+      --motion-index: 3;
+    }
+
     @supports (animation-timeline: view()) {
       [data-motion="reveal"],
-      [data-motion="stagger"] > * {
+      [data-motion="stagger"] > *,
+      [data-motion="each"] > * {
+        --motion-index: 0;
         --motion-from: calc(
           var(--motion-start) +
-          var(--motion-index, 0) *
+          var(--motion-index) *
           var(--motion-stagger)
         );
 
@@ -518,6 +584,17 @@
         [data-motion="stagger"] > :nth-child(4n + 4) {
           --motion-index: 3;
         }
+      }
+
+      /*
+       * What the keyboard is on is seen in full at once, also at the bottom
+       * edge of the window (WCAG 2.4.7, 2.4.11). Not :focus-within: a press
+       * of the mouse would move the button away from under the pointer.
+       */
+      [data-motion="reveal"]:has(:focus-visible),
+      [data-motion="stagger"] > :is(:focus-visible, :has(:focus-visible)),
+      [data-motion="each"] > :is(:focus-visible, :has(:focus-visible)) {
+        animation: none;
       }
 
       [data-motion="parallax"] {

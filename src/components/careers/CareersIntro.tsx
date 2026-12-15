@@ -28,7 +28,10 @@ export function CareersIntro({ intro, visual }: CareersIntroProps) {
       topSpace="none"
       className="pt-10 md:pt-14"
     >
-      <Container className="flex flex-col gap-10 lg:flex-row lg:items-end lg:gap-12">
+      <Container
+        data-motion="enter-stagger"
+        className="flex flex-col gap-10 lg:flex-row lg:items-end lg:gap-12"
+      >
         <div className="min-w-0 lg:flex-[1_1_400px] lg:pb-2">
           <h1 id="karriere-titel" className="font-display text-h1">
             {t("title")}

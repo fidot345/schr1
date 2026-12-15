@@ -34,7 +34,7 @@ export function LegalPage({
       topSpace="none"
       className="pt-10 pb-16 md:pt-14 md:pb-32"
     >
-      <Container>
+      <Container data-motion="enter-stagger">
         {/*
          * "Datenschutzerklärung" is wider than a 360px screen. Chrome on
          * Windows has no German hyphenation for hyphens-auto, so the heading

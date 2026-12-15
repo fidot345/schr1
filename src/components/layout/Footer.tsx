@@ -34,7 +34,8 @@ const LIST_CLASS = "mt-3 leading-[1.8]";
  * The footer on Graphit, mockup 01k: the logo with a line of text, the
  * contact, the opening hours, the pages, and under a Schiefer line the
  * concept note and the legal pages. focus-ring-light turns the focus ring of
- * everything inside to Weiß.
+ * everything inside to Weiß. The content appears as one block when the end
+ * of the page scrolls into view (src/lib/motion.ts); the ground stands.
  */
 export function Footer({ company, openingHours, tagline }: FooterProps) {
   const t = useTranslations("Footer");
@@ -80,7 +81,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
 
   return (
     <footer className="focus-ring-light bg-graphit pt-16 pb-8 text-small text-moos">
-      <Container>
+      <Container data-motion="reveal">
         <div className="flex flex-wrap gap-x-16 gap-y-10">
           <div className="min-w-0 flex-[2_1_240px]">
             <Logo variant="light" name={company.logoWord} />

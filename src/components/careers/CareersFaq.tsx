@@ -25,8 +25,8 @@ export function CareersFaq({ faq }: CareersFaqProps) {
   return (
     <Section labelledBy="fragen-titel">
       <Container>
-        <SectionHeading id="fragen-titel" title={t("faqTitle")} />
-        <dl className="mt-8 border-b border-linie">
+        <SectionHeading id="fragen-titel" title={t("faqTitle")} reveal />
+        <dl data-motion="each" className="mt-8 border-b border-linie">
           {faq.map((entry) => (
             <div key={entry.id} className="border-t border-linie py-5">
               <dt className="font-display text-h4">{entry.title}</dt>

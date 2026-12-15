@@ -23,8 +23,11 @@ export function CareersBenefits({ benefits }: CareersBenefitsProps) {
   return (
     <Section labelledBy="vorteile-titel">
       <Container>
-        <SectionHeading id="vorteile-titel" title={t("benefitsTitle")} />
-        <ul className="mt-8 grid gap-x-10 border-b border-linie md:grid-cols-2">
+        <SectionHeading id="vorteile-titel" title={t("benefitsTitle")} reveal />
+        <ul
+          data-motion="stagger"
+          className="mt-8 grid gap-x-10 border-b border-linie md:grid-cols-2"
+        >
           {benefits.map((benefit) => (
             <li key={benefit.id} className="border-t border-linie py-4 text-ui">
               {benefit.text}
