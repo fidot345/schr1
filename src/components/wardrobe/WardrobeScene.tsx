@@ -2,7 +2,7 @@
 
 /*
  * Client component, loaded on its own (next/dynamic, ssr: false) once the
- * section is one screen away: WebGL and the scroll exist only in the
+ * visitor heads for the section: WebGL and the scroll exist only in the
  * browser, and three, fiber, drei and GSAP stay out of the first load.
  */
 
@@ -16,6 +16,7 @@ import {
   useThree,
 } from "@react-three/fiber";
 import {
+  type RefObject,
   Suspense,
   useCallback,
   useEffect,
@@ -33,8 +34,10 @@ import {
   NeutralToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
+  PMREMGenerator,
   Scene,
   setConsoleFunction,
+  type Texture,
   Vector3,
   WebGLCubeRenderTarget,
   WebGLRenderer,
@@ -43,6 +46,13 @@ import { Board } from "./Board";
 import { grainOffset } from "./grain";
 import { preloadWood, useWardrobeMaterials } from "./materials";
 import { CAMERA, cameraAt, PARTS } from "./parts";
+import {
+  filteredLight,
+  frameDrawn,
+  graphicsDone,
+  nextTask,
+  shadersBuilt,
+} from "./prepare";
 import {
   type Adaptation,
   adapt,
@@ -95,6 +105,16 @@ const CAMERA_SETTINGS = {
 };
 /** Wheel and touch go to the page: the scene follows only the scroll. */
 const STYLE = { pointerEvents: "none" } as const;
+/**
+ * How fiber measures the canvas. Its own settings wait until the page has
+ * not scrolled for 50 ms before they take the first size, and without a
+ * size there is no scene: while the visitor scrolled towards it without a
+ * pause (Lenis scrolls on every frame), nothing was built at all. The
+ * scene needs the size of the canvas only, not its place in the window (no
+ * pointer events), so it does not follow the scroll and takes a new size
+ * at once.
+ */
+const MEASURE = { scroll: false, debounce: 0 } as const;
 /**
  * Real shadows from the light, on and off as the scene steps down: PCF
  * with a soft radius. The type is given when off too, or fiber would set
@@ -355,15 +375,22 @@ function Sun({
  * does what drei's <Environment> does with children, without the HDR, EXR
  * and gain map loaders that <Environment> brings along: those alone would
  * take the 3D code over its 300 KB budget.
+ *
+ * The cube is drawn at once. Filtering it for the materials (three's
+ * PMREM) is a step of getting the wardrobe ready: `light` gets the
+ * function that does it, and the wardrobe calls it when the graphics
+ * process has time (prepare.ts).
  */
 function Surroundings({
   ground,
   intensity,
   resolution,
+  light,
 }: {
   ground: string;
   intensity: number;
   resolution: number;
+  light: RefObject<Light | null>;
 }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -382,11 +409,26 @@ function Surroundings({
   // After the panels (children) have taken their place and brightness.
   useLayoutEffect(() => {
     camera.current?.update(gl, panels);
-    scene.environment = cube.texture;
-    return () => {
-      scene.environment = null;
+    const filter = new PMREMGenerator(gl);
+    let filtered: Promise<void> | null = null;
+    let gone = false;
+    let target: WebGLCubeRenderTarget | null = null;
+    light.current = () => {
+      filtered ??= filteredLight(gl, filter, cube.texture).then((result) => {
+        target = result;
+        if (gone) result.dispose();
+        else scene.environment = result.texture;
+      });
+      return filtered;
     };
-  }, [gl, scene, panels, cube]);
+    return () => {
+      gone = true;
+      light.current = null;
+      scene.environment = null;
+      target?.dispose();
+      filter.dispose();
+    };
+  }, [gl, scene, panels, cube, light]);
 
   useLayoutEffect(() => {
     scene.environmentIntensity = intensity;
@@ -404,6 +446,9 @@ function Surroundings({
     panels,
   );
 }
+
+/** Filters the light all round for the materials, once; see Surroundings. */
+type Light = () => Promise<void>;
 
 /**
  * Hears the browser take the WebGL context away and give it back. The
@@ -453,6 +498,18 @@ function ContextWatch({
  * the wardrobe. Nothing moves meanwhile; the same picture is drawn again.
  */
 const PROBE_TIME = 3000;
+
+/**
+ * A plain frame that takes the graphics process longer than this, in
+ * milliseconds, is the first measure of the frame rate itself: fewer than
+ * ten frames a second, so the scene steps down at once, on the canvas that
+ * is not shown yet, and does not draw on its own to measure itself
+ * (PROBE_TIME). That is a device without a graphics card or with a very
+ * slow one. Without one the browser waits on the main thread for every
+ * frame it shows, and the probe would hold up the scroll towards the scene
+ * for seconds.
+ */
+const SLOW_FRAME = 100;
 
 /**
  * Measures the frame rate of the canvas (quality.ts) and tells it to
@@ -525,13 +582,47 @@ function FrameWatch({
   return null;
 }
 
-/** The 16 parts in their materials; suspends until the textures are there. */
+/**
+ * How many parts come into the scene in one task: each board builds its
+ * rounded edges and smooth normals as it comes, about 20 ms of work in
+ * JavaScript, and all 16 at once held up the page for a third of a second.
+ */
+const PARTS_PER_TASK = 4;
+
+/**
+ * The 16 parts in their materials. It suspends until the textures are
+ * loaded, and then gets the wardrobe ready in steps that never hold up the
+ * page for long (prepare.ts, BRIEF.md "Загрузка"), all of it on a canvas
+ * the section does not show yet:
+ * 1. the wood goes to the graphics card, one texture per task (a 2K
+ *    picture is decoded and copied in each); the graphics process builds
+ *    their smaller copies on its own;
+ * 2. the parts come into the scene, a few per task, and no frame is drawn
+ *    meanwhile;
+ * 3. once the graphics process is done with the wood, the light all
+ *    round is filtered for the materials (`light`), and the graphics
+ *    process builds the shaders of the parts in the background;
+ * 4. the first frame of the wardrobe is drawn, by far the longest of the
+ *    scene (shadows and the light all round for the first time), then one
+ *    plain frame, which is timed;
+ * 5. `onMeasured` hears how long that plain frame took the graphics
+ *    process, in milliseconds, and answers with the step of the ladder of
+ *    details the scene is shown with (lighter after a slow frame,
+ *    SLOW_FRAME); once `step` is that step, one more frame is drawn with
+ *    it.
+ * Then `onReady`, and the section shows the canvas. Its frame is drawn by
+ * then, so a browser without a graphics card has nothing to wait for when
+ * it copies the canvas to the page.
+ */
 function Wardrobe({
   motion,
   metal,
   shadows,
   textureSize,
   anisotropy,
+  light,
+  step,
+  onMeasured,
   onReady,
 }: {
   motion: WardrobeMotion;
@@ -539,15 +630,122 @@ function Wardrobe({
   shadows: boolean;
   textureSize: number;
   anisotropy: number;
+  light: RefObject<Light | null>;
+  step: number;
+  onMeasured: (frameTime: number) => number;
   onReady: () => void;
 }) {
-  const materials = useWardrobeMaterials(metal, textureSize, anisotropy);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+  const setFrameloop = useThree((state) => state.setFrameloop);
+  const { materials, textures } = useWardrobeMaterials(
+    metal,
+    textureSize,
+    anisotropy,
+  );
+  // The textures that are on the graphics card: the parts wait for theirs.
+  const [sent, setSent] = useState<readonly Texture[] | null>(null);
+  const woodSent = sent === textures;
+  // How many of the parts are in the scene.
+  const [inScene, setInScene] = useState(0);
+  const allInScene = woodSent && inScene >= PARTS.length;
+  // After the timed frame: the step the canvas is shown with, until it is.
+  const [shownWith, setShownWith] = useState<number | null>(null);
+  // What went wrong in a step is thrown while rendering, for the boundary.
+  const [failure, setFailure] = useState<{ cause: unknown } | null>(null);
+  if (failure) throw failure.cause;
 
   useEffect(() => {
-    onReady();
-  }, [onReady]);
+    let stopped = false;
+    const send = async () => {
+      for (const texture of textures) {
+        // First too: the task that made the canvas has done enough.
+        await nextTask();
+        if (stopped) return;
+        gl.initTexture(texture);
+      }
+      // No frame while the parts come in: each would be drawn in full.
+      setFrameloop("never");
+      setSent(textures);
+    };
+    send().catch((cause: unknown) => setFailure({ cause }));
+    return () => {
+      stopped = true;
+    };
+  }, [gl, textures, setFrameloop]);
 
-  return PARTS.map((part, index) => (
+  useEffect(() => {
+    if (!woodSent || inScene >= PARTS.length) return;
+    const timer = setTimeout(() => setInScene(inScene + PARTS_PER_TASK), 0);
+    return () => clearTimeout(timer);
+  }, [woodSent, inScene]);
+
+  useEffect(() => {
+    if (!allInScene) return;
+    let stopped = false;
+    const draw = async () => {
+      const context = gl.getContext();
+      // The wood and its smaller copies first: filtering the light asks
+      // the graphics process things at once, and with work still waiting
+      // there the page would wait for all of it (0.4 s measured).
+      await graphicsDone(context);
+      if (stopped) return;
+      await light.current?.();
+      if (stopped) return;
+      // With the light in place: the shaders of the parts read it.
+      await shadersBuilt(gl, scene, camera);
+      // What the first frame asks the graphics process is answered at once.
+      await graphicsDone(context);
+      if (stopped) return;
+      setFrameloop("demand");
+      await frameDrawn(invalidate);
+      await graphicsDone(context);
+      if (stopped) return;
+      await frameDrawn(invalidate);
+      const frameTime = await graphicsDone(context);
+      // A context lost meanwhile: the scene is built anew and says so then.
+      if (stopped || context.isContextLost()) return;
+      setShownWith(onMeasured(frameTime));
+    };
+    draw().catch((cause: unknown) => setFailure({ cause }));
+    return () => {
+      stopped = true;
+      setFrameloop("demand");
+    };
+  }, [
+    gl,
+    scene,
+    camera,
+    invalidate,
+    setFrameloop,
+    allInScene,
+    light,
+    onMeasured,
+  ]);
+
+  useEffect(() => {
+    if (shownWith === null || shownWith !== step) return;
+    let stopped = false;
+    const show = async () => {
+      const context = gl.getContext();
+      // With the detail of that step: a lighter one changes the canvas.
+      await frameDrawn(invalidate);
+      await graphicsDone(context);
+      if (stopped || context.isContextLost()) return;
+      setShownWith(null);
+      onReady();
+    };
+    show().catch((cause: unknown) => setFailure({ cause }));
+    return () => {
+      stopped = true;
+    };
+  }, [gl, invalidate, shownWith, step, onReady]);
+
+  if (!woodSent) return null;
+
+  return PARTS.slice(0, inScene).map((part, index) => (
     <Board
       key={part.id}
       part={part}
@@ -629,6 +827,7 @@ export default function WardrobeScene({
   const [probing, setProbing] = useState(true);
   const [woodThere, setWoodThere] = useState(false);
   const measures = useRef(0);
+  const light = useRef<Light | null>(null);
 
   const onFrameRate = useCallback(
     (fps: number) => {
@@ -650,6 +849,18 @@ export default function WardrobeScene({
       if (after.step <= before.step) setProbing(false);
     },
     [ladder],
+  );
+
+  // The plain frame of the canvas that is not shown yet, SLOW_FRAME.
+  const onMeasured = useCallback(
+    (frameTime: number) => {
+      if (frameTime > SLOW_FRAME) {
+        onFrameRate(1000 / frameTime);
+        setProbing(false);
+      }
+      return adaptation.current.step;
+    },
+    [onFrameRate],
   );
 
   const onWoodThere = useCallback(() => {
@@ -727,6 +938,7 @@ export default function WardrobeScene({
       <Canvas
         aria-hidden="true"
         frameloop="demand"
+        resize={MEASURE}
         dpr={[1, detail.density]}
         camera={CAMERA_SETTINGS}
         gl={quality.antialias ? RENDERERS.smooth : RENDERERS.plain}
@@ -748,6 +960,7 @@ export default function WardrobeScene({
           ground={colors.ground}
           intensity={brightness.surroundings}
           resolution={quality.environment}
+          light={light}
         />
         <ContactShadows
           {...CONTACT_SHADOWS}
@@ -762,6 +975,9 @@ export default function WardrobeScene({
             shadows={shadows}
             textureSize={Math.min(quality.textureSize, ceiling)}
             anisotropy={quality.anisotropy}
+            light={light}
+            step={step}
+            onMeasured={onMeasured}
             onReady={onWoodThere}
           />
         </Suspense>
