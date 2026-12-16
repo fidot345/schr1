@@ -18,6 +18,16 @@ const drawingsOn = (page: Page): Promise<string[]> =>
       images.map((image) => image.getAttribute("src") ?? ""),
     );
 
+/** The files of every motif: the home page and the list of projects. */
+const everyDrawing = async (page: Page): Promise<string[]> => {
+  const files: string[] = [];
+  for (const path of ["/", "/referenzen"]) {
+    await page.goto(path);
+    files.push(...(await drawingsOn(page)));
+  }
+  return [...new Set(files)];
+};
+
 /** The tilt TiltFrame sets on a frame, empty at rest. */
 const tiltOf = (page: Page, selector: string): Promise<string> =>
   page
@@ -53,11 +63,11 @@ test.describe("files of the drawings", () => {
     request,
   }) => {
     const problems = watchConsole(page);
-    await page.goto("/");
-    const files = [...new Set(await drawingsOn(page))];
+    const files = await everyDrawing(page);
 
-    // The five motifs, each once on the home page or more.
-    expect(files).toHaveLength(5);
+    // The nine motifs: five of the home page and the services, four of one
+    // project each.
+    expect(files).toHaveLength(9);
     for (const file of files) {
       expect(file).toMatch(DRAWING_SRC);
       const response = await request.get(file);
@@ -79,8 +89,7 @@ test.describe("files of the drawings", () => {
   test("nothing of a drawing reaches past the edge of its file", async ({
     page,
   }) => {
-    await page.goto("/");
-    const files = [...new Set(await drawingsOn(page))];
+    const files = await everyDrawing(page);
 
     for (const file of files) {
       // Opened on its own, in a wide window: the small details show too.

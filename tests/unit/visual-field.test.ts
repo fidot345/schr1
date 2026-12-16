@@ -14,6 +14,7 @@ import {
   SERVICE_VISUALS,
 } from "../../src/migrations/20261210_131136_visual_fields";
 import { FALLBACK_VISUAL as REMOVE_PHOTOS_FALLBACK } from "../../src/migrations/20261210_164510_remove_photos";
+import { BEFORE } from "../../src/migrations/20261216_141924_project_visuals";
 
 /** The field at a dot path, through groups, rows and tabs. */
 const findField = (fields: Field[], path: string): Field => {
@@ -221,6 +222,11 @@ describe("visual field", () => {
   });
 });
 
+/** The order of the projects in the seed. */
+const byOrder = (a: string, b: string): number =>
+  projects.findIndex(({ visual }) => visual === a) -
+  projects.findIndex(({ visual }) => visual === b);
+
 describe("visual_fields migration", () => {
   const motifs: readonly string[] = VISUAL_MOTIFS;
 
@@ -245,13 +251,17 @@ describe("visual_fields migration", () => {
     }
   });
 
-  it("matches the motifs of the seed, so production looks like a seeded database", () => {
+  it("matches the motifs of the seed, but for the four projects with a drawing of their own since", () => {
     for (const service of services) {
       expect(SERVICE_VISUALS[service.text.de.slug]).toBe(service.visual);
     }
-    for (const project of projects) {
-      expect(PROJECT_VISUALS[project.text.de.slug]).toBe(project.visual);
+    for (const { visual, text } of projects) {
+      // Undoing project_visuals gives a project the drawing it had.
+      expect(PROJECT_VISUALS[text.de.slug]).toBe(BEFORE[visual] ?? visual);
     }
+    expect(
+      projects.filter(({ visual }) => visual in BEFORE).map((p) => p.visual),
+    ).toEqual(Object.keys(BEFORE).sort(byOrder));
     expect(HOME_VISUALS).toEqual({
       hero: homePage.heroVisual,
       about: homePage.aboutVisual,
