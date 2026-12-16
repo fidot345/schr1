@@ -359,27 +359,82 @@ for (const { name, width, height, screens } of SCREENS) {
 test.describe("loading", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("brings the 3D code only when the section comes near", async ({
+  /*
+   * On a computer the panel starts less than a screen below the first
+   * one: being near is not enough, or the scene would load as the page
+   * opens (docs/upgrade-brief.md, defect 1). scripts/measure-scene.mjs
+   * measures the same with ten seconds of waiting and the long tasks.
+   */
+  for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`brings the 3D code only when the visitor scrolls towards the section at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const scripts: string[] = [];
+      const sceneCode: string[] = [];
+      page.on("response", async (response) => {
+        if (response.request().resourceType() !== "script") return;
+        scripts.push(response.url());
+        const code = await response.text().catch(() => "");
+        if (code.includes("WebGLRenderer")) sceneCode.push(response.url());
+      });
+      await page.goto("/");
+      await page.waitForLoadState("load");
+      // Nobody scrolls: the page is read, the mouse moves over it.
+      await page.mouse.move(width / 2, height / 2);
+      await page.waitForTimeout(3000);
+      const atRest = scripts.length;
+      expect(sceneCode).toEqual([]);
+      await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
+      await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+        "alt",
+        de.Visuals.schrank,
+      );
+
+      await page.locator(SECTION).scrollIntoViewIfNeeded();
+      await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+        SCENE_ARRIVES,
+      );
+      expect(scripts.length).toBeGreaterThan(atRest);
+      await expect.poll(() => sceneCode.length).toBeGreaterThan(0);
+      // Once the scene draws, the picture goes.
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    });
+  }
+
+  test("keeps the picture over the canvas until the scene is drawn", async ({
     page,
   }) => {
-    const scripts: string[] = [];
-    page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
-    });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("load");
-    const atLoad = scripts.length;
-    await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
-      "alt",
-      de.Visuals.schrank,
-    );
-
     await page.locator(SECTION).scrollIntoViewIfNeeded();
-    await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
-    expect(scripts.length).toBeGreaterThan(atLoad);
-    // Once the scene draws, the picture goes.
-    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    const canvas = page.locator(`${SECTION} canvas`);
+    await expect(canvas).toBeAttached(SCENE_ARRIVES);
+    // While the picture stands, the canvas is not shown: a browser without
+    // a graphics card would wait for every frame of a canvas it shows.
+    const shown = () =>
+      page.evaluate(
+        ([section, picture]) => ({
+          picture: document.querySelector(picture) !== null,
+          canvas:
+            document.querySelector(`${section} canvas`)?.checkVisibility({
+              visibilityProperty: true,
+            }) ?? false,
+        }),
+        [SECTION, PICTURE],
+      );
+    const seen = [await shown()];
+    while (seen[seen.length - 1].picture) {
+      await page.waitForTimeout(50);
+      seen.push(await shown());
+    }
+    for (const moment of seen) expect(moment.canvas).toBe(!moment.picture);
+    await expect(canvas).toBeVisible();
   });
 
   // The phone layout takes the 1K wood, a computer the 2K wood.

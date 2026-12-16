@@ -71,7 +71,19 @@ const MOTION_AT_REST = `
   [data-motion-state] { opacity: 1 !important; translate: none !important; }
 `;
 
-/** The axe violations of the open page, one line each: "rule: targets". */
+/** axe's findings, one line each: "rule: targets". */
+const lines = (
+  violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
+): string[] =>
+  violations.map(
+    ({ id, nodes }) =>
+      `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`,
+  );
+
+/**
+ * The axe violations of the open page with every block at rest and shown
+ * (MOTION_AT_REST), one line each: "rule: targets".
+ */
 export async function axeViolations(page: Page): Promise<string[]> {
   const rest = await page.addStyleTag({ content: MOTION_AT_REST });
   const { violations } = await new AxeBuilder({ page })
@@ -79,8 +91,17 @@ export async function axeViolations(page: Page): Promise<string[]> {
     .analyze();
   await rest.evaluate((style) => style.parentNode?.removeChild(style));
 
-  return violations.map(
-    ({ id, nodes }) =>
-      `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`,
-  );
+  return lines(violations);
+}
+
+/**
+ * The axe violations of the open page as the visitor has it now, with
+ * motion running: nothing is held or shown for the check. A block that is
+ * half faded at this moment fails the contrast of its text.
+ */
+export async function axeViolationsAsSeen(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  return lines(violations);
 }
