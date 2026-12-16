@@ -422,7 +422,11 @@ export type ProjectDetail = {
   visual: VisualMotif | null;
   /** The service the project belongs to, for the link to its page. */
   service: { title: string; slug: string } | null;
-  /** The projects before and after this one in the admin panel's order. */
+  /**
+   * The projects before and after this one in the admin panel's order, as a
+   * circle: before the first one comes the last. Of two projects the other
+   * one is only the next, so it does not stand there twice.
+   */
   previous: ProjectCard | null;
   next: ProjectCard | null;
   /** The project's slug in every language, for alternates and the language switch. */
@@ -469,9 +473,9 @@ export const getProject = cache(
     if (!project) return null;
 
     const service = services.find(({ id }) => id === match.serviceId);
-    const neighbour = (at: number): ProjectCard | null => {
-      const item = projects[at];
-      if (!item) return null;
+    const neighbour = (step: 1 | -1): ProjectCard | null => {
+      const item = projects.at((index + step) % projects.length);
+      if (!item || item.id === match.id) return null;
       const { serviceId: _, ...card } = item;
       return card;
     };
@@ -489,8 +493,8 @@ export const getProject = cache(
       solution: paragraphs(project.solution),
       visual: toVisual(project.visual),
       service: service ? { title: service.title, slug: service.slug } : null,
-      previous: neighbour(index - 1),
-      next: neighbour(index + 1),
+      previous: projects.length > 2 ? neighbour(-1) : null,
+      next: neighbour(1),
       slugs: slugsOf(projectSlugs, match.id, slug),
       meta: {
         title: project.meta?.title ?? null,

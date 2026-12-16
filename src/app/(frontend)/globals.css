@@ -231,6 +231,11 @@
     font-size: var(--text-body);
     font-weight: var(--text-body--font-weight);
     line-height: var(--text-body--line-height);
+    /*
+     * Zilla Slab draws old-style digits by default: in "1989", a phone
+     * number or a step's circle they stand at different heights.
+     */
+    font-variant-numeric: lining-nums;
   }
 
   h1,
@@ -241,6 +246,13 @@
   h6 {
     font-family: var(--font-display);
     font-weight: var(--text-h4--font-weight);
+    /* Lines of about the same length, no last line of one word. */
+    text-wrap: balance;
+  }
+
+  /* The introductions of the pages do not end in a line of one word. */
+  .text-lead {
+    text-wrap: pretty;
   }
 
   /* Raw headings (for example from Payload rich text) get the scale too. */
@@ -280,6 +292,16 @@
   a:hover,
   a[data-pin="hover"] {
     color: var(--color-tannengruen-dunkel);
+  }
+
+  a,
+  button {
+    @apply soft-colors;
+  }
+
+  /* A phone number stays on one line. */
+  a[href^="tel:"] {
+    white-space: nowrap;
   }
 
   /*
@@ -330,6 +352,21 @@
  */
 @utility focus-ring-light {
   --focus-ring-color: var(--color-weiss);
+}
+
+/*
+ * The hover color comes softly, not at once (AGENTS.md rule 13, reactions
+ * of 150 to 300ms). Links and buttons have it from the base styles; a
+ * heading or a card that changes its color with the link around it takes
+ * the class. Only colors, and not the focus ring: that is there at once.
+ */
+@utility soft-colors {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-duration: 200ms;
+    transition-property:
+      color, background-color, border-color, text-decoration-color;
+    transition-timing-function: ease-out;
+  }
 }
 
 /*

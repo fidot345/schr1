@@ -17,7 +17,7 @@ type AboutIntroProps = {
  * The top of /ueber-uns, BRIEF.md section 2: the story from 1989 to today
  * and under it a line with the mark "Meisterbetrieb", laid out like the top
  * of a service page: from lg the text on the left and the picture on the
- * right, bottom edges level; below lg the picture under the text. The
+ * right, top edges level; below lg the picture under the text. The
  * picture is drawn in code (TiltVisual) and stands alone, so it is an
  * image with its caption. Without a motif in the admin panel the text
  * stands alone.
@@ -33,9 +33,9 @@ export function AboutIntro({ title, story, visual }: AboutIntroProps) {
     >
       <Container
         data-motion="enter-stagger"
-        className="flex flex-col gap-10 lg:flex-row lg:items-end lg:gap-12"
+        className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-12"
       >
-        <div className="min-w-0 lg:flex-[1_1_400px] lg:pb-2">
+        <div className="min-w-0 lg:flex-[1_1_400px]">
           <h1 id="ueber-uns-titel" className="font-display text-h1">
             {title}
           </h1>
@@ -59,7 +59,7 @@ export function AboutIntro({ title, story, visual }: AboutIntroProps) {
           <div className="min-w-0 lg:flex-[1.4_1_520px]">
             <TiltVisual
               motif={visual}
-              frameClassName="aspect-4/5 md:aspect-3/2"
+              frameClassName="aspect-4/3 md:aspect-3/2"
             />
           </div>
         ) : null}

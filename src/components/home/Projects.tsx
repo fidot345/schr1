@@ -33,13 +33,17 @@ function ProjectCard({ project, size }: ProjectCardProps) {
     >
       <CodeVisual
         motif={project.visual}
-        frameClassName={large ? "h-80 md:h-130" : "h-52.5"}
+        frameClassName={
+          large
+            ? "h-80 md:h-130"
+            : "h-52.5 md:aspect-4/3 md:h-auto lg:aspect-auto lg:h-52.5"
+        }
         decorative
       />
       <div>
         <h3
           className={cn(
-            "font-display group-hover:text-tannengruen-dunkel group-hover:underline",
+            "soft-colors font-display group-hover:text-tannengruen-dunkel group-hover:underline",
             large ? "text-h3" : "text-h4",
           )}
         >
@@ -58,8 +62,9 @@ function ProjectCard({ project, size }: ProjectCardProps) {
 }
 
 /**
- * "Ausgewählte Projekte", mockup 01e: one big project on the left and two
- * small ones stacked on the right; in one column when the row is too narrow.
+ * "Ausgewählte Projekte", mockup 01e: from lg one big project on the left
+ * and two small ones stacked on the right; on a tablet the two small ones
+ * stand side by side under the big one, in 4:3; on the phone one column.
  * The id "projekte" is the target of "Animation überspringen", so the
  * section stays even without projects.
  */
@@ -77,11 +82,12 @@ export function Projects({ projects }: ProjectsProps) {
           reveal
         />
         {featured ? (
-          <div data-motion="stagger" className="mt-10 flex flex-wrap gap-8">
-            <div className="flex min-w-0 flex-[7_1_480px] flex-col">
-              <ProjectCard project={featured} size="large" />
-            </div>
-            <div className="flex min-w-0 flex-[5_1_340px] flex-col gap-8">
+          <div
+            data-motion="stagger"
+            className="mt-10 grid gap-8 lg:grid-cols-[7fr_5fr]"
+          >
+            <ProjectCard project={featured} size="large" />
+            <div className="grid content-start gap-8 md:grid-cols-2 lg:grid-cols-1">
               {more.map((project) => (
                 <ProjectCard key={project.id} project={project} size="small" />
               ))}

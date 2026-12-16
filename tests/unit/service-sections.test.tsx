@@ -9,7 +9,13 @@ import { ServiceProjects } from "@/components/services/ServiceProjects";
 import type { ServiceCard } from "@/lib/content";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
+import {
+  classesOf,
+  drawingsOf,
+  otherImagesOf,
+  render,
+  tagWithId,
+} from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -137,15 +143,14 @@ describe("ServiceIntro", () => {
     expect(kitchens).toMatch(/href="\/anfrage\?typ=kueche"[^>]*>Projekt/);
   });
 
-  it("draws the service's motif as an image with its caption, 4:5 on the phone and 3:2 from md", () => {
+  it("draws the service's motif as an image with its caption, 4:3 on the phone and 3:2 from md", () => {
     const [frame] = visuals(html);
 
     expect(otherImagesOf(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
     expect(drawingsOf(html)).toHaveLength(1);
     expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
-    expect(frame).toContain("aspect-4/5");
-    expect(frame).toContain("md:aspect-3/2");
+    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
   });
 
   it("has the English caption on /en and an empty frame without a motif", () => {
@@ -246,6 +251,37 @@ describe("ServiceProjects", () => {
     expect(visuals(html)).toHaveLength(1);
     expect(visuals(html)[0]).toContain('aria-hidden="true"');
     expect(html).not.toContain('role="img"');
+  });
+
+  it("fills the row: one wide card, two columns, three columns", () => {
+    const projects = (length: number) =>
+      Array.from({ length }, (_, index) => ({
+        id: index + 1,
+        title: `Referenz ${index + 1}`,
+        slug: `referenz-${index + 1}`,
+        objectType: "Altbau",
+        year: 2024,
+        visual: null,
+      }));
+    const list = (length: number) =>
+      classesOf(
+        render(<ServiceProjects projects={projects(length)} />).match(
+          /<ul [^>]*>/,
+        )?.[0] ?? "",
+      );
+    const card = (length: number) =>
+      render(<ServiceProjects projects={projects(length)} />).match(
+        /<a href="\/referenzen\/referenz-1"[^>]*>/,
+      )?.[0];
+
+    expect(list(1)).not.toContain("md:grid-cols-2");
+    expect(card(1)).toContain("md:grid-cols-2");
+    expect(list(2)).toContain("md:grid-cols-2");
+    expect(list(2)).not.toContain("lg:grid-cols-3");
+    expect(card(2)).not.toContain("md:grid-cols-2");
+    expect(list(3)).toEqual(
+      expect.arrayContaining(["md:grid-cols-2", "lg:grid-cols-3"]),
+    );
   });
 
   it("is not there without projects", () => {

@@ -232,9 +232,9 @@ test.describe("pictures drawn in code", () => {
       await expectDrawing(top, messages.Visuals.kueche);
       // The neighbours are cards: decorative, named by their heading.
       const more = page.locator('section[aria-labelledby="weitere-titel"]');
-      await expectCardDrawings(more, 1);
+      await expectCardDrawings(more, 2);
       // No other picture in the page.
-      await expect(main.locator("img")).toHaveCount(2);
+      await expect(main.locator("img")).toHaveCount(3);
       await expect(
         page.getByRole("heading", { name: photos, exact: true }),
       ).toHaveCount(0);
@@ -267,7 +267,7 @@ test.describe("language switch on a project page at 1440 px", () => {
 });
 
 test.describe("a project page", () => {
-  test("has the facts, the link to its service and the next project", async ({
+  test("has the facts, the link to its service and the projects beside it", async ({
     page,
   }) => {
     await page.goto("/referenzen/wohnkueche-in-eiche");
@@ -280,30 +280,35 @@ test.describe("a project page", () => {
     await expect(
       page.locator("dd").getByRole("link", { name: "Küchen" }),
     ).toHaveAttribute("href", "/leistungen/kuechen");
+    const story = page.getByRole("region", {
+      name: "Die Aufgabe Unsere Lösung",
+    });
     await expect(
-      page.getByRole("region", { name: "Die Aufgabe" }),
+      story.getByRole("heading", { level: 2, name: "Die Aufgabe" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "Unsere Lösung" }),
+      story.getByRole("heading", { level: 2, name: "Unsere Lösung" }),
     ).toBeVisible();
-    // The first project in the order has no previous one.
+    // The projects are a circle: before the first one comes the last.
     const more = page.getByRole("region", { name: "Weitere Referenzen" });
-    await expect(more.getByRole("link")).toHaveCount(1);
-    await expect(more.getByRole("link")).toContainText("Nächste Referenz");
+    await expect(more.getByRole("link")).toHaveCount(2);
+    await expect(more.getByRole("link").first()).toContainText(
+      "Badmöbel aus Massivholz",
+    );
   });
 });
 
 /*
  * "Weitere Referenzen" on the first, a middle and the last project (the
- * seed's order: Wohnküche first, Badmöbel last). A pair stands side by
- * side; one neighbour stands in the middle, as wide as in a pair, with no
- * empty cell beside it. On a phone each card takes the width.
+ * seed's order: Wohnküche first, Badmöbel last): always a pair, side by
+ * side, since the projects are a circle. On a phone each card takes the
+ * width.
  */
 const NEIGHBOURS = [
   {
     path: "/referenzen/wohnkueche-in-eiche",
     region: "Weitere Referenzen",
-    labels: ["Nächste Referenz"],
+    labels: ["Vorherige Referenz", "Nächste Referenz"],
   },
   {
     path: "/referenzen/garderobe-mit-sitzbank",
@@ -313,12 +318,12 @@ const NEIGHBOURS = [
   {
     path: "/referenzen/badmoebel-aus-massivholz",
     region: "Weitere Referenzen",
-    labels: ["Vorherige Referenz"],
+    labels: ["Vorherige Referenz", "Nächste Referenz"],
   },
   {
     path: "/en/projects/bathroom-furniture-in-solid-wood",
     region: "More projects",
-    labels: ["Previous project"],
+    labels: ["Previous project", "Next project"],
   },
 ] as const;
 
@@ -337,9 +342,7 @@ const neighbourBoxes = (page: Page, region: string) =>
 
 test.describe("more projects on a project page", () => {
   for (const { path, region, labels } of NEIGHBOURS) {
-    test(`${path} shows ${labels.length === 2 ? "a pair" : "one neighbour in the middle"} at 1440 px`, async ({
-      page,
-    }) => {
+    test(`${path} shows a pair at 1440 px`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
       const more = page.getByRole("region", { name: region });
@@ -354,26 +357,21 @@ test.describe("more projects on a project page", () => {
       for (const card of cards) {
         expect(Math.abs(card.width - (list.width - 32) / 2)).toBeLessThan(2);
       }
-      if (cards.length === 2) {
-        expect(cards[0].top).toBe(cards[1].top);
-        expect(Math.abs(cards[0].left - list.left)).toBeLessThan(1);
-        expect(Math.abs(cards[1].right - list.right)).toBeLessThan(1);
-      } else {
-        const [card] = cards;
-        const leftGap = card.left - list.left;
-        const rightGap = list.right - card.right;
-        expect(Math.abs(leftGap - rightGap)).toBeLessThan(2);
-      }
+      expect(cards[0].top).toBe(cards[1].top);
+      expect(Math.abs(cards[0].left - list.left)).toBeLessThan(1);
+      expect(Math.abs(cards[1].right - list.right)).toBeLessThan(1);
     });
   }
 
-  test("one neighbour takes the width on a phone", async ({ page }) => {
+  test("each neighbour takes the width on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/referenzen/wohnkueche-in-eiche");
     const { list, cards } = await neighbourBoxes(page, "Weitere Referenzen");
 
-    expect(cards).toHaveLength(1);
-    expect(Math.abs(cards[0].width - list.width)).toBeLessThan(1);
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(Math.abs(card.width - list.width)).toBeLessThan(1);
+    }
   });
 });
 

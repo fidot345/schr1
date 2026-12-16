@@ -6,6 +6,7 @@ import type { Href, SlugTranslations } from "@/i18n/locale-switch-href";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { MobileMenu } from "./MobileMenu";
+import { NavLink } from "./NavLink";
 import { MAIN_NAVIGATION } from "./navigation";
 
 type HeaderProps = {
@@ -19,15 +20,13 @@ type HeaderProps = {
   translatedSlugs?: SlugTranslations;
 };
 
-const MENU_LINK_CLASS =
-  "block py-4 font-display text-h3 text-graphit no-underline hover:text-tannengruen-dunkel hover:underline";
-
 /**
  * The site header, mockup 01a (from 1280px) and 04 (phone and tablet).
  *
  * From xl: the full logo, the menu of five items, DE | EN and the request
  * button in one row, 77px with the line. Below xl: the compact logo and the
  * "Menü" button, 64px; the menu opens over the whole screen (MobileMenu).
+ * Both menus mark the page the visitor is on (NavLink).
  *
  * Sticky, with a Linie line underneath. Sticky works only inside the parent,
  * so the header must be a direct child of <body>; the vacation banner goes
@@ -75,12 +74,9 @@ export function Header({
           <ul className="flex gap-7 text-ui">
             {MAIN_NAVIGATION.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="block py-2 text-graphit no-underline hover:text-tannengruen-dunkel hover:underline"
-                >
+                <NavLink href={item.href} className="block py-2">
                   {tNavigation(item.label)}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -101,9 +97,12 @@ export function Header({
             <ul className="divide-y divide-linie">
               {MAIN_NAVIGATION.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className={MENU_LINK_CLASS}>
+                  <NavLink
+                    href={item.href}
+                    className="block py-4 font-display text-h3"
+                  >
                     {tNavigation(item.label)}
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </ul>

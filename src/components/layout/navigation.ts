@@ -17,6 +17,8 @@ export const MAIN_NAVIGATION = [
   { href: "/kontakt", label: "contact" },
 ] as const satisfies readonly NavigationItem[];
 
+export type MainPage = (typeof MAIN_NAVIGATION)[number]["href"];
+
 export const LEGAL_NAVIGATION = [
   { href: "/impressum", label: "imprint" },
   { href: "/datenschutz", label: "privacy" },
@@ -24,6 +26,19 @@ export const LEGAL_NAVIGATION = [
 
 /** Internal pathname from src/i18n/routing.ts, as next-intl's usePathname returns it. */
 export type Pathname = keyof typeof routing.pathnames;
+
+/**
+ * The aria-current of a menu item on the page with this route: "page" on
+ * the item's own page, "true" on a page below it (/leistungen/[slug],
+ * /karriere/danke), none elsewhere.
+ */
+export const menuCurrent = (
+  href: MainPage,
+  pathname: Pathname,
+): "page" | "true" | undefined => {
+  if (pathname === href) return "page";
+  return pathname.startsWith(`${href}/`) ? "true" : undefined;
+};
 
 /**
  * Pages without the mobile action bar: the ones with a form (request,

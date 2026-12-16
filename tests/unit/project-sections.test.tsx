@@ -295,7 +295,7 @@ describe("ProjectIntro", () => {
     expect(visuals(html)).toHaveLength(1);
     expect(drawingsOf(html)).toHaveLength(1);
     expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
-    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
     expect(
       render(
@@ -326,7 +326,7 @@ describe("ProjectIntro", () => {
 });
 
 describe("ProjectStory", () => {
-  it("is two sections, each named by its h2", () => {
+  it("is a Moos band named by its two h2, in the size of h3", () => {
     const html = render(
       <ProjectStory
         challenge={["Viel Stauraum.", "Keine Oberschränke."]}
@@ -334,9 +334,15 @@ describe("ProjectStory", () => {
       />,
     );
 
-    expect(html).toContain('aria-labelledby="aufgabe-titel"');
-    expect(html).toContain('aria-labelledby="loesung-titel"');
-    expect(tagWithId(html, "aufgabe-titel")).toMatch(/^<h2 /);
+    expect(html).toContain('aria-labelledby="aufgabe-titel loesung-titel"');
+    expect(html).toContain("bg-moos");
+    for (const id of ["aufgabe-titel", "loesung-titel"]) {
+      expect(tagWithId(html, id)).toMatch(/^<h2 /);
+      expect(tagWithId(html, id)).toContain("text-h3");
+    }
+    // Only the solution opens in the lead size.
+    expect(html).toMatch(/text-lead">Eine Schrankwand/);
+    expect(html.match(/text-lead/g)).toHaveLength(1);
     expect(html).toContain(">Die Aufgabe</h2>");
     expect(html).toContain(">Unsere Lösung</h2>");
     expect(html).toContain("Keine Oberschränke.");
@@ -346,6 +352,7 @@ describe("ProjectStory", () => {
   it("leaves out an empty part, and everything when both are empty", () => {
     const html = render(<ProjectStory challenge={["Text."]} solution={[]} />);
     expect(html).not.toContain("Unsere Lösung");
+    expect(html).toContain('aria-labelledby="aufgabe-titel"');
     expect(render(<ProjectStory challenge={[]} solution={[]} />)).toBe("");
   });
 });
@@ -375,7 +382,7 @@ describe("ProjectNeighbors", () => {
     expect(html).not.toContain("md:col-start-2");
   });
 
-  it("centres the only neighbour of the first and of the last project", () => {
+  it("centres the only neighbour, when there are two projects", () => {
     for (const html of [
       render(<ProjectNeighbors previous={null} next={next} />),
       render(<ProjectNeighbors previous={previous} next={null} />),

@@ -62,7 +62,6 @@ const COLORS: readonly ColorSwatch[] = [
 const VISUAL_FRAMES = [
   { key: "card", className: "aspect-4/3" },
   { key: "intro", className: "aspect-3/2" },
-  { key: "phone", className: "aspect-4/5" },
   { key: "small", className: "h-52.5" },
 ] as const;
 

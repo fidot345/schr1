@@ -47,6 +47,19 @@ describe("Stepper", () => {
     expect(html.split("font-bold")).toHaveLength(3);
   });
 
+  it("keeps the bars in one row on the phone, with the title of the current step only", () => {
+    const html = render(<Stepper steps={STEPS} current={3} />);
+    const items = html.split("<li").slice(1);
+
+    expect(html).toContain("grid-template-columns:repeat(3, minmax(0, 1fr))");
+    for (const other of items.slice(0, 2)) {
+      // Still there for a screen reader.
+      expect(classesOf(other)).toContain("max-md:sr-only");
+    }
+    expect(items[2]).not.toContain("sr-only");
+    expect(items[2]).toContain("col-span-full");
+  });
+
   it("speaks English on /en", () => {
     const html = render(<Stepper steps={STEPS} current={1} />, "en");
 
@@ -279,6 +292,8 @@ describe("RadioCards", () => {
         "min-h-15",
         "border-feldrand",
         "px-4.5",
+        "py-3",
+        "has-checked:py-2.75",
         "has-checked:border-2",
         "has-checked:border-tannengruen",
         "has-checked:bg-moos",

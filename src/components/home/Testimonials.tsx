@@ -12,8 +12,9 @@ type TestimonialsProps = {
 /**
  * "Was Kunden sagen", mockup 01i: the quotes in a row, each under a 2px
  * Tannengrün line. The quotation marks come from messages, so each language
- * has its own. As many columns as fit, 280px wide at least. No section
- * without testimonials.
+ * has its own. From lg as many columns as fit, 280px wide at least; below
+ * lg one under the other, so none stands alone in a row. No section without
+ * testimonials.
  */
 export function Testimonials({ testimonials }: TestimonialsProps) {
   const t = useTranslations("HomePage");
@@ -31,7 +32,7 @@ export function Testimonials({ testimonials }: TestimonialsProps) {
         />
         <div
           data-motion="stagger"
-          className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-10"
+          className="mt-10 grid gap-10 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]"
         >
           {testimonials.map((item) => (
             <figure

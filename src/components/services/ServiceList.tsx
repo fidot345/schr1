@@ -52,7 +52,7 @@ export function ServiceList({ services }: ServiceListProps) {
                   decorative
                 />
                 <div>
-                  <h2 className="font-display text-h3 group-hover:text-tannengruen-dunkel group-hover:underline">
+                  <h2 className="font-display text-h3 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
                     {service.title}
                   </h2>
                   <p className="mt-2 text-ui text-schiefer">

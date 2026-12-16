@@ -174,11 +174,42 @@ describe("getProject", () => {
     const project = await getProject("de", "wohnkueche-in-eiche");
 
     expect(project?.visual).toBe("kueche");
+    // Two projects: the other one stands there once, as the next.
     expect(project?.previous).toBeNull();
     expect(project?.next).toMatchObject({
       slug: "innentueren-fuer-einen-altbau",
       visual: "tuer",
     });
+    expect(
+      (await getProject("de", "innentueren-fuer-einen-altbau"))?.next,
+    ).toMatchObject({ slug: "wohnkueche-in-eiche" });
+  });
+
+  it("closes the circle: the last project is before the first one", async () => {
+    PROJECTS.push({ ...PROJECTS[1], id: 9, slug: "badmoebel" });
+    try {
+      const first = await getProject("de", "wohnkueche-in-eiche");
+      const last = await getProject("de", "badmoebel");
+
+      expect(first?.previous?.slug).toBe("badmoebel");
+      expect(first?.next?.slug).toBe("innentueren-fuer-einen-altbau");
+      expect(last?.previous?.slug).toBe("innentueren-fuer-einen-altbau");
+      expect(last?.next?.slug).toBe("wohnkueche-in-eiche");
+    } finally {
+      PROJECTS.pop();
+    }
+  });
+
+  it("has no neighbour when it is the only project", async () => {
+    const other = PROJECTS.pop();
+    try {
+      const project = await getProject("de", "wohnkueche-in-eiche");
+
+      expect(project?.previous).toBeNull();
+      expect(project?.next).toBeNull();
+    } finally {
+      if (other) PROJECTS.push(other);
+    }
   });
 
   it("reads the drawing and no photo field", async () => {

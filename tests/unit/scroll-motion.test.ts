@@ -187,3 +187,29 @@ describe("motion on a page", () => {
     expect(moving).toEqual([]);
   });
 });
+
+describe("the hover color", () => {
+  const utility = css.match(/@utility soft-colors \{[\s\S]*?\n\}/)?.[0] ?? "";
+
+  it("changes softly, in 150 to 300ms, and not with reduced motion", () => {
+    const duration = Number(
+      utility.match(/transition-duration: (\d+)ms;/)?.[1],
+    );
+    expect(duration).toBeGreaterThanOrEqual(150);
+    expect(duration).toBeLessThanOrEqual(300);
+    expect(utility.indexOf("transition-duration")).toBeGreaterThan(
+      utility.indexOf("@media (prefers-reduced-motion: no-preference)"),
+    );
+    expect(css).toMatch(/\n {2}a,\n {2}button \{\s*@apply soft-colors;/);
+  });
+
+  it("moves only colors, so the focus ring is there at once", () => {
+    const properties = utility.match(/transition-property:([^;]+);/)?.[1];
+    expect(properties?.split(",").map((name) => name.trim())).toEqual([
+      "color",
+      "background-color",
+      "border-color",
+      "text-decoration-color",
+    ]);
+  });
+});

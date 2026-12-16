@@ -122,7 +122,7 @@ describe("CareersIntro", () => {
     expect(visuals(html)).toHaveLength(1);
     expect(drawingsOf(html)).toHaveLength(1);
     expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
 
@@ -429,7 +429,7 @@ describe("AboutIntro", () => {
     expect(visuals(html)).toHaveLength(1);
     expect(drawingsOf(html)).toHaveLength(1);
     expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(frame).toContain("aspect-4/5 md:aspect-3/2");
+    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
     expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
   });
 });

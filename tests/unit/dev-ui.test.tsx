@@ -154,7 +154,7 @@ describe("/dev/ui", () => {
     ["de", de],
     ["en", en],
   ] as const)(
-    "shows every picture drawn in code in the four frames of the pages, in %s",
+    "shows every picture drawn in code in the three frames of the pages, in %s",
     async (locale, messages) => {
       vi.stubEnv("NODE_ENV", "development");
       const html = render(await DevUiPage(props(locale)), locale);
@@ -169,11 +169,11 @@ describe("/dev/ui", () => {
       }
       const rows = VISUAL_MOTIFS.length;
       expect(html).toContain(`>${messages.DevUi.visuals.note}</p>`);
-      expect(html.split("relief-frame").length - 1).toBe(rows * 4);
-      expect(html.split("visual-frame").length - 1).toBe(rows * 4);
+      expect(html.split("relief-frame").length - 1).toBe(rows * 3);
+      expect(html.split("visual-frame").length - 1).toBe(rows * 3);
       expect(
         html.match(/<div aria-hidden="true" class="visual-frame/g),
-      ).toHaveLength(rows * 3);
+      ).toHaveLength(rows * 2);
     },
   );
 
