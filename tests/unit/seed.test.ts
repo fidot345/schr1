@@ -49,6 +49,24 @@ describe("seed content", () => {
     expect(motifs).toContain(homePage.careersVisual);
   });
 
+  it("gives every project a drawing of its own, so no two cards of /referenzen are alike", () => {
+    const drawings = projects.map(({ visual }) => visual);
+    expect(new Set(drawings).size).toBe(projects.length);
+    // A service shares a drawing with one of its projects at most.
+    expect(
+      Object.fromEntries(
+        projects.map(({ text, visual }) => [text.de.slug, visual]),
+      ),
+    ).toEqual({
+      "wohnkueche-in-eiche": "kueche",
+      "einbauschrank-unter-der-dachschraege": "dachschraege",
+      "garderobe-mit-sitzbank": "garderobe",
+      "innentueren-fuer-einen-altbau": "tuer",
+      "buecherwand-im-wohnzimmer": "buecherwand",
+      "badmoebel-aus-massivholz": "badmoebel",
+    });
+  });
+
   it("starts every scene caption with the step's name", () => {
     for (const lang of langs) {
       for (const caption of homePage.text[lang].sceneCaptions) {

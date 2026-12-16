@@ -424,7 +424,11 @@
     "kueche": "Drawing of a kitchen with handleless fronts in light wood, lit open shelves and a tall cupboard",
     "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth; the left door stands open, with folded linen on the shelves",
     "tuer": "Drawing of a wooden door with four horizontal panels and a lever handle in sunlight",
-    "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway"
+    "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway",
+    "dachschraege": "Drawing of a white built-in wardrobe whose top edge follows the sloping roof: drawers on the low side, open shelves, a clothes rail and tall doors, with a dressing table beside it",
+    "garderobe": "Drawing of a hallway unit in oak: a shallow slatted bench with shoes underneath, hooks with jackets and a shelf above",
+    "badmoebel": "Drawing of a wall-hung vanity in solid wood with a countertop basin and a mirror above it on the tiled wall",
+    "buecherwand": "Drawing of a white bookcase from floor to ceiling, built around a wooden door in the middle"
   },
   "DevUi": {
     "metaTitle": "UI components",

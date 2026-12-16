@@ -213,8 +213,33 @@ test.describe("pictures drawn in code", () => {
       await page.goto(path);
       const list = page.getByRole("region", { name: title });
 
-      // Every seeded project has a motif: no empty frame.
+      // Every seeded project has a motif: no empty frame, and a drawing of
+      // its own: no two cards alike.
       await expectCardDrawings(list, 6);
+      const files = await list
+        .locator("img")
+        .evaluateAll((images) =>
+          images.map((image) => image.getAttribute("src")),
+        );
+      expect(new Set(files).size).toBe(6);
+    });
+  }
+
+  for (const [slug, motif] of [
+    ["einbauschrank-unter-der-dachschraege", "dachschraege"],
+    ["garderobe-mit-sitzbank", "garderobe"],
+    ["buecherwand-im-wohnzimmer", "buecherwand"],
+    ["badmoebel-aus-massivholz", "badmoebel"],
+  ] as const) {
+    test(`/referenzen/${slug} shows its own drawing, named in words`, async ({
+      page,
+    }) => {
+      await page.goto(`/referenzen/${slug}`);
+
+      await expectDrawing(
+        page.locator('section[aria-labelledby="referenz-titel"]'),
+        de.Visuals[motif],
+      );
     });
   }
 

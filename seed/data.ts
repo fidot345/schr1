@@ -313,7 +313,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2025,
-    visual: "schrank",
+    visual: "dachschraege",
     order: 2,
     text: {
       de: {
@@ -343,7 +343,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2024,
-    visual: "schrank",
+    visual: "garderobe",
     order: 3,
     text: {
       de: {
@@ -403,7 +403,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "innenausbau",
     year: 2023,
-    visual: "ausbau",
+    visual: "buecherwand",
     order: 5,
     text: {
       de: {
@@ -433,7 +433,7 @@ export const projects: ProjectSeed[] = [
   {
     service: "schraenke-und-moebel",
     year: 2023,
-    visual: "schrank",
+    visual: "badmoebel",
     order: 6,
     text: {
       de: {

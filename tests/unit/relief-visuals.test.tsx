@@ -538,6 +538,61 @@ describe("files of the drawings", () => {
     expect(classesOf(room)).toContain("fill-moos");
   });
 
+  it("shows each of the four projects by what its text tells", () => {
+    const count = (svg: string, name: string) =>
+      classesOf(svg).filter((c) => c === name).length;
+    const eaves = visualFile("dachschraege").svg;
+    const hallway = visualFile("garderobe").svg;
+    const bathroom = visualFile("badmoebel").svg;
+    const books = visualFile("buecherwand").svg;
+
+    // Under the eaves: white lacquer, the knobs turned in oak (two on each
+    // of five drawers, three on the doors, one on the table), clothes.
+    expect(count(eaves, "fill-weiss")).toBeGreaterThanOrEqual(20);
+    expect(count(eaves, "paint-sheen")).toBeGreaterThanOrEqual(14);
+    expect(classesOf(eaves)).toContain("fill-tannengruen");
+
+    // Hallway: oak above all, hooks of black steel, the mitred casing.
+    expect(count(hallway, "fill-holz")).toBeGreaterThanOrEqual(40);
+    expect(count(hallway, "fill-graphit")).toBeGreaterThanOrEqual(15);
+    expect(count(hallway, "paint-metal")).toBeGreaterThanOrEqual(5);
+
+    // Bathroom: walnut, a tap of steel, the joints of the tiles in one
+    // line, four dovetails in the side of the open drawer, a tiled floor.
+    expect(classesOf(bathroom)).toContain("stroke-graphit/30");
+    expect(count(bathroom, "paint-metal")).toBeGreaterThanOrEqual(6);
+    expect(count(bathroom, "stroke-linie")).toBe(1);
+    expect(count(bathroom, "fill-holz-dunkel/70")).toBe(4);
+    expect(
+      classesOf(
+        render(<CodeVisual motif="badmoebel" frameClassName={FRAME} />),
+      ),
+    ).toContain("floor-tiles");
+
+    // Bookcase: full rows, every spine a closed outline in a shared path.
+    const spines = [...books.matchAll(/ d="([^"]*)"/g)].flatMap(([, d]) => [
+      ...d.matchAll(/M[\d.-]+ [\d.-]+h[\d.]+v-[\d.]+h-[\d.]+z/g),
+    ]);
+    expect(spines.length).toBeGreaterThanOrEqual(120);
+  });
+
+  it.each(["dachschraege", "badmoebel", "buecherwand"] as const)(
+    "%s: roof, tiles and ceiling reach past the widest frame of the site",
+    (motif) => {
+      const {
+        size: [width, height],
+        bounds: [left, , right],
+        maxHeight,
+        center = 50,
+      } = MOTIFS[motif];
+      // A small project on the home page below md: 735 x 210 px.
+      const shown = ((735 / 210) * 100 * height) / maxHeight;
+
+      expect(left).toBeLessThan(width / 2 - (shown * center) / 100);
+      expect(right).toBeGreaterThan(width / 2 + (shown * (100 - center)) / 100);
+    },
+  );
+
   it("keeps the keys of repeated parts apart: none missing, no two alike", () => {
     // Two alike would stop svgMarkup (below); a missing one React reports.
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -132,6 +132,13 @@ export const VISUAL_MOTIF_LABELS: Record<
   schrank: { de: "Einbauschrank", en: "Built-in wardrobe" },
   tuer: { de: "Holztür", en: "Wooden door" },
   ausbau: { de: "Raum mit Holzverkleidung", en: "Room with wood panelling" },
+  dachschraege: {
+    de: "Schrank unter der Dachschräge",
+    en: "Wardrobe under the eaves",
+  },
+  garderobe: { de: "Garderobe mit Sitzbank", en: "Hallway unit with bench" },
+  badmoebel: { de: "Waschtisch im Bad", en: "Bathroom vanity" },
+  buecherwand: { de: "Bücherwand mit Tür", en: "Bookcase wall with door" },
 };
 
 const isVisualMotif = (value: unknown): value is VisualMotif =>
