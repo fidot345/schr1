@@ -166,7 +166,8 @@ export interface Service {
   /**
    * Appears on the service's cards and at the top of its page. Applies to both languages.
    */
-  visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
+  visual:
+    'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau' | 'dachschraege' | 'garderobe' | 'badmoebel' | 'buecherwand';
   /**
    * Kleinere Zahl steht weiter vorn.
    */
@@ -208,7 +209,8 @@ export interface Project {
   /**
    * Appears on the project's cards and at the top of its page. Applies to both languages.
    */
-  visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
+  visual:
+    'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau' | 'dachschraege' | 'garderobe' | 'badmoebel' | 'buecherwand';
   /**
    * Kleinere Zahl steht weiter vorn.
    */
@@ -643,7 +645,16 @@ export interface HomePage {
     /**
      * The large picture of the first screen. Applies to both languages.
      */
-    visual: 'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau';
+    visual:
+      | 'werkbank'
+      | 'kueche'
+      | 'schrank'
+      | 'tuer'
+      | 'ausbau'
+      | 'dachschraege'
+      | 'garderobe'
+      | 'badmoebel'
+      | 'buecherwand';
     /**
      * Bis zu drei kurze Zeilen, zum Beispiel „Meisterbetrieb“ + „seit 1989“. Ohne Einträge entfällt die Zeile.
      */
@@ -687,7 +698,19 @@ export interface HomePage {
     /**
      * Appears on the home page and on “About us”. Applies to both languages.
      */
-    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+    visual?:
+      | (
+          | 'werkbank'
+          | 'kueche'
+          | 'schrank'
+          | 'tuer'
+          | 'ausbau'
+          | 'dachschraege'
+          | 'garderobe'
+          | 'badmoebel'
+          | 'buecherwand'
+        )
+      | null;
     /**
      * Drei kurze Grundsätze für die Seite „Über uns“. Ohne Einträge entfällt der Block.
      */
@@ -708,7 +731,19 @@ export interface HomePage {
     /**
      * Appears on the home page and on “Careers”. Applies to both languages.
      */
-    visual?: ('werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau') | null;
+    visual?:
+      | (
+          | 'werkbank'
+          | 'kueche'
+          | 'schrank'
+          | 'tuer'
+          | 'ausbau'
+          | 'dachschraege'
+          | 'garderobe'
+          | 'badmoebel'
+          | 'buecherwand'
+        )
+      | null;
     /**
      * Bis zu vier Punkte für die Seite „Karriere“, in der Du-Form. Ohne Einträge entfällt der Block.
      */

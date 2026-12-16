@@ -70,7 +70,7 @@ const drawnLength = (vector: Point): number => {
  * The same numbers on every render, on the server and in tests: a small
  * seeded generator (mulberry32) for the wobble of the grain.
  */
-const seeded = (seed: number) => {
+export const seeded = (seed: number) => {
   let state = seed >>> 0;
   return (): number => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -439,6 +439,130 @@ export function Line({
     <path
       d={`M${points.map((point) => project(point).join(" ")).join("L")}`}
       className={cn("fill-none", className)}
+    />
+  );
+}
+
+/**
+ * A closed smooth line through the middles of the edges between the points,
+ * the points themselves as control points. A point given twice is a sharp
+ * corner. Written relative to the point before, as in smooth().
+ */
+const closedCurve = (points: readonly Point[]): string => {
+  const at = points.map((point) => {
+    const [x, y] = project(point);
+    return [roundFine(x), roundFine(y)] as const;
+  });
+  const middle = (index: number) => {
+    const [ax, ay] = at[index];
+    const [bx, by] = at[(index + 1) % at.length];
+    return [roundFine((ax + bx) / 2), roundFine((ay + by) / 2)] as const;
+  };
+  let [cx, cy] = middle(at.length - 1);
+  const curves = at.map(([px, py], index) => {
+    const [ex, ey] = middle(index);
+    const curve = numbers([px - cx, py - cy, ex - cx, ey - cy]);
+    [cx, cy] = [ex, ey];
+    return curve;
+  });
+  return `M${numbers(middle(at.length - 1))}q${curves.join(" ")}z`;
+};
+
+/**
+ * Something soft or round: cloth, a shoe, a basin. The outline is smooth
+ * (closedCurve), the light lies over the material as on a face.
+ */
+export function Soft({
+  points,
+  fill,
+  light = "front",
+  edge = true,
+}: {
+  points: readonly Point[];
+  /** fill-* of the material. */
+  fill: string;
+  light?: Paint;
+  /** Draw the outline (off for shadows). */
+  edge?: boolean;
+}) {
+  const d = closedCurve(points);
+  return (
+    <g>
+      <path d={d} className={fill} />
+      <path d={d} className={cn(PAINT[light], edge && EDGE)} />
+    </g>
+  );
+}
+
+/** Points round an upright circle, for Soft. */
+export const ring = ([x, y, z]: Point, r: number): Point[] => {
+  // The line touches the edges between the points in their middles, so the
+  // points stand a little outside the circle.
+  const reach = r / Math.cos(Math.PI / 12);
+  return Array.from({ length: 12 }, (_, step) => {
+    const angle = (Math.PI * step) / 6;
+    return [x + reach * Math.cos(angle), y + reach * Math.sin(angle), z];
+  });
+};
+
+/** The corners of an upright rectangle, as on a wall, a door or a front. */
+export const rect = (
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  z: number,
+): readonly [Point, Point, Point, Point] => [
+  [x0, y0, z],
+  [x1, y0, z],
+  [x1, y1, z],
+  [x0, y1, z],
+];
+
+/** An outline on the drawing, after project(). */
+type Outline = readonly (readonly [number, number])[];
+
+/** The part of a polygon inside a convex one, both clockwise as drawn. */
+const within = (shape: Outline, opening: Outline): Outline =>
+  opening.reduce<Outline>((left, [ax, ay], index) => {
+    const [bx, by] = opening[(index + 1) % opening.length];
+    const side = ([x, y]: readonly [number, number]): number =>
+      (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    return left.flatMap((point, at) => {
+      const next = left[(at + 1) % left.length];
+      const [here, there] = [side(point), side(next)];
+      const cut = here / (here - there);
+      const crossing = [
+        round(point[0] + (next[0] - point[0]) * cut),
+        round(point[1] + (next[1] - point[1]) * cut),
+      ] as const;
+      return [
+        ...(here >= 0 ? [point] : []),
+        ...(here * there < 0 ? [crossing] : []),
+      ];
+    });
+  }, shape);
+
+/**
+ * A flat part of the inside, seen through an opening of any convex shape in
+ * the front (Recess is the same for a rectangle): what lies past the edge
+ * of the opening is cut away by calculation, no clipPath. Both outlines run
+ * clockwise.
+ */
+export function Through({
+  opening,
+  points,
+  className,
+}: {
+  opening: readonly Point[];
+  points: readonly Point[];
+  className: string;
+}) {
+  const seen = within(points.map(project), opening.map(project));
+  return seen.length < 3 ? null : (
+    <polygon
+      points={seen.map((point) => point.join(",")).join(" ")}
+      className={className}
     />
   );
 }
