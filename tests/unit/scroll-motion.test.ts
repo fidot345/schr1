@@ -108,7 +108,8 @@ describe("motion on a page", () => {
     expect(appearing).toMatch(/backwards$/);
     expect(motionCss).not.toMatch(/infinite|alternate/);
     expect(script).toMatch(/removeAttribute\(STATE\)/);
-    expect(script).toContain('"animationend"');
+    // Ended or cut short, the state goes: both ways of `finished`.
+    expect(script).toMatch(/\.finished\.then\(done, done\)/);
     // The settings live in CSS: the script holds no time and no distance.
     expect(script.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(
       /\d\s*(ms|rem|em)\b|cubic-bezier/,

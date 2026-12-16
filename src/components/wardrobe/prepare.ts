@@ -38,11 +38,19 @@ export const buildsShadersAside = (gl: WebGLRenderer): boolean =>
   gl.extensions.has(PARALLEL_SHADERS);
 
 /** `building`, or SHADERS_WAIT, whichever ends first. */
-const builtOrLate = (building: Promise<unknown>): Promise<unknown> =>
-  Promise.race([
-    building,
-    new Promise((resolve) => setTimeout(resolve, SHADERS_WAIT)),
-  ]);
+async function builtOrLate(building: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      building,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, SHADERS_WAIT);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Has the graphics process build the shaders of everything in `scene` in
@@ -108,8 +116,10 @@ export function graphicsDone(
  * runs once with three's `render` swapped for its compileAsync, which
  * builds the shader of what would be drawn and draws nothing, and then
  * again for real once the shaders are there. Only three's public calls,
- * but it leans on how its filter draws (three 0.187): if the dry run
- * throws, the filter runs as three would run it.
+ * but it leans on how its filter draws (three 0.187). The stand-in for
+ * `render` never throws, so the filter always ends its dry run as it ends
+ * a real one, with the renderer as it found it; a shader that could not be
+ * built ahead is built by the real run, as three would build it.
  */
 export async function filteredLight(
   gl: WebGLRenderer,
@@ -124,20 +134,27 @@ export async function filteredLight(
     gl.render = (object, viewer) => {
       if (!(object instanceof Mesh) || seen.has(object.material)) return;
       seen.add(object.material);
-      building.push(gl.compileAsync(object, viewer));
+      try {
+        building.push(gl.compileAsync(object, viewer));
+      } catch {
+        // Left to the real run (a lost context has no shaders to build).
+      }
     };
     try {
       dry = filter.fromCubemap(cube);
-    } catch {
-      dry = undefined;
     } finally {
       gl.render = render;
     }
-    await builtOrLate(Promise.all(building));
+    await builtOrLate(Promise.allSettled(building));
     // What the filter asks the graphics process is answered at once.
     await graphicsDone(gl.getContext());
   }
-  return filter.fromCubemap(cube, dry);
+  try {
+    return filter.fromCubemap(cube, dry);
+  } catch (cause) {
+    dry?.dispose();
+    throw cause;
+  }
 }
 
 /**

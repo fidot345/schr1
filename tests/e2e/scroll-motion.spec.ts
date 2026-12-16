@@ -115,11 +115,47 @@ const unsettled = async (page: Page) =>
       block.motion !== "parallax" && (block.opacity !== 1 || block.shift !== 0),
   );
 
-/** Down to the end of the page, in one jump: every block is reached. */
+/**
+ * Down to the end of the page, in one jump: every block is reached. The
+ * scroll has stopped once the page has shown where it is, two frames on.
+ */
 async function scrollToEnd(page: Page) {
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
-  );
+  await page.evaluate(async () => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+}
+
+/**
+ * Has the page note, from its first moment on, every block that begins to
+ * appear while it is above the window: nobody would see that, the block
+ * has to stand there instead. Before the page opens; the answer reads how
+ * many did so far.
+ */
+async function noteAppearingAbove(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const above: Element[] = [];
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (!(target instanceof Element)) continue;
+        if (target.getAttribute("data-motion-state") !== "appearing") continue;
+        if (target.getBoundingClientRect().bottom <= 0) above.push(target);
+      }
+    }).observe(document, {
+      attributes: true,
+      attributeFilter: ["data-motion-state"],
+      subtree: true,
+    });
+    Object.assign(window, { appearedAbove: above });
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { appearedAbove: Element[] }).appearedAbove
+          .length,
+    );
 }
 
 /**
@@ -181,16 +217,31 @@ test.describe("with motion", () => {
         }
       }
 
-      // Below the window a block waits, not seen and a little lower.
-      const waiting = async () =>
+      // Below the window a block waits, not seen and a little lower: once
+      // the script has looked, none is left there as it stood.
+      const below = async () =>
         (await readBlocks(page)).filter(
           (block) => appears(block) && block.top > height + SHIFT,
         );
       await expect
-        .poll(async () => (await waiting()).map(({ state }) => state))
-        .toEqual((await waiting()).map(() => "waiting"));
-      for (const block of await waiting()) {
+        .poll(async () =>
+          (await below()).filter(({ state }) => state !== "waiting"),
+        )
+        .toEqual([]);
+      for (const block of await below()) {
         expect(block).toMatchObject({ opacity: 0, shift: SHIFT });
+      }
+      // The script has looked by now, and what is in the window stands as
+      // before: it never took a state.
+      for (const block of (await readBlocks(page)).filter(appears)) {
+        if (block.top < height && block.bottom > 0) {
+          expect(block).toMatchObject({
+            opacity: 1,
+            shift: 0,
+            animations: 0,
+            state: null,
+          });
+        }
       }
 
       // After a jump to the end every block is there, and nothing is left
@@ -217,53 +268,64 @@ test.describe("with motion", () => {
         .toBeGreaterThan(0);
 
       // The first block that waits comes into the window: it appears from
-      // nothing, 24px lower, in 500 to 700 ms, and is at rest within a second.
+      // nothing, 24px lower, in 500 to 700 ms, and is at rest within a
+      // second. The page itself notes each change of its state, so the
+      // test does not have to catch the half second in which it appears.
       const first = page.locator('[data-motion-state="waiting"]').first();
       await first.evaluate((element) => {
-        Object.assign(window, { firstBlock: element });
+        const changes: unknown[] = [];
+        new MutationObserver(() => {
+          const [animation] = element.getAnimations();
+          const timing = animation?.effect?.getTiming();
+          const [from] =
+            (animation?.effect as KeyframeEffect | undefined)?.getKeyframes() ??
+            [];
+          changes.push({
+            state: element.getAttribute("data-motion-state"),
+            at: performance.now(),
+            name: (animation as CSSAnimation | undefined)?.animationName,
+            duration: Number(timing?.duration ?? 0),
+            iterations: timing?.iterations,
+            from: from ? `${from.opacity} ${from.translate}` : undefined,
+            opacity: getComputedStyle(element).opacity,
+            translate: getComputedStyle(element).translate,
+          });
+        }).observe(element, {
+          attributes: true,
+          attributeFilter: ["data-motion-state"],
+        });
+        Object.assign(window, { blockChanges: changes });
         element.scrollIntoView({ block: "center", behavior: "instant" });
       });
-      const block = await page.evaluateHandle(
-        () => (window as unknown as { firstBlock: HTMLElement }).firstBlock,
-      );
+      type Change = {
+        state: string | null;
+        at: number;
+        name?: string;
+        duration: number;
+        iterations?: number;
+        from?: string;
+        opacity: string;
+        translate: string;
+      };
+      const changes = () =>
+        page.evaluate(
+          () => (window as unknown as { blockChanges: Change[] }).blockChanges,
+        );
       await expect
-        .poll(() => block.evaluate((element) => element.dataset.motionState))
-        .toBe("appearing");
-      const motion = await block.evaluate((element) => {
-        const [animation] = element.getAnimations();
-        const timing = animation?.effect?.getTiming();
-        const [from] =
-          (animation?.effect as KeyframeEffect | undefined)?.getKeyframes() ??
-          [];
-        return {
-          name: (animation as CSSAnimation | undefined)?.animationName,
-          duration: Number(timing?.duration),
-          iterations: timing?.iterations,
-          opacity: from?.opacity,
-          translate: from?.translate,
-        };
+        .poll(async () => (await changes()).map(({ state }) => state))
+        .toEqual(["appearing", null]);
+      const [appearing, stands] = await changes();
+      expect(appearing).toMatchObject({
+        name: "motion-reveal",
+        iterations: 1,
+        from: `0 0px ${SHIFT}px`,
       });
-      expect(motion.name).toBe("motion-reveal");
-      expect(motion.duration).toBeGreaterThanOrEqual(500);
-      expect(motion.duration).toBeLessThanOrEqual(700);
-      expect(motion.iterations).toBe(1);
-      expect(motion.opacity).toBe("0");
-      expect(motion.translate).toBe(`0px ${SHIFT}px`);
-
-      await page.waitForTimeout(AT_REST);
-      expect(
-        await block.evaluate((element) => ({
-          opacity: getComputedStyle(element).opacity,
-          translate: getComputedStyle(element).translate,
-          state: element.getAttribute("data-motion-state"),
-          animations: element.getAnimations().length,
-        })),
-      ).toEqual({
-        opacity: "1",
-        translate: "none",
-        state: null,
-        animations: 0,
-      });
+      expect(appearing.duration).toBeGreaterThanOrEqual(500);
+      expect(appearing.duration).toBeLessThanOrEqual(700);
+      expect(stands).toMatchObject({ opacity: "1", translate: "none" });
+      expect(stands.name).toBeUndefined();
+      expect(stands.at - appearing.at).toBeGreaterThanOrEqual(500);
+      expect(stands.at - appearing.at).toBeLessThanOrEqual(AT_REST);
 
       // Down to the end, a second at rest: every block is seen in full.
       await scrollToEnd(page);
@@ -290,12 +352,28 @@ test.describe("with motion", () => {
   test("a block passed in one jump stands when the visitor scrolls back", async ({
     page,
   }) => {
+    const appearedAbove = await noteAppearingAbove(page);
     await page.goto("/karriere");
     await expect
       .poll(() => page.locator('[data-motion-state="waiting"]').count())
       .toBeGreaterThan(1);
     await scrollToEnd(page);
     await page.waitForTimeout(AT_REST);
+
+    // What the jump passed stands above the window, and never appeared.
+    const passed = (await readBlocks(page)).filter(
+      (block) => appears(block) && block.bottom <= 0,
+    );
+    expect(passed.length).toBeGreaterThan(1);
+    for (const block of passed) {
+      expect(block).toMatchObject({
+        opacity: 1,
+        shift: 0,
+        animations: 0,
+        state: null,
+      });
+    }
+    expect(await appearedAbove()).toBe(0);
 
     const faded = await watchForFading(page);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -311,16 +389,30 @@ test.describe("with motion", () => {
   test("a page opened further down shows what is above it without motion", async ({
     page,
   }) => {
+    const appearedAbove = await noteAppearingAbove(page);
     await page.goto("/karriere#bewerben-titel");
     await expect(page.locator("#bewerben-titel")).toBeInViewport();
-    const above = (await readBlocks(page)).filter(
-      (block) => appears(block) && block.bottom <= 0,
-    );
-    expect(above.length).toBeGreaterThan(0);
-    for (const block of above) {
+    const above = async () =>
+      (await readBlocks(page)).filter(
+        (block) => appears(block) && block.bottom <= 0,
+      );
+    expect((await above()).length).toBeGreaterThan(0);
+    for (const block of await above()) {
       expect(block).toMatchObject({ opacity: 1, shift: 0, animations: 0 });
     }
+    // The same once the script has looked, whenever that was: none of them
+    // waits, appears or ever began to.
+    await page.waitForLoadState("load");
     await page.waitForTimeout(AT_REST);
+    for (const block of await above()) {
+      expect(block).toMatchObject({
+        opacity: 1,
+        shift: 0,
+        animations: 0,
+        state: null,
+      });
+    }
+    expect(await appearedAbove()).toBe(0);
     const faded = await watchForFading(page);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(300);
@@ -498,24 +590,28 @@ test.describe("forms", () => {
     const field = page.locator("#application-email");
     const block = page.locator("[data-motion='each'] > *", { has: field });
     await expect(block).toHaveAttribute("data-motion-state", "waiting");
+    // It comes in and starts to appear; held there, a little way in, so
+    // the test does not race the half second of its motion.
     await block.evaluate((element) => {
+      new MutationObserver(() => {
+        for (const animation of element.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 100;
+        }
+      }).observe(element, {
+        attributes: true,
+        attributeFilter: ["data-motion-state"],
+      });
       const top = element.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
         top: top - window.innerHeight + 70,
         behavior: "instant",
       });
     });
-    // It has just come in and is still appearing; held there for the test.
-    await expect(block).toHaveAttribute("data-motion-state", "appearing");
     const opacity = () =>
       block.evaluate((element) => Number(getComputedStyle(element).opacity));
-    await block.evaluate((element) => {
-      for (const animation of element.getAnimations()) {
-        animation.pause();
-        animation.currentTime = 100;
-      }
-    });
-    expect(await opacity()).toBeLessThan(0.9);
+    await expect.poll(opacity).toBeLessThan(0.9);
+    await expect(block).toHaveAttribute("data-motion-state", "appearing");
 
     await field.evaluate((element) => element.focus({ preventScroll: true }));
     expect(await opacity()).toBe(1);

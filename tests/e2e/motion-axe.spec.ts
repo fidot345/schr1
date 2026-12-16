@@ -65,11 +65,16 @@ for (const { name, width, height } of [
             top: document.body.scrollHeight,
             behavior: "instant",
           });
+          // The scroll has stopped once the page has shown where it is.
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
         });
         await page.waitForTimeout(AT_REST);
-        // Nothing is left waiting or half shown.
-        expect(await page.locator("[data-motion-state]").count()).toBe(0);
+        // axe sees the page as it is a second after the scroll stopped; by
+        // then nothing is left waiting or half shown either.
         expect(await axeViolationsAsSeen(page), "at the end").toEqual([]);
+        await expect(page.locator("[data-motion-state]")).toHaveCount(0);
       });
     }
   });

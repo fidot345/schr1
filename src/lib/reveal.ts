@@ -16,6 +16,9 @@ import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
  * - Passed in one jump (the End key, a link further down): it stands when
  *   the visitor scrolls back, without appearing.
  * - With the keyboard in it, it is seen in full at once.
+ *
+ * A browser that lacks any part of this (:focus-visible, the list of an
+ * element's animations) gets no script at all: every block stands.
  */
 
 /** The blocks that appear on their own. */
@@ -48,6 +51,12 @@ const REACHED = "1000000px 0px 0px 0px";
  * after the first). Returns how to stop; every block stands then.
  */
 export function watchReveals(): () => void {
+  if (
+    !CSS.supports("selector(:focus-visible)") ||
+    typeof Element.prototype.getAnimations !== "function"
+  ) {
+    return () => {};
+  }
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
   const known = new WeakSet<Element>();
 
@@ -59,16 +68,23 @@ export function watchReveals(): () => void {
       stand(block);
       return;
     }
-    const onEnd = (event: Event) => {
-      if (event.target !== block) return;
-      if ((event as AnimationEvent).animationName !== KEYFRAMES) return;
-      block.removeEventListener("animationend", onEnd);
-      block.removeEventListener("animationcancel", onEnd);
-      stand(block);
-    };
-    block.addEventListener("animationend", onEnd);
-    block.addEventListener("animationcancel", onEnd);
     block.setAttribute(STATE, APPEARING);
+    // Asking for its animations makes the browser start the one the rule
+    // gives it. Ended or cut short (the block hidden meanwhile), the block
+    // stands; so it does at once when no rule gave it one (in print).
+    const appearing = block
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === KEYFRAMES,
+      );
+    if (!appearing) {
+      stand(block);
+      return;
+    }
+    const done = () => stand(block);
+    appearing.finished.then(done, done);
   };
 
   const reached = new IntersectionObserver(

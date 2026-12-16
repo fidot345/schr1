@@ -413,7 +413,7 @@ function Surroundings({
     let filtered: Promise<void> | null = null;
     let gone = false;
     let target: WebGLCubeRenderTarget | null = null;
-    light.current = () => {
+    const filterOnce: Light = () => {
       filtered ??= filteredLight(gl, filter, cube.texture).then((result) => {
         target = result;
         if (gone) result.dispose();
@@ -421,9 +421,11 @@ function Surroundings({
       });
       return filtered;
     };
+    light.current = filterOnce;
     return () => {
       gone = true;
-      light.current = null;
+      // Only its own: a scene built anew may have put its light there.
+      if (light.current === filterOnce) light.current = null;
       scene.environment = null;
       target?.dispose();
       filter.dispose();
@@ -606,13 +608,16 @@ const PARTS_PER_TASK = 4;
  *    scene (shadows and the light all round for the first time), then one
  *    plain frame, which is timed;
  * 5. `onMeasured` hears how long that plain frame took the graphics
- *    process, in milliseconds, and answers with the step of the ladder of
- *    details the scene is shown with (lighter after a slow frame,
- *    SLOW_FRAME); once `step` is that step, one more frame is drawn with
- *    it.
+ *    process, in milliseconds; after a slow one the scene steps down
+ *    (SLOW_FRAME). With the detail it is then shown with (`show`), one
+ *    more frame is drawn.
  * Then `onReady`, and the section shows the canvas. Its frame is drawn by
  * then, so a browser without a graphics card has nothing to wait for when
  * it copies the canvas to the page.
+ *
+ * Each step runs once for a scene, whatever is rendered meanwhile. A
+ * context lost on the way ends the steps without a failure: ContextWatch
+ * has the scene built anew.
  */
 function Wardrobe({
   motion,
@@ -621,7 +626,7 @@ function Wardrobe({
   textureSize,
   anisotropy,
   light,
-  step,
+  show,
   onMeasured,
   onReady,
 }: {
@@ -631,8 +636,8 @@ function Wardrobe({
   textureSize: number;
   anisotropy: number;
   light: RefObject<Light | null>;
-  step: number;
-  onMeasured: (frameTime: number) => number;
+  show: boolean;
+  onMeasured: (frameTime: number) => void;
   onReady: () => void;
 }) {
   const gl = useThree((state) => state.gl);
@@ -651,11 +656,22 @@ function Wardrobe({
   // How many of the parts are in the scene.
   const [inScene, setInScene] = useState(0);
   const allInScene = woodSent && inScene >= PARTS.length;
-  // After the timed frame: the step the canvas is shown with, until it is.
-  const [shownWith, setShownWith] = useState<number | null>(null);
   // What went wrong in a step is thrown while rendering, for the boundary.
   const [failure, setFailure] = useState<{ cause: unknown } | null>(null);
   if (failure) throw failure.cause;
+  // Not what a lost context breaks (three builds no shader without one):
+  // that is no failure of the scene, it is built anew.
+  const fail = useCallback(
+    (cause: unknown) => {
+      if (!gl.getContext().isContextLost()) setFailure({ cause });
+    },
+    [gl],
+  );
+  // The callbacks as they are now: a new one does not start a step again.
+  const heard = useRef({ onMeasured, onReady });
+  useEffect(() => {
+    heard.current = { onMeasured, onReady };
+  });
 
   useEffect(() => {
     let stopped = false;
@@ -670,11 +686,11 @@ function Wardrobe({
       setFrameloop("never");
       setSent(textures);
     };
-    send().catch((cause: unknown) => setFailure({ cause }));
+    send().catch(fail);
     return () => {
       stopped = true;
     };
-  }, [gl, textures, setFrameloop]);
+  }, [gl, textures, setFrameloop, fail]);
 
   useEffect(() => {
     if (!woodSent || inScene >= PARTS.length) return;
@@ -691,9 +707,9 @@ function Wardrobe({
       // the graphics process things at once, and with work still waiting
       // there the page would wait for all of it (0.4 s measured).
       await graphicsDone(context);
-      if (stopped) return;
+      if (stopped || context.isContextLost()) return;
       await light.current?.();
-      if (stopped) return;
+      if (stopped || context.isContextLost()) return;
       // With the light in place: the shaders of the parts read it.
       await shadersBuilt(gl, scene, camera);
       // What the first frame asks the graphics process is answered at once.
@@ -707,41 +723,32 @@ function Wardrobe({
       const frameTime = await graphicsDone(context);
       // A context lost meanwhile: the scene is built anew and says so then.
       if (stopped || context.isContextLost()) return;
-      setShownWith(onMeasured(frameTime));
+      heard.current.onMeasured(frameTime);
     };
-    draw().catch((cause: unknown) => setFailure({ cause }));
+    draw().catch(fail);
     return () => {
       stopped = true;
       setFrameloop("demand");
     };
-  }, [
-    gl,
-    scene,
-    camera,
-    invalidate,
-    setFrameloop,
-    allInScene,
-    light,
-    onMeasured,
-  ]);
+  }, [gl, scene, camera, invalidate, setFrameloop, allInScene, light, fail]);
 
   useEffect(() => {
-    if (shownWith === null || shownWith !== step) return;
+    if (!show) return;
     let stopped = false;
-    const show = async () => {
+    const drawShown = async () => {
       const context = gl.getContext();
-      // With the detail of that step: a lighter one changes the canvas.
+      // With the detail the scene is shown with: a lighter one changes
+      // the canvas, and it comes with `show`, in one rendering.
       await frameDrawn(invalidate);
       await graphicsDone(context);
       if (stopped || context.isContextLost()) return;
-      setShownWith(null);
-      onReady();
+      heard.current.onReady();
     };
-    show().catch((cause: unknown) => setFailure({ cause }));
+    drawShown().catch(fail);
     return () => {
       stopped = true;
     };
-  }, [gl, invalidate, shownWith, step, onReady]);
+  }, [gl, invalidate, show, fail]);
 
   if (!woodSent) return null;
 
@@ -825,6 +832,8 @@ export default function WardrobeScene({
   const [step, setStep] = useState(0);
   const [measuring, setMeasuring] = useState(true);
   const [probing, setProbing] = useState(true);
+  // The plain frame of the canvas that is not shown yet has been timed.
+  const [measured, setMeasured] = useState(false);
   const [woodThere, setWoodThere] = useState(false);
   const measures = useRef(0);
   const light = useRef<Light | null>(null);
@@ -851,14 +860,15 @@ export default function WardrobeScene({
     [ladder],
   );
 
-  // The plain frame of the canvas that is not shown yet, SLOW_FRAME.
+  // The plain frame of the canvas that is not shown yet, SLOW_FRAME. The
+  // lighter step comes to the scene in the same rendering as `measured`.
   const onMeasured = useCallback(
     (frameTime: number) => {
       if (frameTime > SLOW_FRAME) {
         onFrameRate(1000 / frameTime);
         setProbing(false);
       }
-      return adaptation.current.step;
+      setMeasured(true);
     },
     [onFrameRate],
   );
@@ -882,6 +892,7 @@ export default function WardrobeScene({
       setStep(0);
       setMeasuring(true);
       setProbing(true);
+      setMeasured(false);
       setWoodThere(false);
       setLost(false);
       setBuild(builds.current);
@@ -976,7 +987,7 @@ export default function WardrobeScene({
             textureSize={Math.min(quality.textureSize, ceiling)}
             anisotropy={quality.anisotropy}
             light={light}
-            step={step}
+            show={measured && !woodThere}
             onMeasured={onMeasured}
             onReady={onWoodThere}
           />

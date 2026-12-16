@@ -96,7 +96,9 @@ const onScreen = (element: HTMLElement | null): boolean => {
  * seconds of a busy main thread on a device without a graphics card
  * (docs/upgrade-brief.md, defect 1). A page opened further down (a link to
  * a part of it, the browser bringing back the old position) counts as
- * scrolled.
+ * scrolled. A page put back to its top does not: coming from another page
+ * of the site, the router scrolls to the top of this one, and that is no
+ * visitor heading for the section.
  */
 function useApproach(element: RefObject<HTMLElement | null>): boolean {
   const [heading, setHeading] = useState(false);
@@ -104,14 +106,9 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const target = element.current;
     if (heading || !target) return;
-    let scrolled = window.scrollY > 0;
     let near = false;
     const decide = () => {
-      if (scrolled && near) setHeading(true);
-    };
-    const onScroll = () => {
-      scrolled = true;
-      decide();
+      if (near && window.scrollY > 0) setHeading(true);
     };
     const nearby = new IntersectionObserver(
       (entries) => {
@@ -125,11 +122,11 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
     });
     nearby.observe(target);
     inWindow.observe(target);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", decide, { passive: true });
     return () => {
       nearby.disconnect();
       inWindow.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", decide);
     };
   }, [element, heading]);
 
