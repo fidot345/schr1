@@ -97,7 +97,6 @@ The repository holds only [`.env.example`](.env.example), without values. The va
 |---|---|
 | `DATABASE_URI` | PostgreSQL connection string; for Neon, the pooled address (it contains `-pooler`) |
 | `PAYLOAD_SECRET` | Payload's secret that signs admin logins; a long random string |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob key; not read by the code since the photos were removed, may stay empty |
 | `RESEND_API_KEY` | Resend key, needed with `MAIL_TRANSPORT=resend` |
 | `MAIL_TO` | the address that receives requests and applications; the same as the Resend account's |
 | `MAIL_TRANSPORT` | `log`: mail is written to the server console (development, tests); `resend`: sent through Resend; empty or anything else: the forms do not send and show the phone number |

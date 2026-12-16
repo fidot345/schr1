@@ -25,7 +25,7 @@
 ## Стек (менять только по решению Фёдора)
 - Node.js 26 LTS, npm
 - Next.js 16 (App Router), React 19, TypeScript в строгом режиме
-- Payload CMS 3 в том же приложении, PostgreSQL на Neon, файлы в Vercel Blob
+- Payload CMS 3 в том же приложении, PostgreSQL на Neon; хранилища файлов нет (фото и загрузок на сайте нет)
 - Tailwind CSS 4, шрифты через `next/font`
 - next-intl: немецкий по умолчанию (без префикса в адресе), английский под `/en`
 - 3D: `three`, `@react-three/fiber`, `@react-three/drei`; GSAP + ScrollTrigger + `@gsap/react`; Lenis
