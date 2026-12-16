@@ -38,7 +38,8 @@ export async function generateMetadata({
 /**
  * Services, BRIEF.md section 2: a short introduction, the services larger
  * than on the home page, "So läuft Ihr Auftrag" with the request button.
- * The steps are the ones of the home page in Payload.
+ * The steps are the ones of the home page in Payload, the sentence next to
+ * the button is the home page's, too.
  */
 export default async function ServicesPage({ params }: PageProps) {
   const { locale } = await params;
@@ -47,9 +48,10 @@ export default async function ServicesPage({ params }: PageProps) {
   }
   setRequestLocale(locale);
 
-  const [services, home, trail] = await Promise.all([
+  const [services, home, t, trail] = await Promise.all([
     getServices(locale),
     getHomePage(locale),
+    getTranslations({ locale, namespace: "HomePage" }),
     breadcrumbs(locale, "/leistungen"),
   ]);
 
@@ -57,7 +59,7 @@ export default async function ServicesPage({ params }: PageProps) {
     <>
       <JsonLd data={trail} />
       <ServiceList services={services} />
-      <Process steps={home.processSteps} />
+      <Process steps={home.processSteps} note={t("processNote")} />
     </>
   );
 }

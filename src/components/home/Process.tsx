@@ -10,10 +10,7 @@ export type ProcessStep = { title: string; text: string };
 export type ProcessContent = {
   /** The four steps, from the measuring to the installation. */
   steps: ProcessStep[];
-  /**
-   * The sentence next to the button: how long it takes. Left out where the
-   * steps come from Payload, which has no field for it (the services page).
-   */
+  /** The sentence next to the button: how long it takes. */
   note?: string;
 };
 

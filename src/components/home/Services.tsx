@@ -49,7 +49,7 @@ export function Services({ services }: ServicesProps) {
                   decorative
                 />
                 <div>
-                  <h3 className="font-display text-h3 group-hover:text-tannengruen-dunkel group-hover:underline">
+                  <h3 className="font-display text-h3 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
                     {service.title}
                   </h3>
                   <p className="mt-2 text-ui text-schiefer">

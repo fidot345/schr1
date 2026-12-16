@@ -19,9 +19,10 @@ type JobsProps = Pick<CareersBlock, "title" | "paragraphs" | "visual"> & {
  * right the heading and text of the "Karriere" block, the open positions
  * between lines, each a link with an arrow, and two buttons. Below 856px of
  * width the picture goes on top. It is drawn in code (CodeVisual) and stands
- * alone, so it is an image with its caption. It keeps still: on the home
- * page only the Hero tilts. Without open positions only
- * the buttons stay: /karriere says how to apply anyway.
+ * alone, so it is an image with its caption; 4:3, so the wall above the
+ * bench stays low at every width. It keeps still: on the home page only the
+ * Hero tilts. Without open positions only the buttons stay: /karriere says
+ * how to apply anyway.
  */
 export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
   const t = useTranslations("HomePage");
@@ -32,7 +33,7 @@ export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
       <Container className="flex flex-wrap items-center gap-14">
         <CodeVisual
           motif={visual}
-          frameClassName="h-80 min-w-0 flex-[5_1_340px] md:h-130"
+          frameClassName="aspect-4/3 min-w-0 flex-[5_1_340px]"
           parallax
         />
         <div data-motion="reveal" className="min-w-0 flex-[7_1_460px]">
@@ -56,7 +57,7 @@ export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
                     className="group flex items-center gap-4 py-5 text-graphit no-underline"
                   >
                     <span className="min-w-0 flex-auto">
-                      <span className="block font-display text-h4 group-hover:text-tannengruen-dunkel group-hover:underline">
+                      <span className="block font-display text-h4 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
                         {job.title}
                       </span>
                       <span className="mt-0.5 block text-small text-schiefer">

@@ -12,12 +12,12 @@ type ProjectNeighborsProps = {
 
 /**
  * "zurück / weiter", BRIEF.md section 2: the projects before and after
- * this one in the admin panel's order, as small project cards. From md the
- * previous one is on the left and the next one on the right. The first and
- * the last project have one neighbour: its card stands in the middle, as
- * wide as in a pair, so no empty cell is left beside it. Four columns with
- * two per card make that middle. No section when the project is the only
- * one.
+ * this one in the admin panel's order, a circle (getProject), as small
+ * project cards. From md the previous one is on the left and the next one
+ * on the right. With only two projects there is one neighbour: its card
+ * stands in the middle, as wide as in a pair, so no empty cell is left
+ * beside it. Four columns with two per card make that middle. No section
+ * when the project is the only one.
  */
 export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
   const t = useTranslations("ProjectPage");

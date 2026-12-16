@@ -24,7 +24,7 @@ function JobRow({ job }: { job: JobListItem }) {
         className="group flex items-center gap-4 py-5 text-graphit no-underline"
       >
         <div className="min-w-0 flex-auto">
-          <h3 className="font-display text-h4 group-hover:text-tannengruen-dunkel group-hover:underline">
+          <h3 className="font-display text-h4 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
             {job.title}
           </h3>
           <p className="mt-0.5 text-small text-schiefer">{meta}</p>

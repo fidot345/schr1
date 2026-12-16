@@ -29,8 +29,9 @@ type RadioCardsProps = {
  * A choice of one among a few, as cards in a grid, mockup 03. Real radio
  * buttons inside a fieldset: the keyboard and screen readers work as usual.
  * The chosen card has a 2px Tannengrün frame on Moos and bold text; the
- * padding is one pixel less so the card does not grow. An error stands
- * under the cards, as under a field.
+ * padding is one pixel less so the card does not grow. A label of several
+ * lines keeps 12px to the frame above and below. An error stands under the
+ * cards, as under a field.
  */
 export function RadioCards({
   id,
@@ -51,7 +52,7 @@ export function RadioCards({
         {options.map(({ value, label }, index) => (
           <label
             key={value}
-            className="flex min-h-15 cursor-pointer items-center gap-3 rounded border border-feldrand bg-weiss px-4.5 text-ui hover:border-tannengruen-dunkel has-checked:border-2 has-checked:border-tannengruen has-checked:bg-moos has-checked:px-4.25 has-checked:font-bold"
+            className="soft-colors flex min-h-15 cursor-pointer items-center gap-3 rounded border border-feldrand bg-weiss px-4.5 py-3 text-ui hover:border-tannengruen-dunkel has-checked:border-2 has-checked:border-tannengruen has-checked:bg-moos has-checked:px-4.25 has-checked:py-2.75 has-checked:font-bold"
           >
             <input
               id={index === 0 ? id : undefined}

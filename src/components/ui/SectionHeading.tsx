@@ -32,7 +32,7 @@ export function SectionHeading({
         {link ? <TextLink href={link.href}>{link.label}</TextLink> : null}
       </div>
       {intro ? (
-        <p className="mt-4 max-w-[36em] text-schiefer">{intro}</p>
+        <p className="mt-4 max-w-[36em] text-pretty text-schiefer">{intro}</p>
       ) : null}
     </div>
   );

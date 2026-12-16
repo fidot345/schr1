@@ -218,10 +218,10 @@ describe("Section", () => {
     );
   });
 
-  it("keeps 128px above on the desktop and 64px on the phone", () => {
+  it("keeps 96px above on the desktop and 64px on the phone", () => {
     expect(classesOf(render(<Section labelledBy="a">x</Section>))).toEqual([
       "pt-16",
-      "md:pt-32",
+      "md:pt-24",
     ]);
   });
 
@@ -235,7 +235,22 @@ describe("Section", () => {
         ),
       ),
     ).toEqual(
-      expect.arrayContaining(["bg-moos", "md:py-24", "md:mt-32", "mt-16"]),
+      expect.arrayContaining(["bg-moos", "md:py-24", "md:mt-24", "mt-16"]),
+    );
+  });
+
+  it("puts a band right against the band before it", () => {
+    for (const variant of ["moos", "line"] as const) {
+      const html = render(
+        <Section variant={variant} labelledBy="a">
+          x
+        </Section>,
+      );
+      expect(html).toContain('data-band=""');
+      expect(html).toContain("[[data-band]+&amp;]:mt-0");
+    }
+    expect(render(<Section labelledBy="a">x</Section>)).not.toContain(
+      "data-band",
     );
   });
 

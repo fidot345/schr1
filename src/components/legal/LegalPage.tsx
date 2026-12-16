@@ -32,7 +32,7 @@ export function LegalPage({
     <Section
       labelledBy={titleId}
       topSpace="none"
-      className="pt-10 pb-16 md:pt-14 md:pb-32"
+      className="pt-10 pb-16 md:pt-14 md:pb-24"
     >
       <Container data-motion="enter-stagger">
         {/*

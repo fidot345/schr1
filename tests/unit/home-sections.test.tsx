@@ -611,6 +611,16 @@ describe("Projects", () => {
     }
   });
 
+  it("stands the two small cards side by side in 4:3 on a tablet, stacked from lg", () => {
+    expect(html).toContain("md:grid-cols-2 lg:grid-cols-1");
+    const [, ...small] = visuals(html);
+    for (const frame of small) {
+      expect(frame).toContain(
+        "md:aspect-4/3 md:h-auto lg:aspect-auto lg:h-52.5",
+      );
+    }
+  });
+
   it("writes the facts with the duration", () => {
     expect(html).toContain("Einfamilienhaus, 2025, 9 Wochen");
     expect(html).toContain("Altbau, 2024, 8 Wochen");
@@ -666,14 +676,14 @@ describe("Jobs", () => {
     expect(html).toContain("Für Werkstatt und Montage");
   });
 
-  it("draws the motif as an image with its caption, in the photo's frame", () => {
+  it("draws the motif as an image with its caption, in a 4:3 frame", () => {
     const [frame] = visuals(html);
 
     expect(images(html)).toEqual([]);
     expect(visuals(html)).toHaveLength(1);
     expect(drawingsOf(html)).toHaveLength(1);
     expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(frame).toContain("h-80 min-w-0 flex-[5_1_340px] md:h-130");
+    expect(frame).toContain("aspect-4/3 min-w-0 flex-[5_1_340px]");
   });
 
   it("lists the open positions as links with type, start and pay", () => {
@@ -776,6 +786,11 @@ describe("Testimonials", () => {
     const english = render(<Testimonials testimonials={testimonials} />, "en");
 
     expect(english).toContain("“Die Küche passt auf den Zentimeter.”");
+  });
+
+  it("has columns only from lg, so no quote stands alone in a row below", () => {
+    expect(html).toContain("lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]");
+    expect(html).not.toMatch(/[" ](md:)?grid-cols-/);
   });
 
   it("is left out without testimonials", () => {

@@ -14,10 +14,10 @@ type ProjectIntroProps = Pick<
  * The top of a project page, BRIEF.md section 2, laid out like the top of
  * a service page: from lg the title and the facts (Objekt, Jahr, Dauer,
  * Material and the link to the service) on the left and the cover on the
- * right, bottom edges level; below lg one column with the text first.
+ * right, top edges level; below lg one column with the text first.
  * The facts are rows with Linie between them, like the lists of
  * "Auf einen Blick". The cover is a picture drawn in code that tilts a
- * little under the mouse (TiltVisual), 4:5 on the phone and 3:2 from md;
+ * little under the mouse (TiltVisual), 4:3 on the phone and 3:2 from md;
  * it stands alone, so it is an image with its caption.
  */
 export function ProjectIntro({
@@ -42,9 +42,9 @@ export function ProjectIntro({
     >
       <Container
         data-motion="enter-stagger"
-        className="flex flex-col gap-10 lg:flex-row lg:items-end lg:gap-12"
+        className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-12"
       >
-        <div className="min-w-0 max-w-135 lg:flex-[1_1_400px] lg:pb-2">
+        <div className="min-w-0 max-w-135 lg:flex-[1_1_400px]">
           <h1 id="referenz-titel" className="font-display text-h1">
             {title}
           </h1>
@@ -75,7 +75,7 @@ export function ProjectIntro({
         <div className="min-w-0 lg:flex-[1.4_1_520px]">
           <TiltVisual
             motif={visual}
-            frameClassName="aspect-4/5 md:aspect-3/2"
+            frameClassName="aspect-4/3 md:aspect-3/2"
           />
         </div>
       </Container>

@@ -217,6 +217,34 @@ describe("Header", () => {
     );
   });
 
+  it("marks the current page in both menus, with a line and aria-current", () => {
+    expect(html).not.toMatch(/<a [^>]*aria-current/);
+
+    for (const [pathname, current] of [
+      ["/leistungen", "page"],
+      ["/leistungen/[slug]", "true"],
+    ]) {
+      route.pathname = pathname;
+      const page = render(
+        <Header companyName="Schreinerei Tannrieder" brandName="Tannrieder" />,
+      );
+      route.pathname = "/";
+
+      const links = page.match(/<a [^>]*aria-current[^>]*>/g) ?? [];
+      expect(links).toHaveLength(2);
+      for (const link of links) {
+        expect(link).toContain(`href="/leistungen" aria-current="${current}"`);
+        expect(classesOf(link)).toEqual(
+          expect.arrayContaining([
+            "aria-[current]:underline",
+            "aria-[current]:decoration-2",
+            "aria-[current]:decoration-tannengruen",
+          ]),
+        );
+      }
+    }
+  });
+
   it("is in English on /en", () => {
     const english = render(
       <Header companyName="Schreinerei Tannrieder" brandName="Tannrieder" />,
