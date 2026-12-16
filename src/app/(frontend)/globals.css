@@ -151,20 +151,15 @@
    * --motion-enter-opacity, not at 0: the text is there from the first frame
    * and counts as painted then (LCP).
    *
-   * Further down the animations follow the scroll, not the clock, so their
-   * "duration" is a distance: a block starts to appear once its top is
-   * --motion-start inside the bottom of the window and has fully appeared
-   * --motion-distance later. Each next item of a list starts
-   * --motion-stagger later. A picture drifts by --motion-parallax either way
-   * while it crosses the window.
+   * Further down a block appears once, as it comes into the window, by
+   * the clock too: in --motion-duration, each next item of a row
+   * --motion-delay later. It starts from nothing: it was not in the window
+   * before. A picture drifts by --motion-parallax either way while it
+   * crosses the window; that alone follows the scroll.
    */
   --motion-duration: 600ms;
   --motion-delay: 80ms;
   --motion-enter-opacity: 0.2;
-  /* 32px, 160px, 48px */
-  --motion-start: 2rem;
-  --motion-distance: 10rem;
-  --motion-stagger: 3rem;
   /* 24px, 14px */
   --motion-shift: 1.5rem;
   --motion-parallax: 0.875rem;
@@ -501,22 +496,24 @@
  * enter:         the block appears, rising a little;
  * enter-stagger: each child of the element does so, one after the other.
  *
- * As the page scrolls, for everything below:
- * reveal:   the block appears, rising a little, as it scrolls into view;
+ * As a block comes into the window, for everything below:
+ * reveal:   the block appears, rising a little;
  * stagger:  each child of the element does so, one after the other in a row;
  * each:     each child does so on its own, for items one under the other;
  * parallax: a picture drawn in code drifts a little against the text
  *           while it crosses the window. The whole frame moves, so the
  *           drawing stays on its floor.
  *
- * Only CSS: no JavaScript, so nothing is hidden waiting for a script, and
- * the first load of a page does not grow. A block is at rest when motion is
- * reduced and in print; what follows the scroll (animation-timeline:
- * view()) also where the browser cannot tie an animation to it. Before it
- * comes into view a block is transparent; once it has come in, it stays as
- * it is without the animation, also after a jump further down. Only opacity
- * and translate (a transform) move, so the layout never shifts. The
- * settings are the --motion-* tokens above.
+ * The first screen is only CSS. A block further down appears once and then
+ * stays as it is: a script (src/lib/reveal.ts) says where it stands with
+ * data-motion-state, "waiting" below the window and "appearing" as it
+ * comes in, and takes the state off once it has appeared. Nothing here
+ * hides a block without that state: without JavaScript every block
+ * stands, and so it does when motion is reduced and in print. Only the
+ * parallax follows the scroll (animation-timeline: view()), where the
+ * browser can tie an animation to it. Only opacity and translate (a
+ * transform) move, so the layout never shifts. The settings are the
+ * --motion-* tokens above.
  */
 @keyframes motion-enter {
   from {
@@ -585,55 +582,64 @@
       --motion-index: 3;
     }
 
+    /*
+     * Below the window, until it comes in: as the first frame of
+     * motion-reveal, so the block appears from where it waits.
+     */
+    [data-motion="reveal"][data-motion-state="waiting"],
+    [data-motion="stagger"] > [data-motion-state="waiting"],
+    [data-motion="each"] > [data-motion-state="waiting"] {
+      opacity: 0;
+      translate: 0 var(--motion-shift);
+    }
+
+    /* Once, by the clock; the script takes the state off when it has ended. */
+    [data-motion="reveal"][data-motion-state="appearing"],
+    [data-motion="stagger"] > [data-motion-state="appearing"],
+    [data-motion="each"] > [data-motion-state="appearing"] {
+      --motion-index: 0;
+
+      animation: motion-reveal var(--motion-duration) var(--motion-ease)
+        calc(var(--motion-index) * var(--motion-delay)) backwards;
+    }
+
+    /*
+     * The place of a child in its row, from md (48rem), where the items
+     * stand side by side: a grid of up to four columns starts each row
+     * anew; in a narrower grid a row starts a step later, still in order.
+     * Below md the items stand one under the other and come into view one
+     * by one anyway, so each starts at once.
+     */
+    @media (width >= 48rem) {
+      [data-motion="stagger"]
+        > [data-motion-state="appearing"]:nth-child(4n + 2) {
+        --motion-index: 1;
+      }
+
+      [data-motion="stagger"]
+        > [data-motion-state="appearing"]:nth-child(4n + 3) {
+        --motion-index: 2;
+      }
+
+      [data-motion="stagger"]
+        > [data-motion-state="appearing"]:nth-child(4n + 4) {
+        --motion-index: 3;
+      }
+    }
+
+    /*
+     * What the keyboard is on is seen in full at once, also at the bottom
+     * edge of the window (WCAG 2.4.7, 2.4.11); the script then takes the
+     * state off for good. Not :focus-within: a press of the mouse would
+     * move the button away from under the pointer.
+     */
+    [data-motion-state]:is(:focus-visible, :has(:focus-visible)) {
+      opacity: 1;
+      translate: none;
+      animation: none;
+    }
+
     @supports (animation-timeline: view()) {
-      [data-motion="reveal"],
-      [data-motion="stagger"] > *,
-      [data-motion="each"] > * {
-        --motion-index: 0;
-        --motion-from: calc(
-          var(--motion-start) +
-          var(--motion-index) *
-          var(--motion-stagger)
-        );
-
-        animation: motion-reveal auto var(--motion-ease) both;
-        animation-timeline: view();
-        animation-range: cover var(--motion-from) cover
-          calc(var(--motion-from) + var(--motion-distance));
-      }
-
-      /*
-       * The place of a child in its row, from md (48rem), where the items
-       * stand side by side: a grid of up to four columns starts each row
-       * anew; in a narrower grid a row starts a step later, still in order.
-       * Below md the items stand one under the other and come into view one
-       * by one anyway, so each starts at once.
-       */
-      @media (width >= 48rem) {
-        [data-motion="stagger"] > :nth-child(4n + 2) {
-          --motion-index: 1;
-        }
-
-        [data-motion="stagger"] > :nth-child(4n + 3) {
-          --motion-index: 2;
-        }
-
-        [data-motion="stagger"] > :nth-child(4n + 4) {
-          --motion-index: 3;
-        }
-      }
-
-      /*
-       * What the keyboard is on is seen in full at once, also at the bottom
-       * edge of the window (WCAG 2.4.7, 2.4.11). Not :focus-within: a press
-       * of the mouse would move the button away from under the pointer.
-       */
-      [data-motion="reveal"]:has(:focus-visible),
-      [data-motion="stagger"] > :is(:focus-visible, :has(:focus-visible)),
-      [data-motion="each"] > :is(:focus-visible, :has(:focus-visible)) {
-        animation: none;
-      }
-
       [data-motion="parallax"] {
         animation: motion-parallax auto linear both;
         animation-timeline: view();

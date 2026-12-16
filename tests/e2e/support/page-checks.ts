@@ -53,16 +53,23 @@ export async function openAndScroll(page: Page, path: string) {
 }
 
 /*
- * Motion (data-motion, AGENTS.md rule 13) leaves a block at the bottom edge
- * of the window half faded in until the page scrolls on, and the first
- * screen or the next step of a form for half a second; axe would measure
- * the contrast of that passing state. axe sees the blocks
- * as they come to rest instead: only these animations are held at their
- * end while it runs. Reduced motion would do it too, but it also swaps the
- * 3D scene for its picture, so the page under test would change.
+ * Motion (data-motion, AGENTS.md rule 13) keeps a block below the window
+ * out of sight until it comes in, and shows the first screen, a block
+ * that has just come in or the next step of a form half faded for half a
+ * second; axe would skip the one and measure the contrast of the passing
+ * state of the other. Here axe sees every block of the page as it comes to
+ * rest instead: the animations are held at their end and what waits is
+ * shown while it runs. Reduced motion would do it too, but it also swaps
+ * the 3D scene for its picture, so the page under test would change.
+ *
+ * What a visitor has on the screen with motion running, as the page opens
+ * and after a scroll to its end, is checked by tests/e2e/motion-axe.spec.ts
+ * (axeViolationsAsSeen).
  */
-const MOTION_AT_REST =
-  "[data-motion], [data-motion] > * { animation: none !important; }";
+const MOTION_AT_REST = `
+  [data-motion], [data-motion] > * { animation: none !important; }
+  [data-motion-state] { opacity: 1 !important; translate: none !important; }
+`;
 
 /** The axe violations of the open page, one line each: "rule: targets". */
 export async function axeViolations(page: Page): Promise<string[]> {
