@@ -17,7 +17,6 @@ describe("project rules", () => {
     expect(names).toEqual([
       "DATABASE_URI",
       "PAYLOAD_SECRET",
-      "BLOB_READ_WRITE_TOKEN",
       "RESEND_API_KEY",
       "MAIL_TO",
       "MAIL_TRANSPORT",

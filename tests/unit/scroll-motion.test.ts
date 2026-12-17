@@ -5,12 +5,14 @@ import { MOTIONS } from "@/lib/motion";
 
 /*
  * Motion on a page, AGENTS.md rule 13 and BRIEF.md "Движение": blocks
- * marked with data-motion appear as the page opens (its first screen) or as
- * they scroll into view, and pictures drift, in CSS alone. What the browser does with it is in
+ * marked with data-motion appear as the page opens (its first screen) or
+ * once as they come into the window (src/lib/reveal.ts says when), and
+ * pictures drift. What the browser does with it is in
  * tests/e2e/scroll-motion.spec.ts; here: the rules stand where they must.
  */
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
+const script = readFileSync("src/lib/reveal.ts", "utf8");
 
 /** Every .ts and .tsx file under `dir`. */
 function sourceFiles(dir: string): string[] {
@@ -46,7 +48,7 @@ describe("motion on a page", () => {
     }
   });
 
-  it("moves only on a screen and without reduced motion, with the scroll only where CSS ties it to it", () => {
+  it("moves only on a screen and without reduced motion, with the scroll only where CSS ties a picture to it", () => {
     const gate = motionCss.indexOf(
       "@media screen and (prefers-reduced-motion: no-preference)",
     );
@@ -54,17 +56,63 @@ describe("motion on a page", () => {
       "@supports (animation-timeline: view())",
     );
     const firstRule = motionCss.indexOf("[data-motion=");
-    const firstOfScroll = motionCss.search(
-      /\[data-motion="(reveal|stagger|each|parallax)"\]/,
-    );
 
     expect(gate).toBeGreaterThan(0);
     expect(firstRule).toBeGreaterThan(gate);
     expect(supports).toBeGreaterThan(gate);
-    expect(firstOfScroll).toBeGreaterThan(supports);
-    // Outside the gate nothing hides a block: no JavaScript is needed to see it.
+    // Only the drift of a picture follows the scroll; a block appears by
+    // the clock, once.
+    expect(motionCss.indexOf('[data-motion="parallax"]')).toBeGreaterThan(
+      supports,
+    );
+    expect(motionCss.match(/^\s*animation-timeline:/gm)).toHaveLength(1);
+    expect(motionCss.slice(gate, supports)).toMatch(
+      /\[data-motion="(reveal|stagger|each)"\]/,
+    );
+    // Outside the gate nothing hides a block.
     expect(css.slice(0, css.indexOf("@keyframes motion-enter"))).not.toMatch(
       /\[data-motion/,
+    );
+  });
+
+  it("hides a block only where the script has said it waits: without JavaScript every block stands", () => {
+    const rules = motionCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    const hiding = [...rules.matchAll(/([^{}]+)\{[^{}]*\bopacity: 0;[^{}]*\}/g)]
+      .map(([, selector]) => selector.trim())
+      .filter((selector) => selector !== "from");
+
+    expect(hiding).toHaveLength(1);
+    for (const selector of hiding[0].split(",")) {
+      expect(selector).toContain('[data-motion-state="waiting"]');
+    }
+    // The states of the script are the states of the rules.
+    for (const state of ["waiting", "appearing"]) {
+      expect(script).toContain(`"${state}"`);
+      expect(motionCss).toContain(`[data-motion-state="${state}"]`);
+    }
+    expect(script).toContain('"data-motion-state"');
+    expect(script).toContain('"motion-reveal"');
+    // It runs on every page of the site.
+    expect(
+      readFileSync("src/app/(frontend)/[locale]/layout.tsx", "utf8"),
+    ).toContain("<ScrollReveal />");
+  });
+
+  it("lets a block appear once and leaves nothing on it: no forwards fill, no loop, the state taken off", () => {
+    const appearing =
+      motionCss.match(
+        /\[data-motion-state="appearing"\] \{[^{}]*animation: ([^;]+);/,
+      )?.[1] ?? "";
+
+    expect(appearing).toMatch(/^motion-reveal var\(--motion-duration\)/);
+    expect(appearing).toMatch(/backwards$/);
+    expect(motionCss).not.toMatch(/infinite|alternate/);
+    expect(script).toMatch(/removeAttribute\(STATE\)/);
+    // Ended or cut short, the state goes: both ways of `finished`.
+    expect(script).toMatch(/\.finished\.then\(done, done\)/);
+    // The settings live in CSS: the script holds no time and no distance.
+    expect(script.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(
+      /\d\s*(ms|rem|em)\b|cubic-bezier/,
     );
   });
 
@@ -78,15 +126,12 @@ describe("motion on a page", () => {
     expect(new Set(properties)).toEqual(new Set(["opacity", "translate"]));
   });
 
-  it("takes its times, distances, shifts and curve from the --motion-* tokens", () => {
+  it("takes its times, shifts and curve from the --motion-* tokens", () => {
     const theme = css.slice(css.indexOf("@theme static {"));
     for (const token of [
       "--motion-duration",
       "--motion-delay",
       "--motion-enter-opacity",
-      "--motion-start",
-      "--motion-distance",
-      "--motion-stagger",
       "--motion-shift",
       "--motion-parallax",
       "--motion-ease",
@@ -95,6 +140,8 @@ describe("motion on a page", () => {
         new RegExp(`^\\s*${token}:`, "m"),
       );
     }
+    // The scroll distances of the old motion are gone with it.
+    expect(css).not.toMatch(/--motion-(start|distance|stagger|from)\b/);
     // No number of its own, apart from the md breakpoint of the stagger.
     const rules = motionCss
       .replace(/\/\*[\s\S]*?\*\//g, "")

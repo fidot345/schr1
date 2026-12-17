@@ -1,11 +1,11 @@
-import { useTexture } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useLoader, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
 import {
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
+  TextureLoader,
   TextureSource,
   Vector2,
 } from "three";
@@ -26,9 +26,14 @@ import { woodFiles } from "./quality";
  * Starts loading the wood for textures of `size` pixels, as soon as the
  * code of the scene is there (BRIEF.md "Загрузка"); the same list as
  * useWardrobeMaterials asks for, so one entry in the cache.
+ *
+ * fiber's own loader, not drei's useTexture: that one sends every texture
+ * to the graphics card in one go as soon as it has them, one task of
+ * several hundred milliseconds with the 2K wood. The scene sends them one
+ * by one (WardrobeScene).
  */
 export function preloadWood(size: number) {
-  useTexture.preload(woodFiles(size));
+  useLoader.preload(TextureLoader, woodFiles(size));
 }
 
 /** The relief of the oak, lightly brushed: the light runs along the rings. */
@@ -74,15 +79,22 @@ function atMost(texture: Texture, size: number): Texture {
  * card goes): less of both for a light scene (quality.ts). Suspends until
  * the textures are loaded; gives everything back to the graphics card
  * when the scene goes.
+ *
+ * The textures come back too, set up but not yet on the graphics card: the
+ * scene sends them there one by one before it draws the parts (BRIEF.md
+ * "Загрузка"), so the page is never held up for all four at once.
  */
 export function useWardrobeMaterials(
   metal: string,
   textureSize: number,
   anisotropy: number,
-): readonly MeshStandardMaterial[] {
+): {
+  materials: readonly MeshStandardMaterial[];
+  textures: readonly Texture[];
+} {
   const gl = useThree((state) => state.gl);
   const files = useMemo(() => woodFiles(textureSize), [textureSize]);
-  const loaded = useTexture(files);
+  const loaded = useLoader(TextureLoader, files);
   const textures = useMemo(
     () => loaded.map((texture) => atMost(texture, textureSize)),
     [loaded, textureSize],
@@ -130,13 +142,6 @@ export function useWardrobeMaterials(
     };
   }, [gl, textures, metal, anisotropy]);
 
-  // The wood goes to the graphics card now, while the still picture still
-  // stands, not in the first frame of the scroll: 2K textures and their
-  // mipmaps take a moment, a jolt in the scroll otherwise.
-  useLayoutEffect(() => {
-    for (const texture of textures) gl.initTexture(texture);
-  }, [gl, textures]);
-
   useEffect(
     () => () => {
       for (const material of all) material.dispose();
@@ -145,5 +150,5 @@ export function useWardrobeMaterials(
     [all, textures],
   );
 
-  return materials;
+  return { materials, textures };
 }

@@ -38,13 +38,13 @@ import {
 import { type SceneStep, STEP_RANGES } from "./steps";
 import { SCENE_HEADING, WardrobeStill } from "./WardrobeStill";
 
-/** three, fiber, drei and GSAP: loaded only when the section comes near. */
+/** three, fiber, drei and GSAP: loaded only when the visitor heads for the section. */
 const WardrobeScene = dynamic(() => import("./WardrobeScene"), { ssr: false });
 
 /** The step of the finished wardrobe, where the button comes. */
 const LAST_STEP = STEP_RANGES.length;
 
-/** The scene loads once the section is one screen away, BRIEF.md "Загрузка". */
+/** One screen above and below the window, BRIEF.md "Загрузка". */
 const NEAR = "100% 0px";
 
 const subscribeToReducedMotion = (onChange: () => void) => {
@@ -85,24 +85,52 @@ const onScreen = (element: HTMLElement | null): boolean => {
   return box !== undefined && box.bottom > 0 && box.top < window.innerHeight;
 };
 
-/** Whether `element` has come within one screen of the viewport. Stays true. */
-function useNear(element: RefObject<HTMLElement | null>): boolean {
-  const [near, setNear] = useState(false);
+/**
+ * Whether the visitor is heading for `element`, BRIEF.md "Загрузка": the
+ * page has been scrolled and the element is within one screen of the
+ * window, or the element stands in the window itself. Stays true.
+ *
+ * Being near is not enough. On a computer the panel starts less than a
+ * screen below the first one, so the 3D code used to load, build the scene
+ * and draw it while the page opened, before anybody had asked for it: two
+ * seconds of a busy main thread on a device without a graphics card
+ * (docs/upgrade-brief.md, defect 1). A page opened further down (a link to
+ * a part of it, the browser bringing back the old position) counts as
+ * scrolled. A page put back to its top does not: coming from another page
+ * of the site, the router scrolls to the top of this one, and that is no
+ * visitor heading for the section.
+ */
+function useApproach(element: RefObject<HTMLElement | null>): boolean {
+  const [heading, setHeading] = useState(false);
 
   useEffect(() => {
     const target = element.current;
-    if (near || !target) return;
-    const observer = new IntersectionObserver(
+    if (heading || !target) return;
+    let near = false;
+    const decide = () => {
+      if (near && window.scrollY > 0) setHeading(true);
+    };
+    const nearby = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+        near = entries[entries.length - 1]?.isIntersecting ?? false;
+        decide();
       },
       { rootMargin: NEAR },
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [element, near]);
+    const inWindow = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setHeading(true);
+    });
+    nearby.observe(target);
+    inWindow.observe(target);
+    window.addEventListener("scroll", decide, { passive: true });
+    return () => {
+      nearby.disconnect();
+      inWindow.disconnect();
+      window.removeEventListener("scroll", decide);
+    };
+  }, [element, heading]);
 
-  return near;
+  return heading;
 }
 
 export type WardrobeSectionProps = {
@@ -126,10 +154,10 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The picture of the finished wardrobe (WardrobePicture, drawn in
- * code) stands in for the scene until its wood is
- * loaded, and while a lost WebGL context waits for the scene to be built
- * anew. When the wardrobe is finished (step 6), the button to the request
+ * only. The scene loads only once the visitor heads for it (useApproach).
+ * The picture of the finished wardrobe (WardrobePicture, drawn in code)
+ * stands in for the scene until its wardrobe is drawn, and while a lost
+ * WebGL context waits for the scene to be built anew. When the wardrobe is finished (step 6), the button to the request
  * form comes up in the corner of the scene, as in mockup 02.
  *
  * A window too low for all six captions in full (low-screen in globals.css)
@@ -152,7 +180,7 @@ export function WardrobeSection({
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
-  const near = useNear(panel);
+  const near = useApproach(panel);
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -275,8 +303,16 @@ export function WardrobeSection({
                   {ready ? null : (
                     <div className="absolute inset-0">{picture}</div>
                   )}
+                  {/*
+                    Not shown until the scene has drawn its wardrobe: a
+                    browser without a graphics card copies every frame of a
+                    canvas it shows back to the page and waits for it, and
+                    the first frames are the heaviest (prepare.ts).
+                  */}
                   {near ? (
-                    <div className="absolute inset-0">
+                    <div
+                      className={cn("absolute inset-0", !ready && "invisible")}
+                    >
                       <SceneBoundary onError={onSceneError}>
                         <WardrobeScene
                           pins={pins}

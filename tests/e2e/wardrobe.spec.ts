@@ -77,6 +77,33 @@ async function comeNear(page: Page) {
   await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
 }
 
+/**
+ * The scripts the page loads from now on. The answer reads those that have
+ * arrived so far to their end: `all` of them, and those with the 3D code
+ * (`scene`).
+ */
+function watchScripts(page: Page) {
+  const all: string[] = [];
+  const scene: string[] = [];
+  const reads: Promise<void>[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "script") return;
+    all.push(response.url());
+    reads.push(
+      response.text().then(
+        (code) => {
+          if (code.includes("WebGLRenderer")) scene.push(response.url());
+        },
+        () => {},
+      ),
+    );
+  });
+  return async () => {
+    await Promise.all(reads);
+    return { all: [...all], scene: [...scene] };
+  };
+}
+
 /** The wood textures the page loads: their paths and answers. */
 function watchTextures(page: Page) {
   const textures: { path: string; status: number }[] = [];
@@ -191,7 +218,7 @@ const QUALITY_NOTE =
  * apart from it.
  */
 async function loseContext(page: Page, { restore }: { restore: boolean }) {
-  await page
+  return page
     .locator(`${SECTION} canvas`)
     .evaluate(async (canvas: HTMLCanvasElement, restore) => {
       const extension = canvas
@@ -207,6 +234,45 @@ async function loseContext(page: Page, { restore }: { restore: boolean }) {
       if (restore) setTimeout(() => extension.restoreContext(), 200);
     }, restore);
 }
+
+/**
+ * Takes the context of the scene away in the middle of its preparation:
+ * right as its wait for the graphics process ends for the `wait`-th time
+ * (graphicsDone, src/components/wardrobe/prepare.ts). The first wait is for
+ * the wood, the light all round is filtered after it. The browser's word of
+ * the loss is held back and passed on `toldAfter` milliseconds later: a
+ * browser tells in a task of its own, and the next steps of the scene may
+ * well run before it, on a context that is gone. Once only: the scene built
+ * anew keeps its context.
+ */
+const loseContextAtWait = ({
+  wait,
+  toldAfter,
+}: {
+  wait: number;
+  toldAfter: number;
+}) => {
+  const deleteSync = WebGL2RenderingContext.prototype.deleteSync;
+  let waits = 0;
+  WebGL2RenderingContext.prototype.deleteSync = function (sync) {
+    deleteSync.call(this, sync);
+    waits += 1;
+    const canvas = this.canvas;
+    if (waits !== wait || !(canvas instanceof HTMLCanvasElement)) return;
+    canvas.dataset.lost = "";
+    const hold = (event: Event) => {
+      if (event.target !== canvas) return;
+      window.removeEventListener("webglcontextlost", hold, true);
+      event.stopImmediatePropagation();
+      setTimeout(
+        () => canvas.dispatchEvent(new Event("webglcontextlost")),
+        toldAfter,
+      );
+    };
+    window.addEventListener("webglcontextlost", hold, true);
+    this.getExtension("WEBGL_lose_context")?.loseContext();
+  };
+};
 
 /** Waits for the scene built anew: a new canvas with the wood drawn, the picture gone. */
 async function expectBuiltAnew(page: Page) {
@@ -359,27 +425,133 @@ for (const { name, width, height, screens } of SCREENS) {
 test.describe("loading", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("brings the 3D code only when the section comes near", async ({
+  /*
+   * On a computer the panel starts less than a screen below the first
+   * one: being near is not enough, or the scene would load as the page
+   * opens (docs/upgrade-brief.md, defect 1). scripts/measure-scene.mjs
+   * measures the same with ten seconds of waiting and the long tasks.
+   */
+  for (const { width, height } of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`brings the 3D code only when the visitor scrolls towards the section at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const scripts = watchScripts(page);
+      await page.goto("/");
+      await page.waitForLoadState("load");
+      // Nobody scrolls: the page is read, the mouse moves over it.
+      await page.mouse.move(width / 2, height / 2);
+      await page.waitForTimeout(3000);
+      const atRest = await scripts();
+      expect(atRest.scene).toEqual([]);
+      await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
+      await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+        "alt",
+        de.Visuals.schrank,
+      );
+
+      await page.locator(SECTION).scrollIntoViewIfNeeded();
+      await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+        SCENE_ARRIVES,
+      );
+      const loaded = await scripts();
+      expect(loaded.all.length).toBeGreaterThan(atRest.all.length);
+      expect(loaded.scene.length).toBeGreaterThan(0);
+      // Once the scene draws, the picture goes.
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    });
+  }
+
+  /*
+   * From another page of the site: the router puts the home page at its
+   * top, and that scroll is not the visitor's. Only on a computer the
+   * panel is near enough for it to matter.
+   */
+  for (const { width, height } of [
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`does not bring the 3D code when the home page opens from a page scrolled down at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const scripts = watchScripts(page);
+      await page.goto("/leistungen");
+      await page.waitForLoadState("load");
+      // The page runs its scripts: the link then opens the home page in place.
+      await expect
+        .poll(() => page.locator('[data-motion-state="waiting"]').count())
+        .toBeGreaterThan(0);
+      await page.evaluate(() => {
+        Object.assign(window, { cameFrom: location.pathname });
+        window.scrollTo({ top: 600, behavior: "instant" });
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(0);
+
+      await page.locator("header a[href='/']").first().click();
+      await expect(page.locator(SECTION)).toBeAttached();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      // Nobody scrolls: the page is read, the mouse moves over it.
+      await page.mouse.move(width / 2, height / 2);
+      await page.waitForTimeout(3000);
+      // The page may hear of the scroll that put it at its top only now
+      // (the router scrolls before the section listens, most of the time).
+      await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+      await page.waitForTimeout(1000);
+      // The same document all along, not a page loaded afresh.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { cameFrom?: string }).cameFrom,
+        ),
+      ).toBe("/leistungen");
+      expect((await scripts()).scene).toEqual([]);
+      await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
+      await expect(page.locator(PICTURE)).toHaveCount(1);
+
+      // The visitor scrolls: the scene comes as on a page opened afresh.
+      await page.locator(SECTION).scrollIntoViewIfNeeded();
+      await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+        SCENE_ARRIVES,
+      );
+      await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    });
+  }
+
+  test("keeps the picture over the canvas until the scene is drawn", async ({
     page,
   }) => {
-    const scripts: string[] = [];
-    page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
-    });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("load");
-    const atLoad = scripts.length;
-    await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
-      "alt",
-      de.Visuals.schrank,
-    );
-
     await page.locator(SECTION).scrollIntoViewIfNeeded();
-    await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
-    expect(scripts.length).toBeGreaterThan(atLoad);
-    // Once the scene draws, the picture goes.
-    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    const canvas = page.locator(`${SECTION} canvas`);
+    await expect(canvas).toBeAttached(SCENE_ARRIVES);
+    // While the picture stands, the canvas is not shown: a browser without
+    // a graphics card would wait for every frame of a canvas it shows.
+    const shown = () =>
+      page.evaluate(
+        ([section, picture]) => ({
+          picture: document.querySelector(picture) !== null,
+          canvas:
+            document.querySelector(`${section} canvas`)?.checkVisibility({
+              visibilityProperty: true,
+            }) ?? false,
+        }),
+        [SECTION, PICTURE],
+      );
+    const seen = [await shown()];
+    while (seen[seen.length - 1].picture) {
+      await page.waitForTimeout(50);
+      seen.push(await shown());
+    }
+    for (const moment of seen) expect(moment.canvas).toBe(!moment.picture);
+    await expect(canvas).toBeVisible();
   });
 
   // The phone layout takes the 1K wood, a computer the 2K wood.
@@ -607,6 +779,42 @@ for (const { name, use, screens } of FAILING_SCREENS) {
         rebuildWarning("context-lost", 1),
       ]);
     });
+
+    /*
+     * Lost while the scene is prepared, before it is ever shown: three
+     * cannot filter the light or build a shader then and throws. That is
+     * no failure of the scene: it is built anew, as halfway through.
+     */
+    for (const { wait, step } of [
+      { wait: 1, step: "before the light is filtered" },
+      { wait: 2, step: "while the light is filtered" },
+      { wait: 3, step: "before the first frame" },
+    ]) {
+      test(`while the scene is prepared, ${step}: built anew, no failure`, async ({
+        page,
+      }) => {
+        const problems = watchConsole(page);
+        await page.addInitScript(loseContextAtWait, { wait, toldAfter: 300 });
+        await page.goto("/");
+        await page.locator(SECTION).scrollIntoViewIfNeeded();
+        await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+          SCENE_ARRIVES,
+        );
+
+        await expectBuiltAnew(page);
+        await expect(page.locator(`${SECTION} canvas`)).toBeVisible();
+        expect(ownProblems(problems)).toEqual([
+          rebuildWarning("context-lost", 1),
+        ]);
+        // And it tells the story: pinned, the last step at the end.
+        const start = await pinStart(page);
+        await page.evaluate(
+          (y) => window.scrollTo(0, y),
+          start + 0.98 * screens * use.viewport.height,
+        );
+        await expect.poll(() => markedStep(page)).toBe(6);
+      });
+    }
 
     test("a context that does not come back: the picture, then a new scene", async ({
       page,

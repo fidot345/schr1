@@ -2,11 +2,12 @@ import { expect, type Page, test } from "@playwright/test";
 
 /*
  * Motion on a page, AGENTS.md rule 13 and BRIEF.md "Движение": the first
- * screen appears as the page opens, the blocks below as they scroll into
- * view (animation-timeline: view()), pictures drift a little; only CSS.
- * Every block is seen in the end, with reduced motion nothing moves,
- * without JavaScript the blocks still appear, the layout never shifts, and
- * in a form the focus and the errors are never faded.
+ * screen appears as the page opens, the blocks below once as they come
+ * into the window (src/lib/reveal.ts) and then stay as they are, pictures
+ * drift a little. Every block is seen in the end and never fades again,
+ * with reduced motion nothing moves, without JavaScript every block
+ * stands, the layout never shifts, and in a form the focus and the errors
+ * are never faded.
  */
 
 /** Next draws a 404 in the browser: without JavaScript its page is empty. */
@@ -38,32 +39,43 @@ const ENTER = { opacity: 0.2, shift: 24 };
 /** --motion-parallax, 14px. */
 const PARALLAX = 14;
 
+/** --motion-shift, 24px: where a block waits and appears from. */
+const SHIFT = 24;
+
+/**
+ * A block has appeared for good this long after it came into the window:
+ * --motion-duration (600 ms) after the longest wait of a row (three times
+ * --motion-delay, 240 ms), BRIEF.md "Движение".
+ */
+const AT_REST = 1000;
+
 /** The motions that follow the clock as the page opens, not the scroll. */
 const isEnter = ({ motion }: Block) => motion.startsWith("enter");
+
+/** The motions of a block that appears as it comes into the window. */
+const appears = ({ motion }: Block) =>
+  motion !== "parallax" && !motion.startsWith("enter");
 
 type Block = {
   motion: string;
   top: number;
+  bottom: number;
   opacity: number;
   /** The vertical part of `translate`, in px; 0 for "none". */
   shift: number;
   animations: number;
+  /** data-motion-state, set by the script while a block waits or appears. */
+  state: string | null;
 };
 
 /**
  * The moving things of the page, in order: a block that moves itself, or
  * each child of one whose children move. What is not shown (the steps of a
- * form still to come) is left out. `only` reads just the one at that
- * place; `center` first scrolls it to the middle of the window. No frame is
- * awaited in the page: without JavaScript requestAnimationFrame never runs
- * there, so the test waits instead (centerAndRead).
+ * form still to come) is left out.
  */
-function readBlocks(
-  page: Page,
-  only?: { index: number; center: boolean },
-): Promise<Block[]> {
-  return page.evaluate((only) => {
-    const items = [...document.querySelectorAll<HTMLElement>("[data-motion]")]
+function readBlocks(page: Page): Promise<Block[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-motion]")]
       .flatMap((element) => {
         const motion = element.dataset.motion ?? "";
         return ["enter-stagger", "stagger", "each"].includes(motion)
@@ -73,91 +85,339 @@ function readBlocks(
             }))
           : [{ element, motion }];
       })
-      .filter(({ element }) => element.getClientRects().length > 0);
-    const chosen = only ? items.slice(only.index, only.index + 1) : items;
-    if (only?.center) {
-      chosen[0]?.element.scrollIntoView({
-        block: "center",
-        behavior: "instant",
-      });
-      return [];
-    }
-    return chosen.map(({ element, motion }) => {
-      const style = getComputedStyle(element);
-      const translate =
-        style.translate === "none" ? "0px 0px" : style.translate;
-      return {
-        motion,
-        top: element.getBoundingClientRect().top,
-        opacity: Number(style.opacity),
-        shift: Number.parseFloat(translate.split(" ")[1] ?? "0"),
-        animations: element
-          .getAnimations()
-          .filter((animation) =>
-            (animation as CSSAnimation).animationName?.startsWith("motion-"),
-          ).length,
-      };
-    });
-  }, only);
-}
-
-/** Each block in turn in the middle of the window, read once it is drawn there. */
-async function centerAndRead(page: Page): Promise<Block[]> {
-  const count = (await readBlocks(page)).length;
-  const blocks: Block[] = [];
-  for (let index = 0; index < count; index += 1) {
-    await readBlocks(page, { index, center: true });
-    await page.waitForTimeout(100);
-    blocks.push(...(await readBlocks(page, { index, center: false })));
-  }
-  return blocks;
-}
-
-/** Down to the end of the page, where every block has come into view. */
-async function scrollToEnd(page: Page) {
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+      .filter(({ element }) => element.getClientRects().length > 0)
+      .map(({ element, motion }) => {
+        const style = getComputedStyle(element);
+        const translate =
+          style.translate === "none" ? "0px 0px" : style.translate;
+        const box = element.getBoundingClientRect();
+        return {
+          motion,
+          top: box.top,
+          bottom: box.bottom,
+          opacity: Number(style.opacity),
+          shift: Number.parseFloat(translate.split(" ")[1] ?? "0"),
+          animations: element
+            .getAnimations()
+            .filter((animation) =>
+              (animation as CSSAnimation).animationName?.startsWith("motion-"),
+            ).length,
+          state: element.getAttribute("data-motion-state"),
+        };
+      }),
   );
+}
+
+/** The blocks that are not seen in full, or not in their place. */
+const unsettled = async (page: Page) =>
+  (await readBlocks(page)).filter(
+    (block) =>
+      block.motion !== "parallax" && (block.opacity !== 1 || block.shift !== 0),
+  );
+
+/**
+ * Down to the end of the page, in one jump: every block is reached. The
+ * scroll has stopped once the page has shown where it is, two frames on.
+ */
+async function scrollToEnd(page: Page) {
+  await page.evaluate(async () => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+}
+
+/**
+ * Has the page note, from its first moment on, every block that begins to
+ * appear while it is above the window: nobody would see that, the block
+ * has to stand there instead. Before the page opens; the answer reads how
+ * many did so far.
+ */
+async function noteAppearingAbove(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const above: Element[] = [];
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (!(target instanceof Element)) continue;
+        if (target.getAttribute("data-motion-state") !== "appearing") continue;
+        if (target.getBoundingClientRect().bottom <= 0) above.push(target);
+      }
+    }).observe(document, {
+      attributes: true,
+      attributeFilter: ["data-motion-state"],
+      subtree: true,
+    });
+    Object.assign(window, { appearedAbove: above });
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { appearedAbove: Element[] }).appearedAbove
+          .length,
+    );
+}
+
+/**
+ * Watches from now on, frame by frame, every block that is seen in full
+ * now (it stands or has appeared): `faded` then tells how many of them
+ * were ever seen less than in full, or out of their place.
+ */
+async function watchForFading(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    const blocks = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-motion="reveal"], [data-motion="stagger"] > *, [data-motion="each"] > *, [data-motion="enter"], [data-motion="enter-stagger"] > *',
+      ),
+    ].filter((block) => {
+      const style = getComputedStyle(block);
+      return (
+        block.getClientRects().length > 0 &&
+        style.opacity === "1" &&
+        style.translate === "none"
+      );
+    });
+    const faded = new Set<HTMLElement>();
+    const look = () => {
+      for (const block of blocks) {
+        if (block.getClientRects().length === 0) continue;
+        const style = getComputedStyle(block);
+        if (style.opacity !== "1" || style.translate !== "none") {
+          faded.add(block);
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+    Object.assign(window, { fadedBlocks: faded });
+  });
+  return () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { fadedBlocks: Set<HTMLElement> }).fadedBlocks
+          .size,
+    );
 }
 
 test.describe("with motion", () => {
   for (const path of MOTION_PAGES) {
-    test(`${path}: blocks appear as they scroll in, and all are seen at the end`, async ({
+    test(`${path}: blocks wait below the window, and all are seen at the end`, async ({
       page,
     }) => {
       await page.goto(path);
       await expect(page.locator("h1")).toBeVisible();
+      const height = page.viewportSize()?.height ?? 0;
+
+      // What is in the window as the page opens is seen at once, in full.
       const before = await readBlocks(page);
       expect(before.length).toBeGreaterThan(0);
-
-      // Below the window a block waits, transparent and a little lower.
-      const height = page.viewportSize()?.height ?? 0;
-      const below = before.filter(
-        (block) =>
-          block.motion !== "parallax" &&
-          !isEnter(block) &&
-          block.top > height + 100,
-      );
-      for (const block of below) {
-        expect(block.opacity).toBe(0);
-        expect(block.shift).toBeGreaterThan(0);
+      for (const block of before.filter(appears)) {
+        if (block.top < height && block.bottom > 0) {
+          expect(block).toMatchObject({ opacity: 1, shift: 0, animations: 0 });
+        }
       }
 
-      await scrollToEnd(page);
+      // Below the window a block waits, not seen and a little lower: once
+      // the script has looked, none is left there as it stood.
+      const below = async () =>
+        (await readBlocks(page)).filter(
+          (block) => appears(block) && block.top > height + SHIFT,
+        );
       await expect
         .poll(async () =>
-          (await readBlocks(page)).filter(
-            (block) =>
-              block.motion !== "parallax" &&
-              (block.opacity !== 1 || block.shift !== 0),
-          ),
+          (await below()).filter(({ state }) => state !== "waiting"),
         )
         .toEqual([]);
+      for (const block of await below()) {
+        expect(block).toMatchObject({ opacity: 0, shift: SHIFT });
+      }
+      // The script has looked by now, and what is in the window stands as
+      // before: it never took a state.
+      for (const block of (await readBlocks(page)).filter(appears)) {
+        if (block.top < height && block.bottom > 0) {
+          expect(block).toMatchObject({
+            opacity: 1,
+            shift: 0,
+            animations: 0,
+            state: null,
+          });
+        }
+      }
+
+      // After a jump to the end every block is there, and nothing is left
+      // of the motion: no state, no animation.
+      await scrollToEnd(page);
+      await expect.poll(() => unsettled(page)).toEqual([]);
       for (const block of await readBlocks(page)) {
         expect(Math.abs(block.shift)).toBeLessThanOrEqual(PARALLAX);
+        if (appears(block)) {
+          expect(block).toMatchObject({ state: null, animations: 0 });
+        }
       }
     });
   }
+
+  for (const path of ["/karriere", "/leistungen", "/ueber-uns"]) {
+    test(`${path}: a block appears once, in its time, and never fades again`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect
+        .poll(() => page.locator('[data-motion-state="waiting"]').count())
+        .toBeGreaterThan(0);
+
+      // The first block that waits comes into the window: it appears from
+      // nothing, 24px lower, in 500 to 700 ms, and is at rest within a
+      // second. The page itself notes each change of its state, so the
+      // test does not have to catch the half second in which it appears.
+      const first = page.locator('[data-motion-state="waiting"]').first();
+      await first.evaluate((element) => {
+        const changes: unknown[] = [];
+        new MutationObserver(() => {
+          const [animation] = element.getAnimations();
+          const timing = animation?.effect?.getTiming();
+          const [from] =
+            (animation?.effect as KeyframeEffect | undefined)?.getKeyframes() ??
+            [];
+          changes.push({
+            state: element.getAttribute("data-motion-state"),
+            at: performance.now(),
+            name: (animation as CSSAnimation | undefined)?.animationName,
+            duration: Number(timing?.duration ?? 0),
+            iterations: timing?.iterations,
+            from: from ? `${from.opacity} ${from.translate}` : undefined,
+            opacity: getComputedStyle(element).opacity,
+            translate: getComputedStyle(element).translate,
+          });
+        }).observe(element, {
+          attributes: true,
+          attributeFilter: ["data-motion-state"],
+        });
+        Object.assign(window, { blockChanges: changes });
+        element.scrollIntoView({ block: "center", behavior: "instant" });
+      });
+      type Change = {
+        state: string | null;
+        at: number;
+        name?: string;
+        duration: number;
+        iterations?: number;
+        from?: string;
+        opacity: string;
+        translate: string;
+      };
+      const changes = () =>
+        page.evaluate(
+          () => (window as unknown as { blockChanges: Change[] }).blockChanges,
+        );
+      await expect
+        .poll(async () => (await changes()).map(({ state }) => state))
+        .toEqual(["appearing", null]);
+      const [appearing, stands] = await changes();
+      expect(appearing).toMatchObject({
+        name: "motion-reveal",
+        iterations: 1,
+        from: `0 0px ${SHIFT}px`,
+      });
+      expect(appearing.duration).toBeGreaterThanOrEqual(500);
+      expect(appearing.duration).toBeLessThanOrEqual(700);
+      expect(stands).toMatchObject({ opacity: "1", translate: "none" });
+      expect(stands.name).toBeUndefined();
+      expect(stands.at - appearing.at).toBeGreaterThanOrEqual(500);
+      expect(stands.at - appearing.at).toBeLessThanOrEqual(AT_REST);
+
+      // Down to the end, a second at rest: every block is seen in full.
+      await scrollToEnd(page);
+      await page.waitForTimeout(AT_REST);
+      expect(await unsettled(page)).toEqual([]);
+
+      // Back to the top and down again, by the wheel: nothing fades.
+      const faded = await watchForFading(page);
+      await page.mouse.move(400, 400);
+      const length = await page.evaluate(() => document.body.scrollHeight);
+      for (const direction of [-1, 1]) {
+        for (let moved = 0; moved < length; moved += 600) {
+          await page.mouse.wheel(0, direction * 600);
+          await page.waitForTimeout(60);
+        }
+        await page.waitForTimeout(AT_REST);
+        expect(await unsettled(page)).toEqual([]);
+      }
+      expect(await faded()).toBe(0);
+      expect(await page.locator("[data-motion-state]").count()).toBe(0);
+    });
+  }
+
+  test("a block passed in one jump stands when the visitor scrolls back", async ({
+    page,
+  }) => {
+    const appearedAbove = await noteAppearingAbove(page);
+    await page.goto("/karriere");
+    await expect
+      .poll(() => page.locator('[data-motion-state="waiting"]').count())
+      .toBeGreaterThan(1);
+    await scrollToEnd(page);
+    await page.waitForTimeout(AT_REST);
+
+    // What the jump passed stands above the window, and never appeared.
+    const passed = (await readBlocks(page)).filter(
+      (block) => appears(block) && block.bottom <= 0,
+    );
+    expect(passed.length).toBeGreaterThan(1);
+    for (const block of passed) {
+      expect(block).toMatchObject({
+        opacity: 1,
+        shift: 0,
+        animations: 0,
+        state: null,
+      });
+    }
+    expect(await appearedAbove()).toBe(0);
+
+    const faded = await watchForFading(page);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.mouse.move(400, 400);
+    const length = await page.evaluate(() => document.body.scrollHeight);
+    for (let moved = 0; moved < length; moved += 500) {
+      await page.mouse.wheel(0, 500);
+      await page.waitForTimeout(60);
+    }
+    expect(await faded()).toBe(0);
+  });
+
+  test("a page opened further down shows what is above it without motion", async ({
+    page,
+  }) => {
+    const appearedAbove = await noteAppearingAbove(page);
+    await page.goto("/karriere#bewerben-titel");
+    await expect(page.locator("#bewerben-titel")).toBeInViewport();
+    const above = async () =>
+      (await readBlocks(page)).filter(
+        (block) => appears(block) && block.bottom <= 0,
+      );
+    expect((await above()).length).toBeGreaterThan(0);
+    for (const block of await above()) {
+      expect(block).toMatchObject({ opacity: 1, shift: 0, animations: 0 });
+    }
+    // The same once the script has looked, whenever that was: none of them
+    // waits, appears or ever began to.
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(AT_REST);
+    for (const block of await above()) {
+      expect(block).toMatchObject({
+        opacity: 1,
+        shift: 0,
+        animations: 0,
+        state: null,
+      });
+    }
+    expect(await appearedAbove()).toBe(0);
+    const faded = await watchForFading(page);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    expect(await faded()).toBe(0);
+  });
 
   test("the home page drifts its two pictures, at most 14px", async ({
     page,
@@ -183,15 +443,7 @@ test.describe("with motion", () => {
     ]) {
       await page.goto(path);
       await scrollToEnd(page);
-      await expect
-        .poll(async () =>
-          (await readBlocks(page)).filter(
-            (block) =>
-              block.motion !== "parallax" &&
-              (block.opacity !== 1 || block.shift !== 0),
-          ),
-        )
-        .toEqual([]);
+      await expect.poll(() => unsettled(page)).toEqual([]);
     }
   });
 
@@ -323,6 +575,9 @@ test.describe("the first screen", () => {
           ),
         )
         .toEqual([]);
+      // Nothing waits for a scroll that cannot come.
+      await page.waitForTimeout(300);
+      expect(await page.locator("[data-motion-state]").count()).toBe(0);
     }
   });
 });
@@ -334,7 +589,19 @@ test.describe("forms", () => {
     await page.goto("/karriere");
     const field = page.locator("#application-email");
     const block = page.locator("[data-motion='each'] > *", { has: field });
+    await expect(block).toHaveAttribute("data-motion-state", "waiting");
+    // It comes in and starts to appear; held there, a little way in, so
+    // the test does not race the half second of its motion.
     await block.evaluate((element) => {
+      new MutationObserver(() => {
+        for (const animation of element.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 100;
+        }
+      }).observe(element, {
+        attributes: true,
+        attributeFilter: ["data-motion-state"],
+      });
       const top = element.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
         top: top - window.innerHeight + 70,
@@ -344,8 +611,30 @@ test.describe("forms", () => {
     const opacity = () =>
       block.evaluate((element) => Number(getComputedStyle(element).opacity));
     await expect.poll(opacity).toBeLessThan(0.9);
+    await expect(block).toHaveAttribute("data-motion-state", "appearing");
+
     await field.evaluate((element) => element.focus({ preventScroll: true }));
-    await expect.poll(opacity).toBe(1);
+    expect(await opacity()).toBe(1);
+    await expect(block).toHaveCSS("translate", "none");
+    // For good: it does not appear again once the keyboard has left.
+    await expect(block).not.toHaveAttribute("data-motion-state");
+    await field.evaluate((element) => element.blur());
+    expect(await opacity()).toBe(1);
+    expect(
+      await block.evaluate((element) => element.getAnimations().length),
+    ).toBe(0);
+  });
+
+  test("a field below the window is seen in full while it has the focus", async ({
+    page,
+  }) => {
+    await page.goto("/karriere");
+    const field = page.locator("#application-email");
+    const block = page.locator("[data-motion='each'] > *", { has: field });
+    await expect(block).toHaveAttribute("data-motion-state", "waiting");
+    await expect(block).toHaveCSS("opacity", "0");
+    await field.evaluate((element) => element.focus({ preventScroll: true }));
+    await expect(block).toHaveCSS("opacity", "1");
     await expect(block).toHaveCSS("translate", "none");
   });
 
@@ -398,6 +687,12 @@ test.describe("with reduced motion", () => {
       for (const block of blocks) {
         expect(block).toMatchObject({ opacity: 1, shift: 0, animations: 0 });
       }
+      // Also once the script has looked at them, and after a scroll.
+      await page.waitForTimeout(300);
+      await scrollToEnd(page);
+      for (const block of await readBlocks(page)) {
+        expect(block).toMatchObject({ opacity: 1, shift: 0, animations: 0 });
+      }
     });
   }
 });
@@ -406,18 +701,26 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   for (const path of MOTION_PAGES.filter((path) => path !== NOT_FOUND)) {
-    test(`${path}: every block is seen once it is in view`, async ({
+    test(`${path}: every block is seen, wherever it stands`, async ({
       page,
     }) => {
       await page.goto(path);
       // The first screen appears by the clock, within a second.
-      await page.waitForTimeout(1000);
-      const blocks = await centerAndRead(page);
+      await page.waitForTimeout(AT_REST);
+      const blocks = await readBlocks(page);
       expect(blocks.length).toBeGreaterThan(0);
-      // The motion is CSS: it runs without a script, and needs none to end.
-      const onScroll = blocks.filter((block) => !isEnter(block));
-      expect(onScroll.length).toBeGreaterThan(0);
-      expect(onScroll.every((block) => block.animations === 1)).toBe(true);
+      // Nothing waits for a script: a block below the window is there
+      // already, and only a picture that drifts has an animation (CSS).
+      const below = blocks.filter(appears);
+      expect(below.length).toBeGreaterThan(0);
+      for (const block of below) {
+        expect(block).toMatchObject({
+          opacity: 1,
+          shift: 0,
+          animations: 0,
+          state: null,
+        });
+      }
       for (const block of blocks) {
         expect(block.opacity).toBe(1);
         expect(Math.abs(block.shift)).toBeLessThanOrEqual(PARALLAX);

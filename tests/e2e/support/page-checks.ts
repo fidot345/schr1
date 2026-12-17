@@ -53,18 +53,37 @@ export async function openAndScroll(page: Page, path: string) {
 }
 
 /*
- * Motion (data-motion, AGENTS.md rule 13) leaves a block at the bottom edge
- * of the window half faded in until the page scrolls on, and the first
- * screen or the next step of a form for half a second; axe would measure
- * the contrast of that passing state. axe sees the blocks
- * as they come to rest instead: only these animations are held at their
- * end while it runs. Reduced motion would do it too, but it also swaps the
- * 3D scene for its picture, so the page under test would change.
+ * Motion (data-motion, AGENTS.md rule 13) keeps a block below the window
+ * out of sight until it comes in, and shows the first screen, a block
+ * that has just come in or the next step of a form half faded for half a
+ * second; axe would skip the one and measure the contrast of the passing
+ * state of the other. Here axe sees every block of the page as it comes to
+ * rest instead: the animations are held at their end and what waits is
+ * shown while it runs. Reduced motion would do it too, but it also swaps
+ * the 3D scene for its picture, so the page under test would change.
+ *
+ * What a visitor has on the screen with motion running, as the page opens
+ * and after a scroll to its end, is checked by tests/e2e/motion-axe.spec.ts
+ * (axeViolationsAsSeen).
  */
-const MOTION_AT_REST =
-  "[data-motion], [data-motion] > * { animation: none !important; }";
+const MOTION_AT_REST = `
+  [data-motion], [data-motion] > * { animation: none !important; }
+  [data-motion-state] { opacity: 1 !important; translate: none !important; }
+`;
 
-/** The axe violations of the open page, one line each: "rule: targets". */
+/** axe's findings, one line each: "rule: targets". */
+const lines = (
+  violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
+): string[] =>
+  violations.map(
+    ({ id, nodes }) =>
+      `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`,
+  );
+
+/**
+ * The axe violations of the open page with every block at rest and shown
+ * (MOTION_AT_REST), one line each: "rule: targets".
+ */
 export async function axeViolations(page: Page): Promise<string[]> {
   const rest = await page.addStyleTag({ content: MOTION_AT_REST });
   const { violations } = await new AxeBuilder({ page })
@@ -72,8 +91,17 @@ export async function axeViolations(page: Page): Promise<string[]> {
     .analyze();
   await rest.evaluate((style) => style.parentNode?.removeChild(style));
 
-  return violations.map(
-    ({ id, nodes }) =>
-      `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`,
-  );
+  return lines(violations);
+}
+
+/**
+ * The axe violations of the open page as the visitor has it now, with
+ * motion running: nothing is held or shown for the check. A block that is
+ * half faded at this moment fails the contrast of its text.
+ */
+export async function axeViolationsAsSeen(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  return lines(violations);
 }
