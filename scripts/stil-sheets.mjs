@@ -132,8 +132,8 @@ const browser = only.some((name) =>
   ? await chromium.launch()
   : null;
 
-const open = async (size, url) => {
-  const context = await browser.newContext({
+const open = async (size, url, from = browser) => {
+  const context = await from.newContext({
     viewport: size,
     deviceScaleFactor: 1,
     locale: "de-DE",
@@ -310,12 +310,18 @@ const decline = async (page) => {
 
 if (only.includes("sites")) {
   console.log("The three sites");
+  // Their first screens are films: the Chromium of Playwright has no
+  // decoder for them and shows black, the Edge of this computer has one.
+  const edge = await chromium.launch({ channel: "msedge" }).catch(() => null);
+  if (!edge) {
+    console.log("  no Edge on this computer: films may stay black");
+  }
   for (const size of SIZES) {
     for (const site of SITES) {
-      const { context, page } = await open(size, site.url);
-      await page.waitForTimeout(2500);
+      const { context, page } = await open(size, site.url, edge ?? browser);
+      await page.waitForTimeout(3000);
       const declined = await decline(page);
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(6000);
       const file = part(`${site.id}-${sizeName(size)}.png`);
       await page.screenshot({ path: file });
       console.log(
@@ -324,6 +330,7 @@ if (only.includes("sites")) {
       await context.close();
     }
   }
+  await edge?.close();
 }
 
 await browser?.close();
