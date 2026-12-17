@@ -429,6 +429,19 @@ describe("the tokens of the look «Werkstatt im Licht»", () => {
     }
     expect(moduleCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
+
+  it("shows the title of the first screen from its first frame", () => {
+    // AGENTS.md, rule 13: from an opacity of 0.2, never from nothing and
+    // never from behind the mask the headings below rise out of.
+    const arrive = moduleCss.match(/@keyframes arrive \{.*?\n\}/s)?.[0] ?? "";
+
+    expect(arrive).toMatch(/from \{\s+opacity: 0\.2;/);
+    expect(arrive).not.toMatch(/translateY\(1\d\d%\)/);
+    expect(rule(".wordsAtLoad .wordInner")).toContain(
+      "animation: arrive 600ms var(--ease) both;",
+    );
+    expect(rule(".wordsAtLoad .word")).toContain("overflow: visible;");
+  });
 });
 
 describe("the site next to the style page", () => {

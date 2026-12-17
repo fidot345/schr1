@@ -53,13 +53,17 @@
 
 ## Шрифты
 
-Оба шрифта — SIL Open Font License 1.1. Владельцы прав записаны так, как они названы в файлах лицензий.
+Все шрифты — SIL Open Font License 1.1. Владельцы прав записаны так, как они названы в файлах лицензий.
 
 | Где | Шрифт | Владелец прав (по файлу лицензии) | Источник | Лицензия |
 |---|---|---|---|---|
 | сайт, заголовки: `next/font/google` в `src/app/(frontend)/[locale]/layout.tsx`, начертания 600 и 700 | Zilla Slab | The Mozilla Foundation | Google Fonts: https://fonts.google.com/specimen/Zilla+Slab. `next/font` скачивает файлы при сборке и отдаёт их с нашего домена, браузер посетителя к Google не ходит | SIL OFL 1.1 |
 | сайт, основной текст: `next/font/google` там же, начертания 400 и 700 | Atkinson Hyperlegible Next | The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next) | Google Fonts: https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next, так же через `next/font` | SIL OFL 1.1 |
 | картинки превью: `src/assets/fonts/ZillaSlab-SemiBold.ttf`, `ZillaSlab-Bold.ttf` (`next/og` не читает woff2, которые отдаёт `next/font`) | Zilla Slab | The Mozilla Foundation | https://github.com/google/fonts/tree/main/ofl/zillaslab | SIL OFL 1.1, текст в `src/assets/fonts/OFL.txt` |
+| страница стиля `/dev/stil`, пара 1, гротеск: `next/font/google` в `src/components/stil/fonts.ts`, вариативный, в ходу 300, 400 и 500. Только в `next dev`: в продакшен-сборку не попадает | Albert Sans | The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) | Google Fonts: https://fonts.google.com/specimen/Albert+Sans, так же через `next/font` | SIL OFL 1.1 (файл `ofl/albertsans/OFL.txt` в https://github.com/google/fonts, прочитан 17.12.2026) |
+| страница стиля, пара 1, курсив: там же, начертание 400 italic | Instrument Serif | The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif) | Google Fonts: https://fonts.google.com/specimen/Instrument+Serif, так же через `next/font` | SIL OFL 1.1 (`ofl/instrumentserif/OFL.txt`, прочитан 17.12.2026) |
+| страница стиля, пара 2, гротеск: там же, вариативный, в ходу 300, 400 и 500 | Hanken Grotesk | The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) | Google Fonts: https://fonts.google.com/specimen/Hanken+Grotesk, так же через `next/font` | SIL OFL 1.1 (`ofl/hankengrotesk/OFL.txt`, прочитан 17.12.2026) |
+| страница стиля, пара 2, курсив: там же, вариативный italic с осью оптического размера, в ходу 300 | Newsreader | The Newsreader Project Authors (http://github.com/productiontype/Newsreader) | Google Fonts: https://fonts.google.com/specimen/Newsreader, так же через `next/font` | SIL OFL 1.1 (`ofl/newsreader/OFL.txt`, прочитан 17.12.2026) |
 | макет: `design/assets/fonts/*.woff2` (только для HTML-макета, на сайт не попадают) | Zilla Slab, Atkinson Hyperlegible Next | The Mozilla Foundation; The Atkinson Hyperlegible Next Project Authors | уточнить: откуда скачаны woff2 макета, в файлах не записано (имена файлов как у Fontsource) | SIL OFL 1.1, тексты в `design/assets/fonts/OFL-zilla-slab.txt` и `OFL-atkinson-hyperlegible-next.txt` |
 
 ## Свои файлы

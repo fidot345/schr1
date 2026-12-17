@@ -1061,10 +1061,31 @@
   display: inline-block;
 }
 
-/* The first screen: by the clock as the page opens, without the script. */
+/*
+ * The first screen: by the clock as the page opens, without the script,
+ * and not from behind the mask. AGENTS.md, rule 13: its text is there in
+ * the first frame; it comes from an opacity of 0.2 with a slight rise
+ * (0.18em is at most 22 px), word after word.
+ */
+.wordsAtLoad .word {
+  overflow: visible;
+}
+
 .wordsAtLoad .wordInner {
-  animation: rise var(--rise) var(--ease) both;
-  animation-delay: calc(120ms + var(--i, 0) * 45ms);
+  animation: arrive 600ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0.2;
+    transform: translateY(0.18em);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 [data-reveal="wait"] .wordInner {
