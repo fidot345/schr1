@@ -242,6 +242,29 @@ const frameCounts = (page: Page, counting: boolean) =>
   }, counting);
 
 /**
+ * Counts the frames the browser drew with the panel of the scene held on
+ * screen (pinned, `position: fixed`): `window.pinnedFrames`. A message
+ * posted from a frame's callback is read right after that frame is drawn,
+ * so the count is of what was on screen, not of a state that the same
+ * frame put right again. For page.addInitScript.
+ */
+const countPinnedFrames = () => {
+  const counts = window as unknown as { pinnedFrames: number };
+  counts.pinnedFrames = 0;
+  const drawn = new MessageChannel();
+  drawn.port1.onmessage = () => {
+    const panel = document.querySelector(".pin-spacer > div");
+    if (panel && getComputedStyle(panel).position === "fixed") {
+      counts.pinnedFrames += 1;
+    }
+  };
+  requestAnimationFrame(function frame() {
+    drawn.port2.postMessage(null);
+    requestAnimationFrame(frame);
+  });
+};
+
+/**
  * Scrolls on with the wheel, as a visitor does: `steps` notches of 30 px,
  * ten a second, until `enough` says so. The pointer has to be over the page.
  */
@@ -681,6 +704,29 @@ test.describe("opened below the section", () => {
       await expect(page.locator("#projekte")).toBeInViewport();
       // Past the pin, the scene shows the finished wardrobe.
       await expect.poll(() => markedStep(page)).toBe(6);
+    });
+
+    test(`never draws the panel over the projects while the scene arrives at ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(countPinnedFrames);
+      await page.goto("/#projekte");
+      await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
+      await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+        SCENE_ARRIVES,
+      );
+      // The pin has been measured and the window moved on with it.
+      await expect.poll(() => markedStep(page)).toBe(6);
+      await expect(page.locator("#projekte")).toBeInViewport();
+
+      // The window never was inside the pin: no frame had the panel held
+      // on screen, over the projects the visitor came for.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { pinnedFrames: number }).pinnedFrames,
+        ),
+      ).toBe(0);
     });
   }
 });

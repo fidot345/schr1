@@ -127,11 +127,19 @@ export function useWardrobeTimeline(
 
         // ScrollTrigger measures the pin on its next refresh, and puts the
         // scroll back where it was when that is done: move on after that.
+        // The refresh has just pinned the panel for the old place of the
+        // window, and ScrollTrigger hears of the new one only with the
+        // scroll event of the next frame: told here, it lets the panel go
+        // before this frame is drawn. Left to the next frame, the panel
+        // lay over the block the visitor was reading for a frame, and that
+        // frame is a long one while the scene is prepared (150–250 ms in
+        // Chromium, Firefox and WebKit, session 72).
         const keepView = () => {
           ScrollTrigger.removeEventListener("refresh", keepView);
           const trigger = timeline.scrollTrigger;
           if (!trigger) return;
           window.scrollTo(0, window.scrollY + trigger.end - trigger.start);
+          ScrollTrigger.update();
         };
         if (passed) ScrollTrigger.addEventListener("refresh", keepView);
 
