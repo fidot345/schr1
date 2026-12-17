@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/icons";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SlashWords } from "@/components/ui/SlashWords";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
 import { classesOf, render } from "./support/render";
@@ -345,6 +346,46 @@ describe("StepNumber", () => {
     expect(classesOf(render(<StepNumber value={1} state="muted" />))).toEqual(
       expect.arrayContaining(["border-linie", "text-schiefer"]),
     );
+  });
+});
+
+describe("SlashWords", () => {
+  const NOWRAP = '<span class="whitespace-nowrap">';
+
+  it("keeps the slash word of a job title on one line", () => {
+    expect(render(<SlashWords>Schreiner (m/w/d)</SlashWords>)).toBe(
+      `Schreiner ${NOWRAP}(m/w/d)</span>`,
+    );
+    expect(
+      render(<SlashWords>Monteur für Möbel und Küchen (m/w/d)</SlashWords>),
+    ).toBe(`Monteur für Möbel und Küchen ${NOWRAP}(m/w/d)</span>`);
+    expect(render(<SlashWords>Joiner (m/f/d), full time</SlashWords>)).toBe(
+      `Joiner ${NOWRAP}(m/f/d),</span> full time`,
+    );
+  });
+
+  it("leaves the text as it is: nothing added, nothing taken away", () => {
+    const text = (html: string) => html.replace(/<[^>]+>/g, "");
+    for (const title of [
+      "Schreiner (m/w/d)",
+      "Ausbildung zum Schreiner (m/w/d)",
+      "A/B und C/D",
+    ]) {
+      expect(text(render(<SlashWords>{title}</SlashWords>))).toBe(title);
+    }
+  });
+
+  it("does not touch a text without one, or a slash with spaces around it", () => {
+    expect(render(<SlashWords>Küche</SlashWords>)).toBe("Küche");
+    expect(render(<SlashWords>Schnuppertag / Praktikum</SlashWords>)).toBe(
+      "Schnuppertag / Praktikum",
+    );
+  });
+
+  it("lets a long word break: an address would push a phone's page wide", () => {
+    expect(
+      render(<SlashWords>tannrieder.example/karriere/schreiner</SlashWords>),
+    ).toBe("tannrieder.example/karriere/schreiner");
   });
 });
 

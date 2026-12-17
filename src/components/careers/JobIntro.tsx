@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
+import { SlashWords } from "@/components/ui/SlashWords";
 import type { JobDetail } from "@/lib/content";
 import { useJobPay } from "./useJobPay";
 
@@ -45,7 +46,7 @@ export function JobIntro({
     >
       <Container data-motion="enter-stagger">
         <h1 id="stelle-titel" className="font-display text-h1">
-          {title}
+          <SlashWords>{title}</SlashWords>
         </h1>
         {intro.map((paragraph, index) => (
           <p

@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SlashWords } from "@/components/ui/SlashWords";
 import type { JobListItem } from "@/lib/content";
 import { useJobMeta } from "./useJobMeta";
 
@@ -25,7 +26,7 @@ function JobRow({ job }: { job: JobListItem }) {
       >
         <div className="min-w-0 flex-auto">
           <h3 className="font-display text-h4 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
-            {job.title}
+            <SlashWords>{job.title}</SlashWords>
           </h3>
           <p className="mt-0.5 text-small text-schiefer">{meta}</p>
         </div>

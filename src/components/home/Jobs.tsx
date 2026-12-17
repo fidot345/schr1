@@ -7,6 +7,7 @@ import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Section } from "@/components/ui/Section";
+import { SlashWords } from "@/components/ui/SlashWords";
 import type { CareersBlock, JobListItem } from "@/lib/content";
 
 type JobsProps = Pick<CareersBlock, "title" | "paragraphs" | "visual"> & {
@@ -58,7 +59,7 @@ export function Jobs({ title, paragraphs, visual, jobs }: JobsProps) {
                   >
                     <span className="min-w-0 flex-auto">
                       <span className="block font-display text-h4 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
-                        {job.title}
+                        <SlashWords>{job.title}</SlashWords>
                       </span>
                       <span className="mt-0.5 block text-small text-schiefer">
                         {jobMeta(job)}
