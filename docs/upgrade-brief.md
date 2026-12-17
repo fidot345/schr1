@@ -1,6 +1,6 @@
 # Schr1 upgrade brief — fix everything, then an expensive look
 
-**Status:** Stage A — in progress (A1, session 70).
+**Status:** Stage A — in progress (A1 done and merged, session 70; next: A2, session 71).
 **Owner:** Fedor (Федор Школьный), from 16.12.2026. Every decision that AGENTS.md, docs/BRIEF.md and the earlier briefs give to Maxon is Fedor's from now on.
 **Agent:** Claude Code, model Fable 5.2, effort xhigh. One session at a time.
 **Written:** 16.12.2026 by Claude in Fedor's chat, from an audit of `main` `ce48328`.
@@ -8,6 +8,7 @@
 ## Journal
 - 16.12.2026 — brief written. Next: A1, session 70.
 - 16.12.2026 — session 70 (A1) started on branch `s70-fixes` from `main` `ce48328`. Environment checked: Node 26.13.1; Fedor’s development database answered but was empty, filled with `npm run seed`.
+- 17.12.2026 — session 70 (A1) finished. Defects 1, 2, 3 and 5 fixed, one review pass done. Merge condition A1 holds: e2e 637 of 637; home page Lighthouse desktop 73 → 100 (TBT 814 → 0 ms), mobile 100 → 100; accessibility 100 on the 15 pages with both presets; no 3D code and no canvas after 10 s without scrolling at the four sizes. `s70-fixes` merged into `main` with a real merge, not pushed. Open: the 3D chunk grew by 788 bytes gzip (298 661, budget 300 KB). Next: A2, session 71.
 
 <context>
 **What this is.** Schreinerei Tannrieder is Maxon's portfolio site for a fictional joinery in Upper Bavaria (docs/BRIEF.md, section 2). Sessions 1–69 built it: Next.js 16, Payload 3, Tailwind 4, next-intl; services, projects, careers, a three-step request form and an application form; every picture drawn in code (CodeVisual); one 3D scene on the home page, "Vom Brett zum Schrank". Live at https://schr1.vercel.app — the Vercel, Neon and Resend accounts are Maxon's.
