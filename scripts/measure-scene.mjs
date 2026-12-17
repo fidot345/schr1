@@ -3,7 +3,8 @@
  * merge condition A1), against a production server that is already running:
  *
  *   node scripts/measure-scene.mjs http://localhost:3100 [--loaf] [--idle=10]
- *     [--size=1920x1080] [--gpu] [--slow=4]
+ *     [--size=1920x1080] [--gpu] [--slow=4] [--browser=firefox]
+ *     [--software | --no-webgl] [--shots=<folder>]
  *
  * For each window size it opens the home page, waits without scrolling and
  * then scrolls down with the wheel at 300 px a second, through the pinned
@@ -28,9 +29,22 @@
  * --slow=4 slows the processor of the page four times from the moment the
  * panel pins: the frames fall short then, and a scene that measures its
  * frame rate during the scroll steps down and says so on the console.
+ * --browser=firefox or --browser=webkit measures in that browser instead
+ * of Chromium (session 72). Headless Firefox draws WebGL with the graphics
+ * card of the machine by itself; Playwright's WebKit hides what draws it
+ * ("Apple GPU"). Long tasks are told by Chromium only, and --slow needs it.
+ * --software makes the browser draw WebGL without a graphics card, or say
+ * so: Firefox is switched to the WARP of Windows, Chromium is left without
+ * --gpu, WebKit is given the name of a software renderer. --no-webgl takes
+ * WebGL away: by a setting in Firefox, by a canvas that gives no context in
+ * the others.
+ * --shots=<folder> saves the window as the panel pins, halfway through the
+ * pin and at its end, or with the still picture in view.
  * The result is printed as JSON, a summary for people before it on stderr.
  */
-import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { chromium, firefox, webkit } from "@playwright/test";
 
 const SIZES = [
   { width: 1280, height: 720 },
@@ -55,6 +69,11 @@ const withGraphicsCard = args.includes("--gpu");
 const slow = Number(
   args.find((arg) => arg.startsWith("--slow="))?.slice(7) ?? 1,
 );
+const browserName =
+  args.find((arg) => arg.startsWith("--browser="))?.slice(10) ?? "chromium";
+const software = args.includes("--software");
+const noWebGL = args.includes("--no-webgl");
+const shots = args.find((arg) => arg.startsWith("--shots="))?.slice(8);
 if (!base) {
   console.error("usage: node scripts/measure-scene.mjs <base url> [--loaf]");
   process.exit(1);
@@ -77,7 +96,8 @@ function observe() {
     "drawElementsInstanced",
     "drawRangeElements",
   ]) {
-    const draw = WebGL2RenderingContext.prototype[name];
+    const draw = window.WebGL2RenderingContext?.prototype[name];
+    if (!draw) continue;
     WebGL2RenderingContext.prototype[name] = function (...args) {
       drew = true;
       return draw.apply(this, args);
@@ -88,14 +108,22 @@ function observe() {
     drew = false;
     requestAnimationFrame(frame);
   });
-  new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      tasks.push({
-        start: Math.round(entry.startTime),
-        duration: Math.round(entry.duration),
-      });
-    }
-  }).observe({ type: "longtask", buffered: true });
+  // Firefox and WebKit tell no long tasks, and Firefox warns when asked.
+  const told = PerformanceObserver.supportedEntryTypes ?? [];
+  if (told.includes("longtask")) {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        tasks.push({
+          start: Math.round(entry.startTime),
+          duration: Math.round(entry.duration),
+        });
+      }
+    }).observe({ type: "longtask", buffered: true });
+  }
+  if (!told.includes("long-animation-frame")) {
+    Object.assign(window, { sceneMeasure: { tasks, frames, paints } });
+    return;
+  }
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -147,15 +175,40 @@ function readScene() {
   };
 }
 
-/** The graphics card or software renderer WebGL draws with, as the browser names it. */
+/**
+ * The graphics card or software renderer WebGL draws with, as the browser
+ * names it. Firefox tells it as RENDERER and warns when the extension is
+ * asked for; Chrome and Safari tell it through the extension only.
+ */
 function readRenderer() {
   const context = document.createElement("canvas").getContext("webgl2");
-  const info = context?.getExtension("WEBGL_debug_renderer_info");
-  const renderer = info
-    ? context.getParameter(info.UNMASKED_RENDERER_WEBGL)
-    : "unknown";
-  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  if (!context) return "no WebGL 2";
+  let renderer = String(context.getParameter(context.RENDERER));
+  if (renderer === "WebKit WebGL") {
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    if (info) renderer = context.getParameter(info.UNMASKED_RENDERER_WEBGL);
+  }
+  context.getExtension("WEBGL_lose_context")?.loseContext();
   return String(renderer);
+}
+
+/** For addInitScript: WebGL names a software renderer as what draws it. */
+function nameSoftwareRenderer() {
+  const NAME = "Software Renderer (measure-scene.mjs)";
+  const getParameter = WebGL2RenderingContext.prototype.getParameter;
+  WebGL2RenderingContext.prototype.getParameter = function (name) {
+    if (name === 0x9246 || name === 0x1f01) return NAME;
+    return getParameter.call(this, name);
+  };
+}
+
+/** For addInitScript: no canvas gives a WebGL context. */
+function takeWebGLAway() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    if (/webgl/.test(kind)) return null;
+    return getContext.call(this, kind, ...rest);
+  };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -164,6 +217,21 @@ async function measure(browser, { width, height }) {
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
   await page.addInitScript(observe);
+  // Firefox is switched by its own settings (see the launch below).
+  if (browserName !== "firefox") {
+    if (noWebGL) await page.addInitScript(takeWebGLAway);
+    else if (software && browserName === "webkit") {
+      await page.addInitScript(nameSoftwareRenderer);
+    }
+  }
+  const shoot = async (name) => {
+    if (!shots) return;
+    mkdirSync(shots, { recursive: true });
+    await page.screenshot({
+      path: join(shots, `${browserName}-${width}x${height}-${name}.png`),
+    });
+  };
+  const everything = [];
 
   // The 3D code is the script that holds three's renderer.
   let sceneCode = null;
@@ -182,6 +250,7 @@ async function measure(browser, { width, height }) {
   const problems = [];
   const notes = [];
   page.on("console", (message) => {
+    everything.push(`${message.type()}: ${message.text()}`);
     if (["error", "warning"].includes(message.type())) {
       problems.push(`${message.type()}: ${message.text()}`);
     }
@@ -220,7 +289,11 @@ async function measure(browser, { width, height }) {
   };
   let atPin = null;
   let still = null;
-  const session = slow > 1 ? await context.newCDPSession(page) : null;
+  const session =
+    slow > 1 && browserName === "chromium"
+      ? await context.newCDPSession(page)
+      : null;
+  let halfway = false;
   const started = Date.now();
   let next = started;
   while (Date.now() - started < SCROLL_LIMIT) {
@@ -235,15 +308,26 @@ async function measure(browser, { width, height }) {
       if (panel && state.panelTop !== null && state.panelTop <= 0 && !atPin) {
         marks.pinned = state.now;
         atPin = state;
+        await shoot("1-pinned");
         await session?.send("Emulation.setCPUThrottlingRate", { rate: slow });
+      }
+      if (atPin && !halfway && state.pinLeft < atPin.pinLeft / 2) {
+        halfway = true;
+        await shoot("2-halfway");
       }
       if (atPin && state.pinLeft !== null && state.pinLeft <= 0) {
         marks.released = state.now;
+        await shoot("3-end");
         break;
       }
       // The still picture in place of the panel: nothing to pin, on past it.
       if (!state.marked && !state.spacer) {
         still = { ...state, since: still?.since ?? state.now };
+        // Once, with the picture at the top of the window.
+        if (!halfway && state.panelTop !== null && state.panelTop <= 80) {
+          halfway = true;
+          await shoot("still");
+        }
         if (state.sectionBottom < 0) break;
       }
     }
@@ -251,6 +335,9 @@ async function measure(browser, { width, height }) {
     await sleep(Math.max(0, next - Date.now()));
   }
   const atEnd = await page.evaluate(readScene);
+  // What the page said, before this script asks the browser itself.
+  const said = [...everything];
+  const told = [...problems];
   const renderer = await page.evaluate(readRenderer);
   const { tasks, frames, paints } = await page.evaluate(
     () => window.sceneMeasure,
@@ -323,7 +410,9 @@ async function measure(browser, { width, height }) {
       at: relative(note.at),
       whilePinned: note.at !== null && whilePinned(note.at),
     })),
-    console: problems,
+    console: told,
+    // Every line of the console, whatever its kind.
+    everything: said,
   };
   if (withFrames) {
     result.longFrames = frames.map((frame) => ({
@@ -335,11 +424,33 @@ async function measure(browser, { width, height }) {
   return result;
 }
 
-const browser = await chromium.launch(
-  withGraphicsCard
-    ? { args: ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"] }
-    : {},
-);
+const launch = {
+  chromium: () =>
+    chromium.launch(
+      withGraphicsCard && !software
+        ? {
+            args: [
+              "--enable-gpu",
+              "--use-angle=d3d11",
+              "--ignore-gpu-blocklist",
+            ],
+          }
+        : {},
+    ),
+  firefox: () =>
+    firefox.launch({
+      firefoxUserPrefs: {
+        ...(software ? { "webgl.angle.force-warp": true } : {}),
+        ...(noWebGL ? { "webgl.disabled": true } : {}),
+      },
+    }),
+  webkit: () => webkit.launch(),
+}[browserName];
+if (!launch) {
+  console.error(`unknown browser: ${browserName}`);
+  process.exit(1);
+}
+const browser = await launch();
 const results = [];
 for (const size of SIZES) {
   if (only && only !== `${size.width}x${size.height}`) continue;
@@ -349,7 +460,7 @@ for (const size of SIZES) {
     tasks.length ? Math.max(...tasks.map((task) => task.duration)) : 0;
   console.error(
     [
-      `${result.size} (${result.renderer})`,
+      `${browserName} ${result.size} (${result.renderer})`,
       `before scroll: 3D code ${result.idle.sceneCodeFetched ? "FETCHED" : "not fetched"}, canvas ${result.idle.canvas ? "THERE" : "none"}, longest task ${longest(result.longTasksBeforeScroll)} ms`,
       `scrolling: longest task ${longest(result.longTasksWhileScrolling)} ms, tasks over 50 ms: ${
         result.longTasksWhileScrolling

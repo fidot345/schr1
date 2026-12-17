@@ -104,6 +104,22 @@ function lookAtScreen() {
     return `${element.tagName.toLowerCase()}${id}${name ? `.${name}` : ""}`;
   };
   const words = (text) => (text ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+  // Hidden on purpose: faded out whole, or kept for screen readers in a
+  // box of one pixel (the captions of the scene that are not the current
+  // one, the steps of a form that are not open).
+  const hiddenOnPurpose = (element) => {
+    for (let box = element; box; box = box.parentElement) {
+      const style = getComputedStyle(box);
+      if (Number(style.opacity) === 0) return true;
+      if (
+        style.overflowX !== "visible" &&
+        (box.clientWidth <= 1 || box.clientHeight <= 1)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   // Wider than the window.
   const sticksOut = [];
@@ -156,6 +172,7 @@ function lookAtScreen() {
     }
     const style = getComputedStyle(element);
     if (style.visibility === "hidden" || style.display === "none") continue;
+    if (hiddenOnPurpose(element)) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const box of range.getClientRects()) {
@@ -206,7 +223,13 @@ function lookAtPage() {
   const faded = [];
   for (const element of document.body.querySelectorAll("*")) {
     const style = getComputedStyle(element);
-    if (Number(style.opacity) < 1 && style.display !== "none") {
+    // In a box that is not laid out (a step of a form that is not open),
+    // nobody sees how transparent it is.
+    if (
+      Number(style.opacity) < 1 &&
+      style.display !== "none" &&
+      element.getClientRects().length > 0
+    ) {
       const text = words(element.textContent);
       if (text && !element.closest("[aria-hidden='true'], .sr-only")) {
         faded.push(
@@ -350,6 +373,14 @@ async function sweepPage(browser, name, size, path) {
     const note = async (at) => {
       const seen = await page.evaluate(lookAtScreen);
       screens.push({ at, ...seen });
+      // The window as it stood when something lay over a text or stuck out.
+      if (withShots && (seen.covered.length || seen.sticksOut.length)) {
+        const folder = join(out, name, result.size, "found");
+        mkdirSync(folder, { recursive: true });
+        await page.screenshot({
+          path: join(folder, `${fileOf(path)}-${at.replaceAll(" ", "-")}.png`),
+        });
+      }
     };
     await note("first paint");
     // Down a screen at a time, as far as the page goes while it grows.
