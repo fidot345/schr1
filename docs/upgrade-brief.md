@@ -3,12 +3,13 @@
 **Status:** Stage A — in progress (A1 done and merged, session 70; next: A2, session 71).
 **Owner:** Fedor (Федор Школьный), from 16.12.2026. Every decision that AGENTS.md, docs/BRIEF.md and the earlier briefs give to Maxon is Fedor's from now on.
 **Agent:** Claude Code, model Fable 5.2, effort xhigh. One session at a time.
-**Written:** 16.12.2026 by Claude in Fedor's chat, from an audit of `main` `ce48328`.
+**Written:** 16.12.2026 by Claude in Fedor's chat, from an audit of `main` `ce48328`. Stage B rewritten 17.12.2026, after Fedor chose the photos and the look.
 
 ## Journal
 - 16.12.2026 — brief written. Next: A1, session 70.
 - 16.12.2026 — session 70 (A1) started on branch `s70-fixes` from `main` `ce48328`. Environment checked: Node 26.13.1; Fedor’s development database answered but was empty, filled with `npm run seed`.
 - 17.12.2026 — session 70 (A1) finished. Defects 1, 2, 3 and 5 fixed, one review pass done. Merge condition A1 holds: e2e 637 of 637; home page Lighthouse desktop 73 → 100 (TBT 814 → 0 ms), mobile 100 → 100; accessibility 100 on the 15 pages with both presets; no 3D code and no canvas after 10 s without scrolling at the four sizes. `s70-fixes` merged into `main` with a real merge, not pushed. Open: the 3D chunk grew by 788 bytes gzip (298 661, budget 300 KB). Next: A2, session 71.
+- 17.12.2026 — Stage B rewritten by Claude in Fedor's chat: Fedor approved 20 photographs from Unsplash, with 2 spares, instead of the drawings in code (docs/photos.md, decision 7), and the look «Werkstatt im Licht» (`<concept>`, decision 8). B1 now builds that look with the photos instead of three directions. Next: A2, session 71.
 
 <context>
 **What this is.** Schreinerei Tannrieder is Maxon's portfolio site for a fictional joinery in Upper Bavaria (docs/BRIEF.md, section 2). Sessions 1–69 built it: Next.js 16, Payload 3, Tailwind 4, next-intl; services, projects, careers, a three-step request form and an application form; every picture drawn in code (CodeVisual); one 3D scene on the home page, "Vom Brett zum Schrank". Live at https://schr1.vercel.app — the Vercel, Neon and Resend accounts are Maxon's.
@@ -17,29 +18,33 @@
 
 **Fedor's decisions, 16.12.2026**
 1. Fedor takes the project over from Maxon. Wherever AGENTS.md or a brief says "решение Максона" or "Максон решает", read Fedor.
-2. Six sessions, five if things go well. Stage A — glitches and bugs, sessions 70–71. Stage B — a beautiful, expensive look, sessions 72–75. "Wow, but not a 3D wow": no new 3D work; the wardrobe scene keeps its behaviour and is only framed into the new look.
+2. Six sessions, five if things go well. Stage A — glitches and bugs, sessions 70–71. Stage B — a beautiful, expensive look, sessions 72–75 (17.12.2026: A2 is split into two sessions, 71 and 72, so Stage B is 73–76). "Wow, but not a 3D wow": no new 3D work; the wardrobe scene keeps its behaviour and is only framed into the new look.
 3. Model for every session: Fable 5.2, effort xhigh. Subagents only on Opus, and only where the session message allows them.
 4. Maxon's plan E3–E8 (docs/design-audit.md, section 7) is replaced by this brief. Its findings stay as input for Stage B.
-5. Rules lifted: the motion rule "CSS only, `animation-timeline: view()`" (AGENTS.md rule 13) — JavaScript reveals and GSAP are allowed; "no dark-green blocks" (Maxon's answer in docs/design-audit.md, section 9) — dark full-width bands are allowed; the fonts, type scale, colours and spacing of docs/BRIEF.md section 3 and docs/REDESIGN.md — may change in Stage B through the direction Fedor picks in B1; "Смелость тратим в одном месте" — the whole site may be bold now, in a quiet, premium way.
-6. Rules kept: AGENTS.md hard rules 1–12; demo mode (noindex, "Konzeptprojekt", demo phone, `.example` mail); privacy (no cookies, no third-party domains, fonts self-hosted); content only from Payload, texts only in `messages/*.json`; colours, fonts and spacing only as tokens in `@theme`; pictures drawn in code — no photos, stock or AI images; the 3D scene's behaviour, fallbacks and budgets (docs/BRIEF.md, section 4), except its loading, which A1 fixes.
+5. Rules lifted: the motion rule "CSS only, `animation-timeline: view()`" (AGENTS.md rule 13) — JavaScript reveals and GSAP are allowed; "no dark-green blocks" (Maxon's answer in docs/design-audit.md, section 9) — dark full-width bands are allowed; the fonts, type scale, colours and spacing of docs/BRIEF.md section 3 and docs/REDESIGN.md — change in Stage B to the look of `<concept>` (decision 8); "Смелость тратим в одном месте" — the whole site may be bold now, in a quiet, premium way.
+6. Rules kept: AGENTS.md hard rules 1–12; demo mode (noindex, "Konzeptprojekt", demo phone, `.example` mail); privacy (no cookies, no third-party domains, fonts self-hosted); content only from Payload, texts only in `messages/*.json`; colours, fonts and spacing only as tokens in `@theme`; the 3D scene's behaviour, fallbacks and budgets (docs/BRIEF.md, section 4), except its loading, which A1 fixes.
 
-**Documents.** Where this brief conflicts with an older document, this brief wins. Still valid: AGENTS.md (after A1 updates it); docs/BRIEF.md sections 2, 4 and 5, and section 3 until B2 replaces it; docs/design-audit.md as a list of known weaknesses; decisions.md; history-notes.md. Superseded: the E3–E8 plan; rule 13 and BRIEF "Движение" (rewritten in A1 and again in B3); docs/REDESIGN.md as the source of the look (after B2).
+**Fedor's decisions, 17.12.2026**
+7. **Photographs instead of drawings.** The 20 photos of docs/photos.md, with 2 spares — all from Unsplash, under the Unsplash License, approved by Fedor as they are. Every drawing in code goes; the 3D wardrobe and its still picture stay. AGENTS.md rule 5, and every other rule that says pictures are drawn in code, are rewritten in B2. Crops, placement and text over photos follow `<concept>` and docs/photos.md.
+8. **The look: «Werkstatt im Licht»** (`<concept>`), from real references Fedor chose: light, quiet pages like Zeitraum and TEAM 7, and the workshop as dark, warm, full-screen moments like Holzrausch. B1 no longer offers three directions: it builds this look with the real photos on a style page, with two font pairs to choose from, and Fedor looks at it before B2.
+
+**Documents.** Where this brief conflicts with an older document, this brief wins. Still valid: AGENTS.md (after A1 updates it); docs/BRIEF.md sections 2, 4 and 5, and section 3 until B2 replaces it; docs/design-audit.md as a list of known weaknesses; decisions.md; history-notes.md. Superseded: the E3–E8 plan; rule 13 and BRIEF "Движение" (rewritten in A1 and again in B3); docs/REDESIGN.md as the source of the look (after B2); docs/css-visuals-analysis.md, docs/SUBBRIEF-visuals-motion.md and every rule about drawings in code (decision 7).
 </context>
 
 <goal>
-After session 75:
+After session 76 (B4):
 - No known bug. Nothing a visitor could notice as broken — in Chrome, Firefox or Safari, on a phone, a tablet or a computer.
 - Lighthouse on every page: performance ≥ 95 with the mobile and with the desktop preset; accessibility 100; best practices 100; CLS 0. SEO stays low on purpose (demo noindex).
-- The site reads as a premium bespoke joinery: calm and confident, large type, deep colour, generous space, refined detail and motion — a site a client would believe costs money. Fedor judges it against real premium references, side by side.
+- The site reads as a premium bespoke joinery: calm and confident — large, light type; generous space; real photographs staged like a magazine; light pages and dark, warm workshop moments; refined detail and motion — a site a client would believe costs money. Fedor judges it next to the references of `<concept>`, side by side.
 - The 3D wardrobe behaves as today and sits naturally in the new look.
 </goal>
 
 <must_and_optional>
-**Must:** defects 1–9 below (10 and 11 stay as they are, with a note); the bug sweep of A2; a new visual system chosen by Fedor in B1 and applied to every page and component; a motion system that plays once, never leaves text semi-transparent at rest and has reduced-motion and no-JavaScript fallbacks; no drawing twice on one page; all tests green, rewritten where they pinned the old look.
+**Must:** defects 1–9 below (10 and 11 stay as they are, with a note); the bug sweep of A2; the photographs of docs/photos.md on every page and in every block that shows a drawing today, served from our own domain and credited; every drawing in code removed — the 3D scene and its still picture stay; the look «Werkstatt im Licht» (`<concept>`) applied to every page and component, with the fonts and colours Fedor confirms after B1; a motion system that plays once, never leaves text semi-transparent at rest and has reduced-motion and no-JavaScript fallbacks; no photo twice on one page; all tests green, rewritten where they pinned the old look or the drawings.
 
-**Optional,** only when a session's must is done: further patch updates; new drawings in code for the workshop (the E3 motifs) where B4 needs them to remove repeats; page transitions in B3, only if the installed Next.js supports them cleanly.
+**Optional,** only when a session's must is done: further patch updates; a still of the 3D scene captured from the scene itself (not a new render) instead of today's drawn still picture, if it matches the scene's first frame better; page transitions in B3, only if the installed Next.js supports them cleanly.
 
-**Out of scope:** new 3D (scenes, renders, models); photos, stock or AI images; new pages or features (no configurator, no blog); Payload schema changes for their own sake; TypeScript 7; hosting, domain, Vercel, Neon or Resend settings; anything that costs money.
+**Out of scope:** new 3D (scenes, renders, models); AI images of any kind; photos other than those of docs/photos.md (a replacement only with Fedor's yes); new pages or features (no configurator, no blog); Payload schema changes for their own sake; TypeScript 7; hosting, domain, Vercel, Neon or Resend settings; anything that costs money.
 </must_and_optional>
 
 <audit_findings>
@@ -61,27 +66,38 @@ Not a defect: on a full-page screenshot the home card "Einbauschrank unter der D
 </audit_findings>
 
 <concept>
-The look Stage B aims for: **"Werkstatt im Licht"** — the site of a joinery that people pay well. Quiet, large, material. Confidence through restraint, not decoration.
+The look Stage B builds: **«Werkstatt im Licht»** — chosen by Fedor on 17.12.2026 from real references. The pages are light and quiet, like a gallery of finished work in daylight; the workshop appears as dark, warm, full-screen moments. The photographs carry the wood and the warmth; the interface itself stays almost black and white.
+
+**References** — compare with them side by side, at the same window size:
+- Zeitraum, https://www.zeitraum-moebel.de — huge, light type, a lot of white, an italic for a few lead-in words, no decoration. Take: the type and the space.
+- TEAM 7, https://www.team7-home.com/de/de/ — one warm photograph across the first screen with a short, large title; calm, light sections below it; thin line drawings instead of icons. Take: the first screen and the calm sections.
+- Holzrausch, https://www.holzrausch.de — full-screen photographs in warm, dark, cinematic light, almost no text. Take: the dark moments, for the workshop only.
+- Secondary: Benchmark, https://benchmarkfurniture.com — pairs of photos with short serif-italic captions, one deep band of colour; deVOL, https://www.devolkitchens.co.uk — each project told like a magazine story. Their English, classic styling is not the goal.
 
 What "expensive" means here:
-- **Typography carries the page.** A display face with character, used large: today's home H1 is 60 px — as a guide, 80–120 px on a computer, with a clear jump between display, section headings and text. Comfortable reading text. Careful details: lining figures, balanced headings, no widows in headings.
-- **Space.** Fewer elements per screen, a bigger vertical rhythm, one idea per section, real full-width moments.
-- **Colour with depth** instead of pale tints: deep fir green and/or graphite as full-width bands, warm light paper, wood only in the drawings. Clear contrast between neighbouring sections (today 1.06 and 1.15).
-- **Pictures drawn in code, staged like photographs in a magazine:** large, cropped with intent, on backgrounds that suit them, never the same drawing twice on one page.
-- **One signature detail** that makes the site recognisable — Maxon's audit (G8) suggests a dimension line (Maßlinie) or a live edge (Waldkante). Used sparingly.
-- **Motion that feels made by hand:** headings and pictures reveal once with a precise curve; small responses on cards, buttons and links; nothing loops, nothing moves by itself after the first screen, nothing fades back.
+- **Typography carries the page.** A light grotesk, used large: as a guide 88–128 px for the home page's display on a computer and 44–56 px on a phone, in a light weight (300), tracked tighter at display sizes; a clear jump between display, section headings and text. A serif italic only for a few words — a lead-in, an emphasis in the large intro statement — never for running text. Reading text 17–18 px on a computer, line height about 1.6, 60–70 characters a line. Lining figures; balanced headings; no widows in headings.
+- **Space.** Fewer elements per screen; a big vertical rhythm (as a guide 160–200 px between sections on a computer, 96–120 px on a phone); one idea per section; real full-width moments.
+- **Colour.** Warm paper and warm ink, almost no colour in the interface: the wood and the warmth come from the photographs. Dark, warm bands (a near-black with brown in it) only where the workshop speaks — the process on the home page, the workshop on the about page, the careers page. One accent, the brand's deep fir green, in small doses only: links, focus, the signature detail, the logo — never a band or a large surface. No pale tints between sections: neighbouring sections are either the same paper or clearly paper against dark.
+- **Photographs staged like a magazine.** Large, cropped with intent, on calm backgrounds: finished work in daylight on light sections, the workshop on dark bands. Never the same photo twice on one page. Text over a photo only on a calm area of it, with the contrast measured on the actual pixels (4.5:1, large text 3:1), helped by a soft gradient where needed; otherwise the text sits beside or below the photo.
+- **One signature detail:** a dimension line (Maßlinie) — a thin line with end ticks — used sparingly: beside section numbers, under the facts of a project, in the frame of the 3D scene.
+- **Motion that feels made by hand:** headings rise in by lines from behind a mask; photographs open once (a clip from the bottom with a very slight settle in scale); lists follow one another; cards, buttons and links answer the hover quietly (a photo moves a few percent closer, a line draws under a link). Nothing loops, nothing moves by itself after the first screen, nothing fades back.
 - **Curated content:** a project page reads like a short story (task, solution, facts, details), not like a database row.
 
-**Forbidden** — Maxon's "Чего избегаем" (docs/BRIEF.md section 3) plus: photos, stock or AI images of any kind; new 3D; scroll-jacking (the wardrobe's pin stays the only pinned scroll); custom cursors and cursor followers; parallax on everything; autoplaying video; text over busy pictures; motion that loops or starts by itself after the first screen; anything that fades content out again. If a direction in B1 wants an item from Maxon's list on purpose (small capitals above a heading, say), it says so and Fedor decides.
+**Starting values** for B1 — the style page shows them, Fedor confirms or changes them before B2:
+- Colours (tune them for contrast, keep the character): paper about #F6F4EF; ink about #1C1A17; secondary text about #5E574F; dividers about #E2DDD4 (form-field borders darker, 3:1); dark band about #171411, with text in the paper colour and secondary text about #A89F94; the accent about today's `tannengruen` #1F4537. Every text/background pair at 4.5:1 or more (large text 3:1).
+- Fonts: pair 1, Claude's pick — Albert Sans (variable; 300 for display and headings, 400 for text, 500 for buttons and labels) with Instrument Serif Italic for the few italic words; pair 2 — your best alternative in the same spirit, a light grotesk and a serif italic, both OFL. Either replaces Atkinson Hyperlegible Next and Zilla Slab.
+
+**Forbidden** — Maxon's "Чего избегаем" (docs/BRIEF.md section 3) plus: AI images; photos other than those of docs/photos.md; new 3D; scroll-jacking (the wardrobe's pin stays the only pinned scroll); custom cursors and cursor followers; parallax on everything; autoplaying video; text over busy parts of a photo; filters that make the photos look fake; motion that loops or starts by itself after the first screen; anything that fades content out again. If the look wants an item from Maxon's list on purpose (small capitals above a heading, say), say so in the report and Fedor decides.
 </concept>
 
 <technology>
 - Stack unchanged (AGENTS.md "Стек"). Before writing Next.js code, read `node_modules/next/dist/docs/` (AGENTS.md).
 - **Motion:** IntersectionObserver, CSS transitions and keyframes, the Web Animations API and GSAP (installed, ScrollTrigger included) are all allowed. The first-load budget in `<performance>` decides how much JavaScript a page can carry. Check the licence of every GSAP plugin you use and write it in decisions.md. Lenis stays as it is.
 - **Fonts:** through `next/font`, self-hosted; free licence (OFL or similar); latin subset with umlauts and ß; at most two families; at most four font files on the first screen. Licences go to docs/credits.md.
+- **Photos:** the files of docs/photos.md, downloaded by you. Originals in a git-ignored folder, web masters in the repository. Served from our own domain — through `next/image` with static imports (width, height and a blur placeholder come for free) or as sizes made at build time; your call, and nothing that costs money: read Vercel's current image limits for the Hobby plan in its docs and stay far inside them. `sharp` is installed. Which photo a block shows: the `visual` select of Projects, Services and the home page keeps its nine keys — no schema change, Maxon's production content stays valid — and a registry in code turns a key into a photo per context; the home page's hero, about and careers blocks get theirs by block (docs/photos.md, "How the site picks a photo"). The field's labels and descriptions in the admin may change: they are not schema.
 - **New runtime packages:** only with Fedor's yes. Ask in the report, with your recommendation, and work without the package in the meantime. Dev-only tools for checks (Lighthouse through npx, Playwright's Firefox and WebKit) need no yes.
 - **Payload:** no schema change unless a session cannot reach its must without one. Then a migration in the same commit (README, migrations) and `npm run generate:types`.
-- **3D:** the scene's code changes only in A1 (loading) and B2 (colours and the frame around the canvas). No new geometry, materials, lights or camera moves.
+- **3D:** the scene's code changes only in A1 (loading), A2 (the frame cadence while the panel is pinned, and the fallback for software rendering — session 71's message) and B2 (colours and the frame around the canvas). No new geometry, materials, lights or camera moves.
 </technology>
 
 <performance>
@@ -91,6 +107,7 @@ Targets, on every one of the 15 pages unless said otherwise:
 - First-load JavaScript: no page more than 15 KB gzip above `main` of 16.12.2026 (`ce48328`) because of motion or fonts. Report the numbers per page.
 - The 3D chunk does not grow; the wood textures stay within the budgets of docs/BRIEF.md section 4 "Скорость".
 - Machine noise: compare with `main` measured in the same sitting. One repeat is allowed if a run looks like noise. Fedor's laptop may run another project at the same time — say so in the report if the numbers jump.
+- Photos: the photo that is a page's LCP element (the home page's first screen, and every page that opens with a photo) loads with high priority and never lazily, in AVIF or WebP at the size the window needs; every other photo loads lazily; every photo has its size or aspect ratio reserved (CLS 0). As a guide, the first screen's photo stays under 150 KB with the mobile preset.
 
 **The 15 pages:** `/`, `/en`, `/leistungen`, `/leistungen/kuechen`, `/referenzen`, `/referenzen/wohnkueche-in-eiche`, `/ueber-uns`, `/karriere`, `/karriere/schreiner`, `/karriere/danke`, `/anfrage`, `/anfrage/danke`, `/kontakt`, `/impressum`, `/datenschutz`. Plus the 404 page for visual checks.
 **The four sizes:** 390×844 (phone), 768×1024 (tablet), 1440×900 (laptop), 1920×1080 (monitor).
@@ -104,13 +121,15 @@ Targets, on every one of the 15 pages unless said otherwise:
 - Keyboard: visible focus everywhere; the skip links work; the phone menu keeps focus inside and closes with Escape; a focused block is fully visible at once.
 - Lighthouse accessibility 100 and axe 0 violations with motion running, not only with motion frozen.
 - Touch targets at least 44×44 px on the phone.
+- Every photo has an alt text from the messages that says what it shows; a crop that only repeats what its neighbour shows has an empty alt.
 - Zoom to 200% on a computer: no cut text, no overlap.
 </fallbacks_and_accessibility>
 
 <integration>
 - Texts only in `messages/de.json` and `messages/en.json`. German stays the main language; new German texts in the voice of the existing site; English mirrors the German.
 - Content only from Payload. If a design wants content that does not exist, use the existing fields. Never invent facts or numbers (AGENTS.md rule 12).
-- **Tests.** Tests of behaviour, accessibility, security, SEO, forms and the 3D scene stay and must pass. Tests that pin the old look or the old motion rule — `rhythm.spec.ts`, `scroll-motion.spec.ts`, `scroll-motion.test.ts`, the values in `tokens.test.ts` and `contrast.test.ts`, the look-related parts of `home.spec.ts` and `visual-files.spec.ts` — are rewritten for the new rules in the session that changes the look. Never delete or skip a test to make the suite green. List every rewritten test and why in decisions.md.
+- **Tests.** Tests of behaviour, accessibility, security, SEO, forms and the 3D scene stay and must pass. Tests that pin the old look or the old motion rule — `rhythm.spec.ts`, `scroll-motion.spec.ts`, `scroll-motion.test.ts`, the values in `tokens.test.ts` and `contrast.test.ts`, the look-related parts of `home.spec.ts` and `visual-files.spec.ts` — are rewritten for the new rules in the session that changes the look. Never delete or skip a test to make the suite green. List every rewritten test and why in decisions.md. The tests of the drawings in code (the motifs, `visual-files`, the `/visuals` route, CodeVisual, TiltVisual, ReliefRoom) go in B4 together with that code — that is not skipping; what they guarded that still matters (every block that had a picture has one, no picture twice on a page, lazy below the first screen, alt text present) gets a test for the photos first.
+- **Photos and credits:** alt texts in `messages/de.json` and `messages/en.json`; every photo the site uses is credited in docs/credits.md (photographer, link to the photo's page, Unsplash License) and in a "Bildnachweis" section of the Impressum, with its texts in the messages like every other text.
 - **Screenshots** go to `docs/screenshots/<session>/` and are never committed. Before/after sheets for every page a session changes.
 - **Docs follow the code:** AGENTS.md, the changed sections of docs/BRIEF.md, README, decisions.md and progress.md are updated in the session that changes the rule.
 </integration>
@@ -165,40 +184,44 @@ Targets, on every one of the 15 pages unless said otherwise:
 </stage_a>
 
 <stage_b>
-**Stage B — the expensive look (sessions 72–75)**
+**Stage B — the expensive look (sessions 73–76)**
 
-**B1 — session 72: three directions, then stop for Fedor**
-1. Branch `s72-directions` from `main`.
-2. **References:** 10–12 live sites of premium joineries, furniture makers and architecture studios, German-speaking first. For each: a screenshot and two sentences on what makes it look expensive, in `docs/research/premium-references.md`, in your own words, with links. Screenshots stay untracked.
-3. **Three directions**, clearly different from each other, each as a dev-only page — `/dev/stil/a`, `/dev/stil/b`, `/dev/stil/c` — that answers 404 in production, like `/dev/ui`. Each page shows, with the site's real content and drawings: the home page's first screen with the header; "Was wir bauen"; a full-width dark band; a row of project cards; a type specimen (display, h1–h3, lead, body, small); buttons and links with their hover; one reveal of a heading and a picture. Each direction has a name, its idea in two sentences, two fonts with their licences, a palette with contrast numbers, a type scale and its signature detail.
-4. **Sheets for Fedor:** each direction at 1440×900 and 390×844, and each next to two of the references at the same size. Compare with the references, not only with each other.
-5. Your recommendation, with one paragraph why.
-6. Checks: typecheck, lint, unit tests, build. No e2e needed (dev pages only).
+Rewritten 17.12.2026: Fedor chose the photos (docs/photos.md) and the look (`<concept>`). B1 builds that one look with the real photos instead of three directions.
+
+**B1 — session 73: the photos and the style page, then stop for Fedor**
+1. Branch `s73-look` from `main`.
+2. **Photos.** Download the 22 files of docs/photos.md (links and sizes there). On each photo's page check once more that it is free under the Unsplash License, not Unsplash+; if one is not, or is gone, leave it out and name it in the report. Originals into a git-ignored folder. Web masters into the repository: cropped for their places (docs/photos.md, the table and its notes), one light common grade so the series sits together, sensible sizes. The registry of `<technology>`. Credits in docs/credits.md.
+3. **The style page** `/dev/stil` — dev-only, answering 404 in production like `/dev/ui`. With the site's real content and photos it shows: the home page's first screen with the header over the hero photo; the large intro statement; "Was wir bauen" with the four service photos; the dark workshop band; a row of project cards; the frame of the 3D section with its still picture (the scene itself need not run there); a type specimen (display, h1–h3, lead, body, small, the italic); the palette with contrast numbers; buttons and links with their hover; the dimension line; one reveal of a heading and of a photo. The two font pairs of `<concept>` on the first screen and in the type specimen, switchable on the page.
+4. **Sheets for Fedor:** the style page at 1440×900 and 390×844, with each font pair, each next to Zeitraum, TEAM 7 and Holzrausch at the same size (decline their cookie banners).
+5. Your recommendation: which font pair, and every place where you would move away from `<concept>`, with the reason.
+6. Checks: typecheck, lint, unit tests, build. No e2e needed (a dev page and new files only).
 7. **Do not merge.** Commit, update progress.md, write the report with the commands and addresses to look at, stop.
 
-**B2 — session 73: the system and the home page** (the message brings Fedor's choice and remarks)
-1. Branch `s73-system` from `main`.
-2. Tokens in `@theme` — colours, type scale, spacing, motion settings; the fonts; `src/lib/theme-colors.ts` in sync; the new text/background pairs in the contrast unit test.
-3. Components in the new look: the header (computer and the phone menu), the footer, buttons, links, cards, section headings, dark and light bands, form fields and choices, the signature detail, the phone action bar. `/dev/ui` shows them all.
-4. The home page, section by section. The 3D section framed into the new look: background, headings, step captions, and the skip link as a proper part of the scene instead of a stray underlined line. Pictures re-staged (size, crop, background); no new drawings yet.
-5. Rewrite the tests that pinned the old look (`<integration>`). Remove `/dev/stil/*`.
-6. Checks: the full suite; screenshots of the home page at the four sizes in the three browsers with before/after sheets; Lighthouse on the 15 pages.
-7. **Do not merge: Fedor looks first.** Commit, update progress.md, write the report, stop.
+**B2 — session 74: the system and the home page** (the message brings Fedor's choice and remarks)
+1. Branch `s74-system` from `s73-look`: it carries the photos, the registry and the credits.
+2. Tokens in `@theme` — colours, type scale, spacing, motion settings; the font pair Fedor chose; `src/lib/theme-colors.ts` in sync; the new text/background pairs in the contrast unit test.
+3. Components in the new look: the header (over the hero photo and over paper; the phone menu), the footer, buttons, links, cards with photos, section headings, light sections and dark bands, form fields and choices, the dimension line, the phone action bar. `/dev/ui` shows them all.
+4. The home page, block by block, with photos instead of drawings: Hero (photo 1), Services (4–7), the 3D section, Projects (their photos), Process — "So arbeiten wir" — as the dark workshop band (18), Jobs (3), AboutTeaser (2), Testimonials, Contact. The 3D section framed into the new look: background, headings, step captions, and the skip link as a proper part of the scene instead of a stray underlined line; the scene's code only for colours and the frame (`<technology>`).
+5. AGENTS.md rule 5, and every other rule that says pictures are drawn in code, rewritten for the photos (decision 7); docs/BRIEF.md section 3 gets a pointer to this brief.
+6. Rewrite the tests that pinned the old look (`<integration>`). Remove `/dev/stil`.
+7. Checks: the full suite; screenshots of the home page at the four sizes in the three browsers, with before/after sheets; Lighthouse on the 15 pages.
+8. **Do not merge: Fedor looks first.** Commit, update progress.md, write the report, stop.
 
-**B3 — session 74: every other page, and the motion**
-1. Continue on `s73-system` after Fedor's remarks (or branch from `main` if he had B2 merged).
-2. Every other page in the new system: services and a service; projects and a project — a project page that reads like a short story (task, solution, facts, and a strip of details from crops of its drawing and the code-made wood textures); about; careers and a job; the request form and its steps; contact; imprint and privacy; both thank-you pages; the 404.
-3. **The motion system:** headings reveal by lines, pictures reveal (mask or crop), lists stagger, cards, buttons and links answer the hover; everything plays once; reduced-motion and no-JavaScript fallbacks; the settings are tokens. Page transitions only if the installed Next.js supports them cleanly — read its docs; otherwise none.
+**B3 — session 75: every other page, and the motion**
+1. Continue on `s74-system` after Fedor's remarks (or branch from `main` if he had B2 merged).
+2. Every other page in the new system, with photos where a drawing is today (docs/photos.md, "How the site picks a photo"): services and a service; projects and a project — a project page that reads like a short story (task, solution, facts with the dimension line, a strip of details from crops of its own photo and one of the detail photos 14–16); about (2, and the workshop as a dark band with 19); careers and a job (17, 18 and 3); the request form and its steps; contact (20); the imprint with its "Bildnachweis", and privacy; both thank-you pages; the 404.
+3. **The motion system** of `<concept>`: everything plays once; reduced-motion and no-JavaScript fallbacks; the settings are tokens. Page transitions only if the installed Next.js supports them cleanly — read its docs; otherwise none.
 4. Checks: the full suite; screenshots of every page at the four sizes in the three browsers; Lighthouse on the 15 pages.
 5. **Do not merge: Fedor looks first.** Commit, update progress.md, write the report, stop.
 
-**B4 — session 75: the finish**
+**B4 — session 76: the finish**
 1. Fedor's remarks on B2 and B3.
-2. No drawing twice on one page: where needed, new motifs in code (the workshop motifs of docs/design-audit.md, G1 and E3) or crops of the code-made wood; a wall of its own per drawing where it helps (G2).
-3. The open points of docs/design-audit.md that the new look did not absorb (G3, G9, G10) — fixed, or a line in progress.md why they are gone.
-4. Docs: AGENTS.md; docs/BRIEF.md section 3 replaced by the new system or by a pointer to it; README; decisions.md. Status "Stage B — complete, awaiting owner review".
-5. Final checks — merge condition B.
-6. If it holds, merge everything into `main` with a real merge. Commit, update progress.md, write the report with what Fedor should look at before he pushes, stop.
+2. **The drawings go.** Remove the drawing code and everything that only served it: `src/components/visuals/`, CodeVisual, TiltVisual, ReliefRoom, `src/lib/visual-files.ts`, the `/visuals` route, the drawing-only parts of `src/lib/visuals.ts`, `src/lib/motion.ts`, `src/lib/theme-colors.ts` and `src/lib/content.ts`, and their tests (`<integration>`). Keep: the `visual` field with its nine keys (`<technology>`), which reads "Bild" / "Photo" in the admin, with descriptions that say what it picks; the 3D scene and its still picture (WardrobePicture), with whatever of the drawing code it needs moved next to it; every migration file as it is.
+3. No photo twice on one page — a test on the 15 pages.
+4. The open points of docs/design-audit.md that the new look did not absorb (G3, G9, G10) — fixed, or a line in progress.md why they are gone.
+5. Docs: AGENTS.md; docs/BRIEF.md section 3 replaced by the new system or by a pointer to it; README; decisions.md; docs/credits.md complete. Status "Stage B — complete, awaiting owner review".
+6. Final checks — merge condition B.
+7. If it holds, merge `s74-system` into `main` with a real merge. Commit, update progress.md, write the report with what Fedor should look at before he pushes, stop.
 
 **Merge condition B** (B4; B2 and B3 report the same numbers)
 - typecheck, lint, unit tests and build clean; the whole e2e suite green on Chromium; the smoke green on Firefox and WebKit;
@@ -206,13 +229,14 @@ Targets, on every one of the 15 pages unless said otherwise:
 - Lighthouse on the 15 pages, median of three, both presets: performance ≥ 95, accessibility 100, best practices 100, CLS 0;
 - axe 0 violations with motion running and with reduced motion;
 - no horizontal overflow, overlap or cut text on the 15 pages at the four sizes in the three browsers;
-- no drawing twice on one page;
+- no photo twice on one page; no drawing in code left outside the 3D scene's still picture; no picture loaded from another domain;
+- every photo the site uses credited in docs/credits.md and in the Impressum;
 - first-load JavaScript per page at most 15 KB gzip above `ce48328`;
-- every remark of Fedor's from B2 and B3 done and named in the report.
+- every remark of Fedor's from B1, B2 and B3 done and named in the report.
 </stage_b>
 
 <process>
-- One session = one branch from `main`, named `sNN-<topic>`. Commit after every step. Merge into `main` with a real merge, not squash, only when the merge condition holds (A1, A2, B4). B1–B3 do not merge.
+- One session = one branch, named `sNN-<topic>`, from `main` unless `<stage_b>` says otherwise. Commit after every step. Merge into `main` with a real merge, not squash, only when the merge condition holds (A1, A2, B4). B1–B3 do not merge.
 - **Never push.** Fedor pushes `main` himself; every push to `main` publishes https://schr1.vercel.app.
 - progress.md "Где остановились" is rewritten every session, with the session number and start and end time from Get-Date. Decisions go to decisions.md. This brief's status and journal are updated at the end of every session.
 - While you work, Fedor runs no `npm run dev` and no preview: `.next` is shared. Stop every server you started before the report.
@@ -226,7 +250,7 @@ Targets, on every one of the 15 pages unless said otherwise:
 - Never push or force-push, never rewrite history, never delete a branch without an archive tag `archive/<branch>` first.
 - Never touch production: no seed, migration or script against the production database; no Vercel, Neon or Resend settings.
 - Never commit `.env.local`, secrets or screenshots; never print a secret's value.
-- Never add cookies, analytics, third-party domains, photos, stock or AI images, or new 3D.
+- Never add cookies, analytics, third-party domains, AI images, photos other than those of docs/photos.md, or new 3D. Never load a picture from another domain: the photos are served from ours.
 - Never delete or skip a test to make the suite green.
 - Never edit `src/app/(payload)` by hand.
 - Keep the demo rules: noindex, "Konzeptprojekt", the demo phone, `.example` mail.
