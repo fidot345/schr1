@@ -5,6 +5,11 @@
  *
  *   node scripts/sweep.mjs http://localhost:3200 --out=docs/screenshots/s72
  *     [--browser=firefox] [--size=390x844] [--page=/kontakt] [--no-shots]
+ *     [--gpu]
+ *
+ * --gpu lets headless Chromium use the graphics card of this computer, as
+ * headless Firefox and WebKit do by themselves: then all three show the 3D
+ * scene on the home page, not Chromium the still picture.
  *
  * One browser, one window and one page at a time. Each page is loaded,
  * taken down to its end a screen at a time and back to the top, and then
@@ -448,7 +453,13 @@ async function sweepPage(browser, name, size, path) {
 
 const results = [];
 for (const name of browsers) {
-  const browser = await BROWSERS[name].launch();
+  const browser = await BROWSERS[name].launch(
+    name === "chromium" && args.includes("--gpu")
+      ? {
+          args: ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"],
+        }
+      : {},
+  );
   for (const size of sizes) {
     for (const path of pages) {
       const result = await sweepPage(browser, name, size, path);
