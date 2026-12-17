@@ -195,6 +195,66 @@ const canvasOf = (page: Page) =>
     };
   });
 
+type FrameCounts = { counting: boolean; page: number; scene: number };
+/**
+ * Counts, while `counting`, the frames of the page and those of them in
+ * which WebGL drew: `window.sceneFrames`. The scene's canvas is the only
+ * one of the page. For page.addInitScript.
+ */
+const countFrames = () => {
+  const counts: FrameCounts = { counting: false, page: 0, scene: 0 };
+  let drew = false;
+  const webgl = WebGL2RenderingContext.prototype as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  for (const name of [
+    "drawArrays",
+    "drawElements",
+    "drawArraysInstanced",
+    "drawElementsInstanced",
+    "drawRangeElements",
+  ]) {
+    const draw = webgl[name];
+    webgl[name] = function (this: unknown, ...args: unknown[]) {
+      drew = true;
+      return draw.apply(this, args);
+    };
+  }
+  requestAnimationFrame(function frame() {
+    if (counts.counting) {
+      counts.page += 1;
+      if (drew) counts.scene += 1;
+    }
+    drew = false;
+    requestAnimationFrame(frame);
+  });
+  Object.assign(window, { sceneFrames: counts });
+};
+/** Starts or stops the count of countFrames and gives what it has. */
+const frameCounts = (page: Page, counting: boolean) =>
+  page.evaluate((on) => {
+    const counts = (window as unknown as { sceneFrames: FrameCounts })
+      .sceneFrames;
+    counts.counting = on;
+    return { page: counts.page, scene: counts.scene };
+  }, counting);
+
+/**
+ * Scrolls on with the wheel, as a visitor does: `steps` notches of 30 px,
+ * ten a second, until `enough` says so. The pointer has to be over the page.
+ */
+async function wheelOn(
+  page: Page,
+  steps: number,
+  enough: () => boolean = () => false,
+) {
+  for (let step = 0; step < steps && !enough(); step++) {
+    await page.mouse.wheel(0, 30);
+    await page.waitForTimeout(100);
+  }
+}
+
 /** The notes of the scene on its frame rate and detail, as the console has them. */
 function watchQualityNotes(page: Page): string[] {
   const notes: string[] = [];
@@ -207,9 +267,14 @@ function watchQualityNotes(page: Page): string[] {
   return notes;
 }
 
-/** One note of the scene on what it measured and what it draws with now. */
+/**
+ * One note of the scene on what it measured and what it draws with now
+ * (qualityNote in quality.ts). The step taken back reads "back to 1 pixel
+ * …, kept." without a colon; it comes only from a measure during the
+ * scroll, and none was ever taken there before session 71.
+ */
 const QUALITY_NOTE =
-  /^info: \[wardrobe-scene\] quality: \d+ fps, (kept|one step lighter|hardly more than one step up: back to|the lightest already): [\d.]+ pixels? per CSS pixel, (real shadows \d+|no real shadows)(, kept)?\.$/;
+  /^info: \[wardrobe-scene\] quality: \d+ fps, (kept: |one step lighter: |hardly more than one step up: back to |the lightest already: )[\d.]+ pixels? per CSS pixel, (real shadows \d+|no real shadows)(, kept)?\.$/;
 
 /**
  * Takes the WebGL context of the scene away, as the browser does on a phone
@@ -984,6 +1049,63 @@ test.describe("the frame rate of the scene", () => {
     // Short of frames it steps down, never up past where it started.
     const canvas = await canvasOf(page);
     expect(canvas.density).toBeLessThanOrEqual(canvas.start + 0.01);
+    expect(ownProblems(problems)).toEqual([]);
+  });
+
+  /*
+   * While the scroll moves the pinned scene, it draws in every frame of
+   * the page. It used to draw in every other one: the timeline asked for a
+   * frame from GSAP's frame of the page, and fiber's loop, stopped after
+   * each frame, started only with the next (session 71).
+   */
+  test("draws in every frame of the page while the scroll moves it", async ({
+    page,
+  }) => {
+    await page.addInitScript(countFrames);
+    await comeNear(page);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    const start = await pinStart(page);
+    await page.evaluate((y) => window.scrollTo(0, y), start + 0.1 * 3 * 900);
+    await page.mouse.move(720, 450);
+
+    // Under way first: the frame that starts a run of them comes one late.
+    await wheelOn(page, 5);
+    await frameCounts(page, true);
+    await wheelOn(page, 40);
+    const frames = await frameCounts(page, false);
+
+    // A software renderer draws a few frames a second: some, not many.
+    expect(frames.page).toBeGreaterThan(4);
+    // Half of them before the fix.
+    expect(frames.scene / frames.page).toBeGreaterThanOrEqual(0.75);
+  });
+
+  /*
+   * The frame meter wants frames of the scene one after the other
+   * (quality.ts), so with a frame in every other frame of the page it
+   * measured nothing during the scroll: the scene stepped down only by its
+   * first measure. Here the renderer is slow (software), the first measure
+   * has taken one step down, and the scroll brings the next word.
+   */
+  test("goes on measuring while the scroll moves it", async ({ page }) => {
+    const notes = watchQualityNotes(page);
+    const problems = watchConsole(page);
+    await comeNear(page);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    // The first measure, on the canvas that was not shown yet. Nothing
+    // moves the scene now, so it says no more until the scroll does.
+    await expect.poll(() => notes.length, SCENE_ARRIVES).toBeGreaterThan(0);
+    const before = notes.length;
+    const start = await pinStart(page);
+    await page.evaluate((y) => window.scrollTo(0, y), start + 0.1 * 3 * 900);
+    await page.mouse.move(720, 450);
+
+    // A slow renderer takes about two seconds of frames for a measure.
+    const late = Date.now() + 20_000;
+    await wheelOn(page, 200, () => notes.length > before || Date.now() > late);
+
+    expect(notes.length).toBeGreaterThan(before);
+    for (const note of notes) expect(note).toMatch(QUALITY_NOTE);
     expect(ownProblems(problems)).toEqual([]);
   });
 });

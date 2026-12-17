@@ -3,20 +3,27 @@
  * merge condition A1), against a production server that is already running:
  *
  *   node scripts/measure-scene.mjs http://localhost:3100 [--loaf] [--idle=10]
- *     [--size=1920x1080] [--gpu]
+ *     [--size=1920x1080] [--gpu] [--slow=4]
  *
  * For each window size it opens the home page, waits without scrolling and
- * then scrolls down with the wheel at 300 px a second, until the panel of
- * the scene has been pinned for a while. It reports
+ * then scrolls down with the wheel at 300 px a second, through the pinned
+ * panel of the scene to its end. It reports
  * - whether the 3D code was fetched and a canvas made before the first scroll;
  * - every long task (over 50 ms), before the first scroll and during it;
  * - when the 3D code, the canvas and the drawn scene came, and whether the
  *   scene had replaced the still picture when the panel reached the top of
- *   the window (where it pins).
+ *   the window (where it pins);
+ * - while the panel is pinned: the frames of the page and in how many of
+ *   them the scene drew, the frame rate of the page, the long tasks, and
+ *   what the scene told the console about its frame rate and detail
+ *   (docs/upgrade-brief.md, merge condition A2, part 1).
  * --loaf adds, for each long frame, the scripts that took the time.
  * --size measures one window size only. --gpu lets the headless browser
  * use the graphics card of the machine; without it WebGL is drawn in
  * software, as on a server without a graphics card.
+ * --slow=4 slows the processor of the page four times from the moment the
+ * panel pins: the frames fall short then, and a scene that measures its
+ * frame rate during the scroll steps down and says so on the console.
  * The result is printed as JSON, a summary for people before it on stderr.
  */
 import { chromium } from "@playwright/test";
@@ -30,9 +37,7 @@ const SIZES = [
 
 /** Wheel steps of 30 px every 100 ms: 300 px a second. */
 const STEP = { pixels: 30, every: 100 };
-/** How long the scroll goes on after the panel has reached the top, in ms. */
-const AFTER_PIN = 4000;
-/** A scroll that never reaches the panel stops here, in ms. */
+/** A scroll that never reaches the end of the pinned panel stops here, in ms. */
 const SCROLL_LIMIT = 60_000;
 
 const args = process.argv.slice(2);
@@ -43,15 +48,42 @@ const idleSeconds = Number(
 );
 const only = args.find((arg) => arg.startsWith("--size="))?.slice(7);
 const withGraphicsCard = args.includes("--gpu");
+const slow = Number(
+  args.find((arg) => arg.startsWith("--slow="))?.slice(7) ?? 1,
+);
 if (!base) {
   console.error("usage: node scripts/measure-scene.mjs <base url> [--loaf]");
   process.exit(1);
 }
 
-/** Runs in the page before its scripts: collects long tasks and long frames. */
+/**
+ * Runs in the page before its scripts: collects long tasks and long frames,
+ * and every frame of the page with whether WebGL drew anything since the
+ * frame before it (`paints`).
+ */
 function observe() {
   const tasks = [];
   const frames = [];
+  const paints = [];
+  let drew = false;
+  for (const name of [
+    "drawArrays",
+    "drawElements",
+    "drawArraysInstanced",
+    "drawElementsInstanced",
+    "drawRangeElements",
+  ]) {
+    const draw = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...args) {
+      drew = true;
+      return draw.apply(this, args);
+    };
+  }
+  requestAnimationFrame(function frame(now) {
+    paints.push({ at: now, scene: drew });
+    drew = false;
+    requestAnimationFrame(frame);
+  });
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       tasks.push({
@@ -78,7 +110,7 @@ function observe() {
   } catch {
     // A browser without long animation frames reports long tasks only.
   }
-  Object.assign(window, { sceneMeasure: { tasks, frames } });
+  Object.assign(window, { sceneMeasure: { tasks, frames, paints } });
 }
 
 /** What the section of the scene shows now, and where its panel stands. */
@@ -97,6 +129,10 @@ function readScene() {
     now: Math.round(performance.now()),
     scrollY: Math.round(window.scrollY),
     panelTop: pinned ? Math.round(pinned.getBoundingClientRect().top) : null,
+    // How much of the pinned scroll is left, in px: the panel lets go at 0.
+    pinLeft: spacer
+      ? Math.round(spacer.getBoundingClientRect().bottom - window.innerHeight)
+      : null,
     spacer: spacer !== null,
     canvas: section.querySelector("canvas") !== null,
     picture: section.querySelector(".visual-frame") !== null,
@@ -136,9 +172,20 @@ async function measure(browser, { width, height }) {
     }
   });
   const problems = [];
+  const notes = [];
   page.on("console", (message) => {
     if (["error", "warning"].includes(message.type())) {
       problems.push(`${message.type()}: ${message.text()}`);
+    }
+    if (message.text().startsWith("[wardrobe-scene]")) {
+      notes.push({ type: message.type(), text: message.text(), at: null });
+      const note = notes[notes.length - 1];
+      page
+        .evaluate(() => Math.round(performance.now()))
+        .then((at) => {
+          note.at = at;
+        })
+        .catch(() => {});
     }
   });
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
@@ -156,8 +203,15 @@ async function measure(browser, { width, height }) {
   // Down with the wheel, from outside the page: a busy page cannot slow it.
   await page.mouse.move(width / 2, height / 2);
   const firstScroll = await page.evaluate(() => Math.round(performance.now()));
-  const marks = { canvas: null, drawn: null, spacer: null, pinned: null };
+  const marks = {
+    canvas: null,
+    drawn: null,
+    spacer: null,
+    pinned: null,
+    released: null,
+  };
   let atPin = null;
+  const session = slow > 1 ? await context.newCDPSession(page) : null;
   const started = Date.now();
   let next = started;
   while (Date.now() - started < SCROLL_LIMIT) {
@@ -170,16 +224,50 @@ async function measure(browser, { width, height }) {
       if (state.panelTop !== null && state.panelTop <= 0 && !atPin) {
         marks.pinned = state.now;
         atPin = state;
+        await session?.send("Emulation.setCPUThrottlingRate", { rate: slow });
       }
-      if (atPin && state.now - atPin.now > AFTER_PIN) break;
+      if (atPin && state.pinLeft !== null && state.pinLeft <= 0) {
+        marks.released = state.now;
+        break;
+      }
     }
     next += STEP.every;
     await sleep(Math.max(0, next - Date.now()));
   }
   const atEnd = await page.evaluate(readScene);
   const renderer = await page.evaluate(readRenderer);
-  const { tasks, frames } = await page.evaluate(() => window.sceneMeasure);
+  const { tasks, frames, paints } = await page.evaluate(
+    () => window.sceneMeasure,
+  );
   await context.close();
+
+  // While the panel is pinned and the scroll moves the scene.
+  const whilePinned = (at) =>
+    marks.pinned !== null &&
+    marks.released !== null &&
+    at >= marks.pinned &&
+    at <= marks.released;
+  const pinnedPaints = paints.filter((paint) => whilePinned(paint.at));
+  const pinnedTasks = tasks.filter((task) => whilePinned(task.start));
+  const seconds =
+    pinnedPaints.length > 1
+      ? (pinnedPaints[pinnedPaints.length - 1].at - pinnedPaints[0].at) / 1000
+      : 0;
+  const sceneFrames = pinnedPaints.filter((paint) => paint.scene).length;
+  const pinned =
+    seconds > 0
+      ? {
+          seconds: Math.round(seconds * 10) / 10,
+          pageFrames: pinnedPaints.length,
+          sceneFrames,
+          sceneShare:
+            Math.round((sceneFrames / pinnedPaints.length) * 1000) / 10,
+          pageFps: Math.round(((pinnedPaints.length - 1) / seconds) * 10) / 10,
+          longestTask: Math.max(0, ...pinnedTasks.map((task) => task.duration)),
+          tasksOver50: pinnedTasks.map((task) => task.duration),
+          slowedBy: slow,
+        }
+      : null;
 
   const relative = (at) => (at === null ? null : at - firstScroll);
   const phase = (entries, during) =>
@@ -201,6 +289,13 @@ async function measure(browser, { width, height }) {
     panelPinsAt: relative(marks.pinned),
     sceneDrawnWhenPanelPins: atPin ? atPin.canvas && !atPin.picture : null,
     sceneDrawnAtEnd: atEnd ? atEnd.canvas && !atEnd.picture : null,
+    pinned,
+    // What the scene said, with the time from the first wheel step.
+    notes: notes.map((note) => ({
+      ...note,
+      at: relative(note.at),
+      whilePinned: note.at !== null && whilePinned(note.at),
+    })),
     console: problems,
   };
   if (withFrames) {
@@ -235,6 +330,17 @@ for (const size of SIZES) {
           .join(" ") || "none"
       }`,
       `3D code at ${result.sceneCodeAt} ms, canvas at ${result.canvasAt} ms, scene drawn at ${result.sceneDrawnAt} ms, panel pins at ${result.panelPinsAt} ms: scene ${result.sceneDrawnWhenPanelPins ? "drawn" : "NOT drawn"} then`,
+      result.pinned
+        ? `pinned for ${result.pinned.seconds} s${slow > 1 ? `, processor slowed ${slow} times` : ""}: ${result.pinned.pageFrames} frames of the page (${result.pinned.pageFps} a second), the scene drew in ${result.pinned.sceneFrames} of them (${result.pinned.sceneShare} %), longest task ${result.pinned.longestTask} ms`
+        : "the panel was not pinned to its end",
+      `the scene said: ${
+        result.notes
+          .map(
+            (note) =>
+              `${note.whilePinned ? "[pinned] " : ""}${note.text.replace("[wardrobe-scene] ", "")}`,
+          )
+          .join(" | ") || "nothing"
+      }`,
     ].join("\n  "),
   );
 }

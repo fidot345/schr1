@@ -585,6 +585,30 @@ function FrameWatch({
 }
 
 /**
+ * Keeps the scene in step with the page while the scroll moves it: as long
+ * as the timeline is catching up with the scroll (`moving`), each frame of
+ * the scene asks for the next one.
+ *
+ * The timeline asks for a frame on every update, from GSAP's own frame of
+ * the page. But fiber's loop stops after a frame nobody asked beyond, and a
+ * loop that is asked while stopped starts only with the next frame of the
+ * page: so the scene drew in every other frame, 30 a second on a screen of
+ * 60, and the frame meter, which wants frames one after the other, measured
+ * nothing during the scroll (session 71). Asked from inside a frame, fiber
+ * keeps its loop going, and the next frame draws what GSAP has moved just
+ * before it. Once the timeline has arrived, nothing asks any more: no frame
+ * is drawn twice.
+ */
+function ScrollPace({ moving }: { moving: () => boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useFrame(() => {
+    if (moving()) invalidate();
+  });
+  return null;
+}
+
+/**
  * How many parts come into the scene in one task: each board builds its
  * rounded edges and smooth normals as it comes, about 20 ms of work in
  * JavaScript, and all 16 at once held up the page for a third of a second.
@@ -790,7 +814,7 @@ export default function WardrobeScene({
   onLost,
   onFailure,
 }: WardrobeSceneProps) {
-  const motion = useWardrobeTimeline(pins, onStep);
+  const { motion, moving } = useWardrobeTimeline(pins, onStep);
   const [colors] = useState(readColors);
   // Only a phone or tablet starts lighter: a computer of 4 cores still
   // draws the brief's scene, real shadows included.
@@ -958,6 +982,7 @@ export default function WardrobeScene({
         style={STYLE}
       >
         <ContextWatch onLost={onContextLost} onRestored={buildAgain} />
+        <ScrollPace moving={moving} />
         {measuring ? (
           <FrameWatch
             step={step}
