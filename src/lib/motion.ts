@@ -23,12 +23,7 @@
  * CodeVisual take it as a prop: they stand in the wardrobe, too.
  */
 export type Motion =
-  | "enter"
-  | "enter-stagger"
-  | "reveal"
-  | "stagger"
-  | "each"
-  | "parallax";
+  "enter" | "enter-stagger" | "reveal" | "stagger" | "each" | "parallax";
 
 export const MOTIONS: readonly Motion[] = [
   "enter",

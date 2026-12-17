@@ -8,7 +8,7 @@ Demo: https://schr1.vercel.app. Search engines are kept out (see [Demo mode](#de
 
 - Node.js 26, npm
 - Next.js 16 (App Router), React 19, TypeScript in strict mode
-- Payload CMS 3.93.0 inside the same app: admin panel at `/admin`, pages read their data through the Local API
+- Payload CMS 3.97.0 inside the same app: admin panel at `/admin`, pages read their data through the Local API
 - PostgreSQL on Neon; no photos: the pictures are drawn in code (`CodeVisual`, `src/components/visuals/`)
 - Tailwind CSS 4, fonts through `next/font` (served from our own domain)
 - next-intl: German without a prefix in the address, English under `/en`

@@ -18,6 +18,29 @@
 
 **Чанк 3D: «не растёт» заменено бюджетом.** Вопрос отчёта сессии 70: чанк 3D вырос на 788 байт gzip (298 661), а бриф требовал «не растёт». Ответ Фёдора: рост принят, это цена починки дефекта 1; бюджет 300 КБ из `docs/BRIEF.md`, раздел 4 «Скорость», соблюдён. Правило теперь: чанк 3D не больше 300 КБ gzip, каждый рост называется в отчёте с причиной (`<performance>` брифа).
 
+## Сессия 71 (A2, часть 1), дефект 7: версии
+
+Обновлено в пределах тех же мажоров, версии в `package.json` по-прежнему точные:
+
+- `next` 16.4.6 → 16.5.3;
+- `payload` и все `@payloadcms/*` (db-postgres, next, richtext-lexical, translations, ui) 3.93.0 → 3.97.0, одна версия на всех;
+- `next-intl` 4.15.1 → 4.17.4;
+- `resend` 6.38.1 → 6.48.0; `sharp` 0.35.5 → 0.35.6;
+- `vitest` 5.1.0 → 5.1.2; `@playwright/test` 1.65.1 → 1.66.0 (headless shell Chromium 160); `@biomejs/biome` 2.6.8 → 2.6.11; `@axe-core/playwright` 4.14.0 → 4.14.1; `@types/node` 26.6.6 → 26.6.12; `@types/react` 19.3.0 → 19.3.4.
+
+Не тронуто: `three`, `@react-three/fiber`, `@react-three/drei`, `gsap`, `@gsap/react`, `lenis` (есть 1.3.31) — сцена остаётся такой, какой её проверили (сообщение сессии). `react` и `react-dom` 19.3.1, `tailwindcss`, `zod`, `cross-env`, `@types/react-dom`, `@types/three` — новее в своих мажорах нет. `graphql` 16.15.0 — последняя 16.x; 17 — другой мажор, и Payload просит `^16.8.1`. `typescript` 5.7.3 оставлен: 7 вне задачи, а 5.9 — минорное обновление компилятора, о котором бриф не просил; патчей 5.7 новее нет.
+
+Как ставилось. `npm install пакет@версия …` для семейства Payload npm 11.20 отклоняет (ERESOLVE): пакеты держат друг друга точной peer-версией, и npm не умеет поднять их разом поверх старых записей lock-файла. Обошёл без `--force` и без `--legacy-peer-deps`: версии вписаны в `package.json`, из `package-lock.json` убраны записи `payload` и `@payloadcms/*`, дальше обычный `npm install`, который решил их заново. `npm ls` чистый. Вместе с ними сменились 96 записей lock-файла (платформенные сборки Next, sharp, Biome, rolldown; `use-intl` 4.16.2, `vite` 8.4.4, `postcss` 8.5.35), пришли 20 пакетов и ушли 13 — все транзитивные: у next-intl пакеты переехали в его же область `@eloqnt/*` (тот же автор и репозиторий), у Next появился необязательный `@next/safe-image-optimization` (репозиторий vercel-labs), у vite — `napi-windows-process-start-time` (автор — мейнтейнер vite). Прямых зависимостей не прибавилось.
+
+Проверки после обновления:
+
+- `npx payload migrate:create --skip-empty` ничего не создал: команда сравнивает схему с последним снимком в `src/migrations` (к базе не подключается), операторов UP и DOWN нет. Флаг `--skip-empty` нужен, потому что без него Payload спрашивает в терминале, не создать ли пустую миграцию. Новой миграции нет, при пуше на production ничего не побежит.
+- `npm run generate:types`: `src/payload-types.ts` не изменился.
+- `npm audit` (только посмотреть, без `fix`): те же 11 записей, что и до обновления, слово в слово — 1 low, 5 moderate, 4 high, 1 critical. Все внутри чужих зависимостей: `esbuild` через `drizzle-kit` у `@payloadcms/db-postgres` (сервер разработки), `happy-dom` через `@lexical/headless` у `@payloadcms/richtext-lexical`, `dompurify` через `monaco-editor` у `@payloadcms/ui` (админка), `cross-spawn` у `cross-env`. Payload 3.97 ни одну не закрыл. Оставлено, как решено раньше (находка 11 брифа).
+- Biome 2.6.11: схема в `biome.json` переведена командой `biome migrate`; форматтер теперь пишет короткое объединение типов в одну строку — одна правка форматирования в `src/lib/motion.ts`, без смысла.
+- Next 16.5 (документация в `node_modules/next/dist/docs`): из настроек убран только `experimental.lockDistDir`, у нас его нет; `agentRules: false` действует. В выводе сборки появилась строка `turbopackServerFastRefresh` — её выключает `withPayload`.
+- Предупреждение `pg` про `sslmode` при сборке и старте осталось (`pg` 8.20.0 и в Payload 3.97): режимы `require`/`prefer` сейчас значат то же, что `verify-full`, а в `pg` 9 станут слабее. Лечится в самой строке `DATABASE_URI` (`sslmode=verify-full`), то есть в `.env.local` у Фёдора и в переменных Vercel у Максона; код тут ни при чём, строку подключения я не трогал.
+
 ## 16.12.2026 — Фёдор принимает проект (сессия 70, A1)
 
 Решения Фёдора из `docs/upgrade-brief.md`:
