@@ -422,10 +422,16 @@
  * Floors in relief: joints running into the depth at the angle of the
  * drawing (35° up to the right). floor-joints: the slabs of a workshop
  * floor, thin Weiß joints over Linie; floor-boards: boards over Holz hell.
+ *
+ * "in srgb" on every repeating gradient: its colors come from color-mix,
+ * so a browser would blend the stops in Oklab, and Firefox 162 then draws
+ * a repeating gradient the wrong way round (the tile in the color of the
+ * joint, the joint left out). The stops are hard, so the color space
+ * changes nothing in Chromium and WebKit (session 72).
  */
 @utility floor-joints {
   background-image: repeating-linear-gradient(
-    145deg,
+    145deg in srgb,
     transparent 0 calc(12cqw - 1px),
     color-mix(in oklab, var(--color-weiss) 70%, transparent) calc(12cqw - 1px)
       12cqw
@@ -439,7 +445,7 @@
 @utility floor-tiles {
   background-image:
     repeating-linear-gradient(
-      145deg,
+      145deg in srgb,
       transparent 0 calc(7cqw - 1px),
       color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(7cqw - 1px)
         7cqw
@@ -465,13 +471,13 @@
 @utility floor-boards {
   background-image:
     repeating-linear-gradient(
-      145deg,
+      145deg in srgb,
       transparent 0 calc(3.5cqw - 1px),
       color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
         calc(3.5cqw - 1px) 3.5cqw
     ),
     repeating-linear-gradient(
-      145deg,
+      145deg in srgb,
       transparent 0 3.5cqw,
       color-mix(in oklab, var(--color-weiss) 14%, transparent) 3.5cqw 7cqw,
       color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw

@@ -242,6 +242,29 @@ const frameCounts = (page: Page, counting: boolean) =>
   }, counting);
 
 /**
+ * Counts the frames the browser drew with the panel of the scene held on
+ * screen (pinned, `position: fixed`): `window.pinnedFrames`. A message
+ * posted from a frame's callback is read right after that frame is drawn,
+ * so the count is of what was on screen, not of a state that the same
+ * frame put right again. For page.addInitScript.
+ */
+const countPinnedFrames = () => {
+  const counts = window as unknown as { pinnedFrames: number };
+  counts.pinnedFrames = 0;
+  const drawn = new MessageChannel();
+  drawn.port1.onmessage = () => {
+    const panel = document.querySelector(".pin-spacer > div");
+    if (panel && getComputedStyle(panel).position === "fixed") {
+      counts.pinnedFrames += 1;
+    }
+  };
+  requestAnimationFrame(function frame() {
+    drawn.port2.postMessage(null);
+    requestAnimationFrame(frame);
+  });
+};
+
+/**
  * Scrolls on with the wheel, as a visitor does: `steps` notches of 30 px,
  * ten a second, until `enough` says so. The pointer has to be over the page.
  */
@@ -417,10 +440,22 @@ for (const { name, width, height, screens } of SCREENS) {
         );
         await expect.poll(() => markedStep(page)).toBe(seen.length + 1);
         seen.push(await markedStep(page));
-        const top = await page
-          .locator(".pin-spacer > div")
-          .evaluate((element) => element.getBoundingClientRect().top);
-        expect(Math.abs(top)).toBeLessThan(2);
+        // ScrollTrigger pins the panel in the frame after the scroll, and
+        // step 1 is marked before any scroll: wait for the pin, one reading
+        // right after scrollTo can still see the panel on its way up. Two
+        // seconds, not the usual five: a pin that comes later than a few
+        // frames (a quarter of a second each in software) is a bug.
+        await expect
+          .poll(
+            () =>
+              page
+                .locator(".pin-spacer > div")
+                .evaluate((element) =>
+                  Math.abs(element.getBoundingClientRect().top),
+                ),
+            { timeout: 2_000 },
+          )
+          .toBeLessThan(2);
         // The marked caption is on screen, the last one too.
         await expect(
           page.locator(`${SECTION} li[aria-current="step"]`),
@@ -674,7 +709,99 @@ test.describe("opened below the section", () => {
       // Past the pin, the scene shows the finished wardrobe.
       await expect.poll(() => markedStep(page)).toBe(6);
     });
+
+    test(`never draws the panel over the projects while the scene arrives at ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(countPinnedFrames);
+      await page.goto("/#projekte");
+      await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
+      await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
+        SCENE_ARRIVES,
+      );
+      // The pin has been measured and the window moved on with it.
+      await expect.poll(() => markedStep(page)).toBe(6);
+      await expect(page.locator("#projekte")).toBeInViewport();
+
+      // The window never was inside the pin: no frame had the panel held
+      // on screen, over the projects the visitor came for.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { pinnedFrames: number }).pinnedFrames,
+        ),
+      ).toBe(0);
+    });
   }
+});
+
+test.describe("wheeled past the section", () => {
+  test("keeps what the visitor reads when the scene arrives while the page still glides", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(countPinnedFrames);
+    await page.goto("/");
+    // Lenis has taken the wheel.
+    await expect(page.locator("html.lenis")).toBeAttached();
+    await page.mouse.move(720, 450);
+    // The 3D code is asked for with the first scroll. A slow network brings
+    // it when the visitor is long past the section: hold it back until then.
+    let bring: () => void = () => {};
+    const past = new Promise<void>((resolve) => {
+      bring = resolve;
+    });
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      await past;
+      await route.continue();
+    });
+
+    // Fast past the section: 2400 px of wheel in a fifth of a second. Lenis
+    // glides there for a second and more.
+    for (let notch = 0; notch < 8; notch += 1) {
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(20);
+    }
+    await expect
+      .poll(() =>
+        page
+          .locator(SECTION)
+          .evaluate((section) => section.getBoundingClientRect().top),
+      )
+      .toBeLessThan(-100);
+    expect(
+      await page.locator(".pin-spacer").count(),
+      "the window is past the section before the scene is there",
+    ).toBe(0);
+    bring();
+
+    // Gently on, so the page is still gliding when the scene arrives. Lenis
+    // keeps its own place of the window then: left alone, it put the window
+    // back into the pin with its next frame (session 72).
+    let arrived = false;
+    for (let notch = 0; notch < 200 && !arrived; notch += 1) {
+      await page.mouse.wheel(0, 10);
+      await page.waitForTimeout(100);
+      arrived = (await page.locator(".pin-spacer").count()) > 0;
+    }
+    expect(arrived, "the scene arrived within 20 seconds").toBe(true);
+    await wheelOn(page, 5);
+
+    // No frame had the panel held on screen, and the window is where it
+    // was: past the pin, which now ends above the bottom of the window.
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { pinnedFrames: number }).pinnedFrames,
+      ),
+    ).toBe(0);
+    expect(
+      await page
+        .locator(".pin-spacer")
+        .evaluate(
+          (spacer) => spacer.getBoundingClientRect().bottom <= innerHeight,
+        ),
+    ).toBe(true);
+  });
 });
 
 test.describe("the skip link", () => {

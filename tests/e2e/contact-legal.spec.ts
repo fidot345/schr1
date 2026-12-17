@@ -503,6 +503,56 @@ test.describe("language switch at 1440 px", () => {
     });
   }
 
+  /*
+   * Session 72: after /en the router of Next.js 16.5 took the German
+   * addresses of one part for /[locale] and asked for the wrong parts of
+   * those pages without end (next.config.ts, optimisticRouting). A home
+   * page prefetches the pages it links to once: a few dozen requests.
+   */
+  for (const [from, to, back] of [
+    ["/en", /:\d+\/$/, "DE – Deutsch"],
+    ["/", /\/en$/, "EN – English"],
+  ] as const) {
+    test(`${from}: the switch to the other home page leaves the network quiet`, async ({
+      page,
+    }) => {
+      const problems = watchConsole(page);
+      await page.goto(from);
+      await page.waitForLoadState("networkidle");
+
+      const asked: string[] = [];
+      const failed: string[] = [];
+      page.on("response", (response) => {
+        const { pathname, searchParams } = new URL(response.url());
+        if (searchParams.has("_rsc")) asked.push(pathname);
+        if (response.status() >= 400) {
+          failed.push(`${response.status()} ${pathname}`);
+        }
+      });
+      await page.getByRole("link", { name: back }).click();
+      await expect(page).toHaveURL(to);
+      // Long enough for a loop to show: it made hundreds of requests a second.
+      await page.waitForTimeout(2000);
+
+      expect(failed).toEqual([]);
+      expect(asked.length).toBeLessThan(100);
+      expect(problems).toEqual([]);
+
+      // And the links of the new page lead where they say.
+      const [name, address, title] =
+        from === "/en"
+          ? (["Leistungen", /\/leistungen$/, "Leistungen"] as const)
+          : (["Services", /\/en\/services$/, "Services"] as const);
+      await page
+        .locator("body > header nav")
+        .getByRole("link", { name, exact: true })
+        .click();
+      await expect(page).toHaveURL(address);
+      await expect(page.locator("h1")).toHaveText(title);
+      expect(failed).toEqual([]);
+    });
+  }
+
   test("goes to the other language's home page from a 404", async ({
     page,
   }) => {

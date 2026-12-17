@@ -1,3 +1,4 @@
+import { SlashWords } from "@/components/ui/SlashWords";
 import { cn } from "@/lib/cn";
 import { FieldError } from "./FieldError";
 
@@ -63,7 +64,9 @@ export function RadioCards({
               required={required}
               className="size-5 shrink-0 accent-tannengruen"
             />
-            <span>{label}</span>
+            <span>
+              <SlashWords>{label}</SlashWords>
+            </span>
           </label>
         ))}
       </div>

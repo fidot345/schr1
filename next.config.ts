@@ -11,6 +11,23 @@ const dirname = path.dirname(__filename);
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  experimental: {
+    /*
+     * Off: Next.js guesses the route of a link it has not asked the
+     * server about from the routes it has seen ("known routes", on by
+     * default in 16.4 and 16.5). Once the visitor has been on /en, it
+     * knows /[locale], and takes every German address of one part
+     * (/leistungen, /ueber-uns) for that route with the locale
+     * "leistungen". Our German pages have no prefix: the proxy of next-intl
+     * rewrites /leistungen to /de/leistungen, which the guess cannot see.
+     * After a switch from /en to the German home page the browser asked
+     * for the wrong parts of those pages over and over, some 580 requests
+     * a second for as long as the page stayed open, with a 404 on the
+     * console (session 72). Without the guess the router asks the server
+     * for the route of each link once.
+     */
+    optimisticRouting: false,
+  },
   images: {
     // BRIEF.md section 3: AVIF first (smaller), WebP for browsers without it.
     formats: ["image/avif", "image/webp"],
