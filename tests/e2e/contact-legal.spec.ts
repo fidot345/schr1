@@ -1,9 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
 import {
   axeViolations,
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * Contact, Impressum, Datenschutz and the 404 in both languages: no console

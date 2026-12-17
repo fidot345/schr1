@@ -30,8 +30,9 @@ export type WardrobeStillProps = {
  * wardrobe (WardrobePicture), all six captions as a list and the button to the
  * request form. This is the fallback of BRIEF.md section 4 ("Запасной
  * вариант"): WardrobeSection shows it instead of the 3D scene while the
- * system asks to reduce motion, where the browser has no WebGL 2 and,
- * through <noscript>, without JavaScript. Nothing is pinned. A caption
+ * system asks to reduce motion, where the browser has no WebGL 2 or draws
+ * it without a graphics card and, through <noscript>, without JavaScript.
+ * Nothing is pinned. A caption
  * without a step name in front shows only its text.
  */
 export function WardrobeStill({

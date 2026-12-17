@@ -1,4 +1,3 @@
-import { expect, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
 import {
@@ -11,6 +10,7 @@ import {
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import { expect, test } from "./support/test";
 
 /*
  * The home page on a desktop and on a phone: no console messages, no axe

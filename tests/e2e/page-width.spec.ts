@@ -1,4 +1,4 @@
-import { devices, expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from "./support/test";
 
 /*
  * No page is wider than the window, all the way down: not on first paint,

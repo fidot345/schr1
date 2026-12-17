@@ -29,9 +29,11 @@ import { TextLink } from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
 import type { SceneStepItem } from "@/lib/content";
 import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
+import { type Graphics, graphicsOf, hasWebGL1 } from "./graphics";
 import {
   reportFailure,
   reportReducedMotion,
+  reportSoftwareRendering,
   SceneBoundary,
   type SceneFailure,
 } from "./scene-failure";
@@ -54,30 +56,21 @@ const subscribeToReducedMotion = (onChange: () => void) => {
 };
 const motionAllowed = () => !window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
-/** Whether a new canvas gives a context of `kind`; the context is given back at once. */
-const gives = (kind: "webgl2" | "webgl"): boolean => {
-  const canvas = document.createElement("canvas");
-  const context =
-    kind === "webgl2"
-      ? canvas.getContext("webgl2")
-      : canvas.getContext("webgl");
-  context?.getExtension("WEBGL_lose_context")?.loseContext();
-  return context !== null;
-};
-
-let webgl2: boolean | undefined;
+let asked: Graphics | undefined;
 /**
- * Whether the browser can draw the scene. Asked once, when it is needed.
- * Browsers keep only a few WebGL contexts alive (fewer on a phone), so the
- * one asked for here is given back at once instead of when it is collected.
+ * What draws WebGL in this browser (graphics.ts): a graphics card draws
+ * the scene. Asked once, when it is needed, and before the 3D code is
+ * fetched.
  */
-const hasWebGL2 = (): boolean => {
-  webgl2 ??= gives("webgl2");
-  return webgl2;
+const graphicsNow = (): Graphics => {
+  asked ??= graphicsOf();
+  return asked;
 };
 const noSubscription = () => () => {};
 /** Before hydration and on the server: the scene is expected. */
 const expected = () => true;
+/** Until the visitor heads for the scene, too: nothing is asked before. */
+const cardExpected = (): Graphics => "card";
 
 /** Whether any of `element` is in the window. */
 const onScreen = (element: HTMLElement | null): boolean => {
@@ -164,7 +157,11 @@ export type WardrobeSectionProps = {
  * shows the text of the current step only, the others by their name.
  *
  * With reduced motion it is the still picture (WardrobeStill), and so it is
- * for good once the scene gives up: no WebGL 2, no context or the context
+ * in a browser that draws WebGL without a graphics card (graphics.ts): a
+ * few frames a second there, each holding up the page. Both are settings,
+ * not failures: the console gets a note, no warning, and the 3D code is
+ * never fetched. The still picture also comes for good once the scene
+ * gives up: no WebGL 2, no context or the context
  * lost even after building the scene anew, lighter, three times
  * (WardrobeScene), its code or textures not loaded, an error while
  * drawing. Each failure leaves a warning with its code on the console.
@@ -191,10 +188,10 @@ export function WardrobeSection({
     motionAllowed,
     expected,
   );
-  const webgl = useSyncExternalStore(
+  const graphics = useSyncExternalStore(
     noSubscription,
-    near ? hasWebGL2 : expected,
-    expected,
+    near ? graphicsNow : cardExpected,
+    cardExpected,
   );
 
   useEffect(() => {
@@ -202,14 +199,15 @@ export function WardrobeSection({
   }, [motion]);
 
   useEffect(() => {
-    if (webgl) return;
+    if (graphics === "software") reportSoftwareRendering();
+    if (graphics !== "none") return;
     reportFailure(
       "no-webgl2",
-      gives("webgl")
+      hasWebGL1()
         ? "WebGL 1 is there, but three.js draws with WebGL 2 only."
         : "No WebGL at all.",
     );
-  }, [webgl]);
+  }, [graphics]);
 
   // A failure while the panel is on screen: the still picture takes the
   // place of the panel in view. Without the pin the page is shorter, and
@@ -241,7 +239,7 @@ export function WardrobeSection({
     });
   }, [failure]);
 
-  if (!motion || !webgl || failure) {
+  if (!motion || graphics !== "card" || failure) {
     return (
       <WardrobeStill
         picture={picture}

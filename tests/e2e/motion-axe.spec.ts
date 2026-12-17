@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { axeViolationsAsSeen } from "./support/page-checks";
+import { expect, test } from "./support/test";
 
 /*
  * axe with motion running (docs/upgrade-brief.md, defect 3): the other

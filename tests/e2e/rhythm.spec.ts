@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { axeViolations } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * The rhythm of the pages, docs/design-audit.md, E1: 96 px between the

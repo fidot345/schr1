@@ -2,7 +2,13 @@ import { useGSAP } from "@gsap/react";
 import { invalidate } from "@react-three/fiber";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { type RefObject, useEffect, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLenis } from "@/components/layout/SmoothScroll";
 import { driveLenisWith, type FrameLoop } from "@/lib/smooth-scroll";
 import { type SceneStep, stepAt } from "./steps";
@@ -51,10 +57,23 @@ const gsapTicker: FrameLoop = (frame) => {
   return () => gsap.ticker.remove(tick);
 };
 
+/** What the scene gets from the scroll. */
+export type WardrobeTimeline = {
+  /** Everything the timeline moves; the scene reads it on every frame. */
+  motion: WardrobeMotion;
+  /**
+   * Whether the timeline is still catching up with the scroll (SCRUB): it
+   * moves again in the next frame of the page. Stays the same function.
+   */
+  moving: () => boolean;
+};
+
 /**
  * The scroll drives the scene: one of `pins` stays on screen while one GSAP
- * timeline, scrubbed by ScrollTrigger, moves the returned object. Every
- * update of the timeline asks the canvas for a frame (frameloop "demand").
+ * timeline, scrubbed by ScrollTrigger, moves the returned `motion`. Every
+ * update of the timeline asks the canvas for a frame (frameloop "demand"),
+ * and `moving` tells the scene that the next frame of the page brings
+ * another one (ScrollPace in WardrobeScene.tsx).
  * `onStep` hears the step under way when it changes; it has to stay the
  * same function (a state setter), and `pins` the same object, or the
  * timeline is built anew.
@@ -66,9 +85,16 @@ const gsapTicker: FrameLoop = (frame) => {
 export function useWardrobeTimeline(
   pins: WardrobePins,
   onStep: (step: SceneStep) => void,
-): WardrobeMotion {
+): WardrobeTimeline {
   const [motion] = useState(createMotion);
   const lenis = useLenis();
+  // The pin of the screen size in use: its tween takes the timeline to
+  // where the scroll is.
+  const trigger = useRef<ScrollTrigger | null>(null);
+  const moving = useCallback(
+    () => trigger.current?.getTween()?.isActive() ?? false,
+    [],
+  );
 
   useGSAP(
     () => {
@@ -97,6 +123,7 @@ export function useWardrobeTimeline(
           },
         });
         buildTimeline(timeline, motion);
+        trigger.current = timeline.scrollTrigger ?? null;
 
         // ScrollTrigger measures the pin on its next refresh, and puts the
         // scroll back where it was when that is done: move on after that.
@@ -126,6 +153,7 @@ export function useWardrobeTimeline(
         // A new screen size starts from a fresh timeline: draw what it shows.
         return () => {
           ScrollTrigger.removeEventListener("refresh", keepView);
+          trigger.current = null;
           invalidate();
         };
       });
@@ -146,5 +174,5 @@ export function useWardrobeTimeline(
     };
   }, [lenis]);
 
-  return motion;
+  return { motion, moving };
 }
