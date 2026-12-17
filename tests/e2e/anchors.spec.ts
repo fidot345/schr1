@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { watchConsole } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * Links to a part of a page (#id): the jump lands on the target, right

@@ -16,7 +16,11 @@
  * - while the panel is pinned: the frames of the page and in how many of
  *   them the scene drew, the frame rate of the page, the long tasks, and
  *   what the scene told the console about its frame rate and detail
- *   (docs/upgrade-brief.md, merge condition A2, part 1).
+ *   (docs/upgrade-brief.md, merge condition A2, part 1);
+ * - where the still picture stands in for the scene (reduced motion, no
+ *   WebGL 2, WebGL drawn without a graphics card): the picture, how many
+ *   captions, that there is no canvas and no pin, and whether the 3D code
+ *   was fetched all the same. The scroll then goes on past the section.
  * --loaf adds, for each long frame, the scripts that took the time.
  * --size measures one window size only. --gpu lets the headless browser
  * use the graphics card of the machine; without it WebGL is drawn in
@@ -136,6 +140,10 @@ function readScene() {
     spacer: spacer !== null,
     canvas: section.querySelector("canvas") !== null,
     picture: section.querySelector(".visual-frame") !== null,
+    // The panel of the scene marks its current step, the still picture none.
+    marked: section.querySelector("ol > li[aria-current]") !== null,
+    captions: section.querySelectorAll("ol > li").length,
+    sectionBottom: Math.round(section.getBoundingClientRect().bottom),
   };
 }
 
@@ -211,6 +219,7 @@ async function measure(browser, { width, height }) {
     released: null,
   };
   let atPin = null;
+  let still = null;
   const session = slow > 1 ? await context.newCDPSession(page) : null;
   const started = Date.now();
   let next = started;
@@ -221,7 +230,9 @@ async function measure(browser, { width, height }) {
       if (state.canvas) marks.canvas ??= state.now;
       if (state.canvas && !state.picture) marks.drawn ??= state.now;
       if (state.spacer) marks.spacer ??= state.now;
-      if (state.panelTop !== null && state.panelTop <= 0 && !atPin) {
+      // The panel of the scene, not the still picture that may stand there.
+      const panel = state.marked || state.spacer;
+      if (panel && state.panelTop !== null && state.panelTop <= 0 && !atPin) {
         marks.pinned = state.now;
         atPin = state;
         await session?.send("Emulation.setCPUThrottlingRate", { rate: slow });
@@ -229,6 +240,11 @@ async function measure(browser, { width, height }) {
       if (atPin && state.pinLeft !== null && state.pinLeft <= 0) {
         marks.released = state.now;
         break;
+      }
+      // The still picture in place of the panel: nothing to pin, on past it.
+      if (!state.marked && !state.spacer) {
+        still = { ...state, since: still?.since ?? state.now };
+        if (state.sectionBottom < 0) break;
       }
     }
     next += STEP.every;
@@ -289,6 +305,17 @@ async function measure(browser, { width, height }) {
     panelPinsAt: relative(marks.pinned),
     sceneDrawnWhenPanelPins: atPin ? atPin.canvas && !atPin.picture : null,
     sceneDrawnAtEnd: atEnd ? atEnd.canvas && !atEnd.picture : null,
+    sceneCodeFetched: sceneCode !== null,
+    // The still picture in place of the scene, as last seen on the way past it.
+    still: still
+      ? {
+          since: relative(still.since),
+          picture: still.picture,
+          captions: still.captions,
+          canvas: still.canvas,
+          pinned: still.spacer,
+        }
+      : null,
     pinned,
     // What the scene said, with the time from the first wheel step.
     notes: notes.map((note) => ({
@@ -330,10 +357,12 @@ for (const size of SIZES) {
           .join(" ") || "none"
       }`,
       `3D code at ${result.sceneCodeAt} ms, canvas at ${result.canvasAt} ms, scene drawn at ${result.sceneDrawnAt} ms, panel pins at ${result.panelPinsAt} ms: scene ${result.sceneDrawnWhenPanelPins ? "drawn" : "NOT drawn"} then`,
-      result.pinned
-        ? `pinned for ${result.pinned.seconds} s${slow > 1 ? `, processor slowed ${slow} times` : ""}: ${result.pinned.pageFrames} frames of the page (${result.pinned.pageFps} a second), the scene drew in ${result.pinned.sceneFrames} of them (${result.pinned.sceneShare} %), longest task ${result.pinned.longestTask} ms`
-        : "the panel was not pinned to its end",
-      `the scene said: ${
+      result.still
+        ? `THE STILL PICTURE instead of the scene, from ${result.still.since} ms: picture ${result.still.picture ? "there" : "MISSING"}, ${result.still.captions} captions, canvas ${result.still.canvas ? "THERE" : "none"}, ${result.still.pinned ? "PINNED" : "nothing pinned"}, 3D code ${result.sceneCodeFetched ? "FETCHED" : "not fetched"}`
+        : result.pinned
+          ? `pinned for ${result.pinned.seconds} s${slow > 1 ? `, processor slowed ${slow} times` : ""}: ${result.pinned.pageFrames} frames of the page (${result.pinned.pageFps} a second), the scene drew in ${result.pinned.sceneFrames} of them (${result.pinned.sceneShare} %), longest task ${result.pinned.longestTask} ms`
+          : "the panel was not pinned to its end",
+      `console errors and warnings: ${result.console.length}; the scene said: ${
         result.notes
           .map(
             (note) =>

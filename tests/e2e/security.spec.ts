@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { openAndScroll, watchConsole } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * Security and privacy, BRIEF.md section 5 "Безопасность и приватность"

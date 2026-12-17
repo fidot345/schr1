@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * Search engines in the demo, BRIEF.md sections 5 and 7: e2e runs against

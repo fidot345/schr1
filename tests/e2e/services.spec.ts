@@ -1,4 +1,3 @@
-import { expect, type Page, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
 import { expectCardDrawings, expectDrawing } from "./support/drawings";
@@ -7,6 +6,7 @@ import {
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * The services list and a service page in both languages: no console

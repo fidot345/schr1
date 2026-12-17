@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 /*
  * Without JavaScript the forms do not work, BRIEF.md section 5 "Formen":

@@ -1,13 +1,14 @@
-import { devices, expect, type Page, test } from "@playwright/test";
 import de from "../../messages/de.json" with { type: "json" };
 import { axeViolations, watchConsole } from "./support/page-checks";
+import { devices, expect, type Page, test } from "./support/test";
 
 /*
  * "Vom Brett zum Schrank", BRIEF.md section 4: the scroll builds the
  * wardrobe in a pinned panel and back, the captions follow the steps, the
  * 3D code and the wood textures come only near the section and only from
- * our domain, and with reduced motion, without WebGL or without JavaScript
- * the still picture stands in its place. A lost WebGL context builds the
+ * our domain, and with reduced motion, without WebGL, without a graphics
+ * card to draw it or without JavaScript the still picture stands in its
+ * place. A lost WebGL context builds the
  * scene anew, lighter, up to three times; only then, or when the scene does
  * not load, comes the still picture, with a warning that names the cause.
  * A strong phone starts sharp, a weak one with the light scene; the scene
@@ -765,6 +766,74 @@ test.describe("the still picture instead of the scene", () => {
       .toContain(
         "[wardrobe-scene] reduced-motion: the still picture, as the system asks for less motion.",
       );
+  });
+});
+
+/*
+ * A browser that draws WebGL on the processor, BRIEF.md "Запасной вариант":
+ * the scene would run at a few frames a second there and hold up the page
+ * with each. It gets the still picture, as with reduced motion: by design,
+ * so with a note on the console and no warning, and without the 3D code.
+ * The headless browser of the tests is such a browser once it stops naming
+ * a graphics card (support/test.ts).
+ */
+test.describe("the still picture where WebGL is drawn without a graphics card", () => {
+  test.use({ graphicsCard: false });
+
+  for (const { name, width, height } of SCREENS) {
+    test(`picture and all captions, nothing pinned, no 3D code at ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const problems = watchConsole(page);
+      const notes: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "info") notes.push(message.text());
+      });
+      const scripts = watchScripts(page);
+      const textures = watchTextures(page);
+      await page.goto("/");
+      await showStill(page);
+
+      await expectStill(page);
+      await expect(button(page)).toHaveAttribute("href", "/anfrage");
+      await expect
+        .poll(() => notes)
+        .toContain(
+          "[wardrobe-scene] software-rendering: the still picture, as this browser draws WebGL without a graphics card.",
+        );
+
+      // On through the section to the projects: nothing holds the page.
+      await page.mouse.move(width / 2, height / 2);
+      await wheelOn(page, 20);
+      await page.locator("#projekte").scrollIntoViewIfNeeded();
+      await expect(page.locator("#projekte")).toBeInViewport();
+      await expectStill(page);
+
+      // A setting, not a failure; and nothing of the scene was fetched.
+      expect(problems).toEqual([]);
+      expect((await scripts()).scene).toEqual([]);
+      expect(textures).toEqual([]);
+    });
+  }
+
+  test("is decided once the visitor heads for the section, not before", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const notes: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "info") notes.push(message.text());
+    });
+    await page.goto("/");
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(1000);
+
+    // Nobody has scrolled: no WebGL context was asked for, the panel waits.
+    expect(notes.filter((note) => note.includes("[wardrobe-scene]"))).toEqual(
+      [],
+    );
+    await expect(page.locator(`${SECTION} [aria-current]`)).toHaveCount(1);
   });
 });
 

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * The metadata of every page type of stage 3 in both languages, BRIEF.md

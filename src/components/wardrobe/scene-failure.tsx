@@ -7,8 +7,9 @@ import { Component, type ReactNode } from "react";
  */
 
 /**
- * Why the still picture stands in for the scene for good. Reduced motion is
- * not one: that is a setting, not a failure.
+ * Why the still picture stands in for the scene for good. Reduced motion
+ * and a browser without a graphics card are not among them: those are
+ * settings, not failures.
  */
 export type SceneFailure =
   /** The browser gives no WebGL 2 context, the only kind three.js draws with. */
@@ -55,6 +56,18 @@ export function reportRebuild(
 export function reportReducedMotion() {
   console.info(
     `${PREFIX} reduced-motion: the still picture, as the system asks for less motion.`,
+  );
+}
+
+/**
+ * Not a warning either: the browser draws WebGL without a graphics card
+ * (graphics.ts), where the scene would run at a few frames a second and
+ * hold up the page with each. The still picture is there by design, and
+ * the 3D code is not fetched.
+ */
+export function reportSoftwareRendering() {
+  console.info(
+    `${PREFIX} software-rendering: the still picture, as this browser draws WebGL without a graphics card.`,
   );
 }
 

@@ -1,9 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
 import {
   axeViolations,
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * The application form and its thank-you page in both languages, BRIEF.md

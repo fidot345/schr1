@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./support/test";
 
 /*
  * Motion on a page, AGENTS.md rule 13 and BRIEF.md "Движение": the first

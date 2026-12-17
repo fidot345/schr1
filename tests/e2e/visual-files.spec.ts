@@ -1,6 +1,6 @@
-import { devices, expect, type Page, test } from "@playwright/test";
 import { DRAWING_SRC } from "./support/drawings";
 import { watchConsole } from "./support/page-checks";
+import { devices, expect, type Page, test } from "./support/test";
 
 /*
  * The pictures drawn in code as files of the site (src/lib/visual-files.ts,
