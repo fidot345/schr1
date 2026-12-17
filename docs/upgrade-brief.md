@@ -1,6 +1,6 @@
 # Schr1 upgrade brief — fix everything, then an expensive look
 
-**Status:** Stage A — done (A1 merged, session 70; A2 part 1 merged, session 71; A2 part 2 merged, session 72). Stage B — in progress: B1 done (session 73, branch `s73-look` from `main` `72bda55`, not merged: Fedor looks at `/dev/stil` and the sheets and chooses the font pair). Next: B2, session 74, `s74-system` from `s73-look`.
+**Status:** Stage A — done (A1 merged, session 70; A2 part 1 merged, session 71; A2 part 2 merged, session 72). Stage B — in progress: B1 done (session 73, branch `s73-look` from `main` `72bda55`, not merged: Fedor looks at `/dev/stil` and the sheets and chooses the font pair). Session 74 is outside the plan: the smoothness of the scroll, branch `s74-smooth` from `s73-look` — in progress. Next: B2, session 75, `s75-system` from `s74-smooth`.
 **Owner:** Fedor (Федор Школьный), from 16.12.2026. Every decision that AGENTS.md, docs/BRIEF.md and the earlier briefs give to Maxon is Fedor's from now on.
 **Agent:** Claude Code, model Fable 5.2, effort xhigh. One session at a time.
 **Written:** 16.12.2026 by Claude in Fedor's chat, from an audit of `main` `ce48328`. Stage B rewritten 17.12.2026, after Fedor chose the photos and the look.
@@ -16,6 +16,7 @@
 - 17.12.2026 — session 72 (A2, part 2) finished. The smoke runs in Firefox and WebKit (`tests/e2e/browsers.spec.ts`, 15 pages each, with the 3D scene on the home page); the sweep is a script (`scripts/sweep.mjs`: 16 addresses, four sizes, three browsers). Five bugs found and fixed: endless prefetching after the switch from `/en` to a German page, in all three browsers and on `main` too (`experimental.optimisticRouting: false`); the pinned panel of the scene drawn for a frame or two over the block the visitor reads, when the scene arrives below the window's place; the same place lost when the scene arrives while Lenis still glides (found by the review, old); "(m/w/d)" broken after a slash in Firefox (`SlashWords`); the floor under the drawings in the wrong colors in Firefox (`in srgb` in four repeating gradients). The scene runs in Firefox (60 frames a second) and WebKit (64) with a graphics card and draws in every frame of the page; with software rendering and without WebGL both show the still picture and the six captions. Session 71's guess about a warning of Firefox's own was not confirmed. Fedor's measurement: with the processor slowed 4 and 6 times the page holds 60 frames a second on `main` and on `bae23d3` alike; the scene draws in all of them on `main`, in half on `bae23d3`. One review pass: no wrong behaviour on the main paths; the scripts and the smoke were made to check what they say. Merge condition A2, part 2 holds: e2e 693 of 693 on the first run (663 in Chromium, 15 and 15 in the smoke); the final sweep 176 of 192 visits clean, the other 16 the browsers' own lines (the 404 of the missing page, Firefox's WebGL warnings); both forms sent in the three browsers, 84 of 84; 3D chunk 297 895 bytes gzip; first-load JavaScript +3.3…+3.7 KB gzip above `ce48328`; home page Lighthouse 100 desktop and mobile, TBT 0 and 18 ms, CLS 0; accessibility 100 on the 15 pages with both presets; no new migration. `s72-sweep` merged into `main` with a real merge, not pushed. Stage A is closed. Next: B1, session 73, `s73-look`.
 - 17.12.2026 — session 73 (B1) started on branch `s73-look` from `main` `72bda55`. Fedor's answers to session 72's questions: Safari is not fixed — Tab does not walk the links there by its own setting (Option+Tab does), and Zilla Slab's figures leave with the font in B2; after B2, `/kontakt` is checked on a real iPhone. "No warnings on the console" is a rule about our own code (decision 9). The whole e2e suite runs in Chromium only; Firefox and WebKit get the smoke and `scripts/sweep.mjs`, which the checks of B2–B4 run in the three browsers at the four sizes (decision 10). The new look lives on `/dev/stil` only in this session: the tokens in `@theme`, the site's fonts, components and pages wait for B2.
 - 17.12.2026 — session 73 (B1) finished, not merged. The 22 photographs are in the repository as web masters (`src/assets/photos/`, 23 files with a second cut of photo 10, 12.1 MB, long side at most 2560 px; originals in the git-ignored `photo-originals/`), cropped by the notes of docs/photos.md and graded lightly as one series (`scripts/make-photos.ts`); the licence pages could not be read from the command line (bot protection), so the check of docs/photos.md stands. The registry from key to photo is `src/lib/photos.ts` with `src/lib/photo-files.ts`, the alt texts are in the messages (`Photos`); no page of the site uses it yet. The style page `/dev/stil` (`src/components/stil/`: a CSS module, its own colour variables, four fonts through `next/font`) shows the look with the site's text and the photos in two font pairs — Albert Sans with Instrument Serif Italic, and Hanken Grotesk with Newsreader Italic, all OFL 1.1 — and is a 404 in a production build. The title of the first screen stands beside the hero photo, on the dark, not on it: photo 1 has no calm area for nine words (2.3–2.7:1 measured where a word reached the bright shavings); the shade is measured from the title's width, and the text on the photo holds 6.3:1 or more at eight widths from 360 to 2560 px. Sheets for Fedor in `docs/screenshots/s73/` (`scripts/stil-sheets.mjs`). Checks: typecheck, lint, unit tests, build; against `main` in the same sitting the 15 pages have the same first-load JavaScript, the same CSS and the same markup, and 1.6–1.8 KB gzip more HTML each (the new messages `Photos` and `DevStil`). Claude recommends pair 1. Next: Fedor's choice, then B2, session 74, `s74-system` from `s73-look`.
+- 18.12.2026 — session 74 started on branch `s74-smooth` from `s73-look` `d1c96a1`. It is outside the plan: Fedor scrolled `/dev/stil` in `npm run dev` with the wheel and it stuttered badly, on the second pass as much as on the first — his problem number one. The session finds the real causes and removes them, on the style page and on the site's pages, in production and in development; it does not merge. B2 moves to session 75 (branch `s75-system` from `s74-smooth`), B3 to session 76, B4 to session 77.
 
 <context>
 **What this is.** Schreinerei Tannrieder is Maxon's portfolio site for a fictional joinery in Upper Bavaria (docs/BRIEF.md, section 2). Sessions 1–69 built it: Next.js 16, Payload 3, Tailwind 4, next-intl; services, projects, careers, a three-step request form and an application form; every picture drawn in code (CodeVisual); one 3D scene on the home page, "Vom Brett zum Schrank". Live at https://schr1.vercel.app — the Vercel, Neon and Resend accounts are Maxon's.
@@ -24,7 +25,7 @@
 
 **Fedor's decisions, 16.12.2026**
 1. Fedor takes the project over from Maxon. Wherever AGENTS.md or a brief says "решение Максона" or "Максон решает", read Fedor.
-2. Six sessions, five if things go well. Stage A — glitches and bugs, sessions 70–71. Stage B — a beautiful, expensive look, sessions 72–75 (17.12.2026: A2 is split into two sessions, 71 and 72, so Stage B is 73–76). "Wow, but not a 3D wow": no new 3D work; the wardrobe scene keeps its behaviour and is only framed into the new look.
+2. Six sessions, five if things go well. Stage A — glitches and bugs, sessions 70–71. Stage B — a beautiful, expensive look, sessions 72–75 (17.12.2026: A2 is split into two sessions, 71 and 72, so Stage B is 73–76; 18.12.2026: session 74 went to the smoothness of the scroll, so B2–B4 are sessions 75–77). "Wow, but not a 3D wow": no new 3D work; the wardrobe scene keeps its behaviour and is only framed into the new look.
 3. Model for every session: Fable 5.2, effort xhigh. Subagents only on Opus, and only where the session message allows them.
 4. Maxon's plan E3–E8 (docs/design-audit.md, section 7) is replaced by this brief. Its findings stay as input for Stage B.
 5. Rules lifted: the motion rule "CSS only, `animation-timeline: view()`" (AGENTS.md rule 13) — JavaScript reveals and GSAP are allowed; "no dark-green blocks" (Maxon's answer in docs/design-audit.md, section 9) — dark full-width bands are allowed; the fonts, type scale, colours and spacing of docs/BRIEF.md section 3 and docs/REDESIGN.md — change in Stage B to the look of `<concept>` (decision 8); "Смелость тратим в одном месте" — the whole site may be bold now, in a quiet, premium way.
@@ -40,7 +41,7 @@
 </context>
 
 <goal>
-After session 76 (B4):
+After session 77 (B4):
 - No known bug. Nothing a visitor could notice as broken — in Chrome, Firefox or Safari, on a phone, a tablet or a computer.
 - Lighthouse on every page: performance ≥ 95 with the mobile and with the desktop preset; accessibility 100; best practices 100; CLS 0. SEO stays low on purpose (demo noindex).
 - The site reads as a premium bespoke joinery: calm and confident — large, light type; generous space; real photographs staged like a magazine; light pages and dark, warm workshop moments; refined detail and motion — a site a client would believe costs money. Fedor judges it next to the references of `<concept>`, side by side.
@@ -220,7 +221,7 @@ Steps 2, 3 and 6 of the original A2, then its steps 7 and 8, with "Merge conditi
 </stage_a>
 
 <stage_b>
-**Stage B — the expensive look (sessions 73–76)**
+**Stage B — the expensive look (sessions 73–77; session 74 is the smoothness of the scroll, outside the plan)**
 
 Rewritten 17.12.2026: Fedor chose the photos (docs/photos.md) and the look (`<concept>`). B1 builds that one look with the real photos instead of three directions.
 
@@ -233,8 +234,8 @@ Rewritten 17.12.2026: Fedor chose the photos (docs/photos.md) and the look (`<co
 6. Checks: typecheck, lint, unit tests, build. No e2e needed (a dev page and new files only).
 7. **Do not merge.** Commit, update progress.md, write the report with the commands and addresses to look at, stop.
 
-**B2 — session 74: the system and the home page** (the message brings Fedor's choice and remarks)
-1. Branch `s74-system` from `s73-look`: it carries the photos, the registry and the credits.
+**B2 — session 75: the system and the home page** (the message brings Fedor's choice and remarks)
+1. Branch `s75-system` from `s74-smooth`: it carries the photos, the registry, the credits and session 74's fixes of the scroll.
 2. Tokens in `@theme` — colours, type scale, spacing, motion settings; the font pair Fedor chose; `src/lib/theme-colors.ts` in sync; the new text/background pairs in the contrast unit test.
 3. Components in the new look: the header (over the hero photo and over paper; the phone menu), the footer, buttons, links, cards with photos, section headings, light sections and dark bands, form fields and choices, the dimension line, the phone action bar. `/dev/ui` shows them all.
 4. The home page, block by block, with photos instead of drawings: Hero (photo 1), Services (4–7), the 3D section, Projects (their photos), Process — "So arbeiten wir" — as the dark workshop band (18), Jobs (3), AboutTeaser (2), Testimonials, Contact. The 3D section framed into the new look: background, headings, step captions, and the skip link as a proper part of the scene instead of a stray underlined line; the scene's code only for colours and the frame (`<technology>`).
@@ -243,21 +244,21 @@ Rewritten 17.12.2026: Fedor chose the photos (docs/photos.md) and the look (`<co
 7. Checks: the full suite; `scripts/sweep.mjs` in the three browsers at the four sizes (decision 10); screenshots of the home page at the four sizes in the three browsers, with before/after sheets; Lighthouse on the 15 pages.
 8. **Do not merge: Fedor looks first.** Commit, update progress.md, write the report, stop.
 
-**B3 — session 75: every other page, and the motion**
-1. Continue on `s74-system` after Fedor's remarks (or branch from `main` if he had B2 merged).
+**B3 — session 76: every other page, and the motion**
+1. Continue on `s75-system` after Fedor's remarks (or branch from `main` if he had B2 merged).
 2. Every other page in the new system, with photos where a drawing is today (docs/photos.md, "How the site picks a photo"): services and a service; projects and a project — a project page that reads like a short story (task, solution, facts with the dimension line, a strip of details from crops of its own photo and one of the detail photos 14–16); about (2, and the workshop as a dark band with 19); careers and a job (17, 18 and 3); the request form and its steps; contact (20); the imprint with its "Bildnachweis", and privacy; both thank-you pages; the 404.
 3. **The motion system** of `<concept>`: everything plays once; reduced-motion and no-JavaScript fallbacks; the settings are tokens. Page transitions only if the installed Next.js supports them cleanly — read its docs; otherwise none.
 4. Checks: the full suite; `scripts/sweep.mjs` in the three browsers at the four sizes (decision 10), which also takes the screenshots of every page; Lighthouse on the 15 pages.
 5. **Do not merge: Fedor looks first.** Commit, update progress.md, write the report, stop.
 
-**B4 — session 76: the finish**
+**B4 — session 77: the finish**
 1. Fedor's remarks on B2 and B3.
 2. **The drawings go.** Remove the drawing code and everything that only served it: `src/components/visuals/`, CodeVisual, TiltVisual, ReliefRoom, `src/lib/visual-files.ts`, the `/visuals` route, the drawing-only parts of `src/lib/visuals.ts`, `src/lib/motion.ts`, `src/lib/theme-colors.ts` and `src/lib/content.ts`, and their tests (`<integration>`). Keep: the `visual` field with its nine keys (`<technology>`), which reads "Bild" / "Photo" in the admin, with descriptions that say what it picks; the 3D scene and its still picture (WardrobePicture), with whatever of the drawing code it needs moved next to it; every migration file as it is.
 3. No photo twice on one page — a test on the 15 pages.
 4. The open points of docs/design-audit.md that the new look did not absorb (G3, G9, G10) — fixed, or a line in progress.md why they are gone.
 5. Docs: AGENTS.md; docs/BRIEF.md section 3 replaced by the new system or by a pointer to it; README; decisions.md; docs/credits.md complete. Status "Stage B — complete, awaiting owner review".
 6. Final checks — merge condition B, with `scripts/sweep.mjs` in the three browsers at the four sizes (decision 10).
-7. If it holds, merge `s74-system` into `main` with a real merge. Commit, update progress.md, write the report with what Fedor should look at before he pushes, stop.
+7. If it holds, merge `s75-system` into `main` with a real merge. Commit, update progress.md, write the report with what Fedor should look at before he pushes, stop.
 
 **Merge condition B** (B4; B2 and B3 report the same numbers)
 - typecheck, lint, unit tests and build clean; the whole e2e suite green on Chromium; the smoke green on Firefox and WebKit;
