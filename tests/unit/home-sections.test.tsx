@@ -696,6 +696,19 @@ describe("Jobs", () => {
     expect(count(html.slice(html.indexOf("<ul")), /<svg /g)).toBe(3);
   });
 
+  it('keeps "(m/w/d)" of each title on one line', () => {
+    // Firefox would break it after a slash.
+    for (const title of [
+      "Schreiner",
+      "Monteur für Möbel und Küchen",
+      "Ausbildung zum Schreiner",
+    ]) {
+      expect(html).toContain(
+        `>${title} <span class="whitespace-nowrap">(m/w/d)</span><`,
+      );
+    }
+  });
+
   it("has the two buttons, the main one first", () => {
     const all = html.indexOf(">Offene Stellen ansehen<");
     const trial = html.indexOf(">Schnuppertag anfragen<");

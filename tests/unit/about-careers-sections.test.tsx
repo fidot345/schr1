@@ -296,6 +296,10 @@ describe("JobIntro", () => {
     const html = render(<JobIntro {...props} />);
 
     expect(tagWithId(html, "stelle-titel")).toMatch(/^<h1 /);
+    // "(m/w/d)" on one line: Firefox would break it after a slash.
+    expect(html).toMatch(
+      /<h1 [^>]*>Schreiner <span class="whitespace-nowrap">\(m\/w\/d\)<\/span><\/h1>/,
+    );
     expect(html).toContain('aria-labelledby="stelle-titel"');
     expect(html).toContain("Du hast deine Ausbildung abgeschlossen?");
     for (const [label, value] of [

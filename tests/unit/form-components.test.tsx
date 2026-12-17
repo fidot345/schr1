@@ -334,6 +334,26 @@ describe("RadioCards", () => {
     expect(html).not.toContain("aria-describedby");
     expect(html).not.toContain("typ-error");
   });
+
+  it("keeps a short word with slashes in a label on one line", () => {
+    // Firefox would break "(m/w/d)" after a slash.
+    const html = render(
+      <RadioCards
+        name="stelle"
+        legend="Wofür bewirbst du dich?"
+        options={[
+          { value: "schreiner", label: "Schreiner (m/w/d)" },
+          { value: "schnuppertag", label: "Schnuppertag / Praktikum" },
+        ]}
+      />,
+    );
+
+    expect(html).toContain(
+      '<span>Schreiner <span class="whitespace-nowrap">(m/w/d)</span></span>',
+    );
+    // A slash between two words with spaces is no word of its own.
+    expect(html).toContain("<span>Schnuppertag / Praktikum</span>");
+  });
 });
 
 describe("NextSteps", () => {
