@@ -193,6 +193,36 @@ describe("/dev/stil", () => {
     expect(await generateMetadata(props("en"))).toEqual({});
   });
 
+  it("is a 404 in production whatever else STIL_PAGE says", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    for (const value of ["", "false", "1", "TRUE", " true"]) {
+      vi.stubEnv("STIL_PAGE", value);
+      await expect(DevStilPage(props("de")), value).rejects.toThrow("404");
+      expect(await generateMetadata(props("de")), value).toEqual({});
+    }
+  });
+
+  it("is there in a production build made with STIL_PAGE=true", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("STIL_PAGE", "true");
+
+    expect(await page("de")).toContain('id="stil" data-pair="1"');
+    expect(await generateMetadata(props("de"))).toMatchObject({
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("is built in by the owner's own build only, never on Vercel", () => {
+    const config = readFileSync("next.config.ts", "utf8");
+
+    // The value the page reads is decided at build time, in one place.
+    expect(config).toContain(
+      'process.env.STIL_PAGE?.trim() === "true" && !process.env.VERCEL ? "true" : "";',
+    );
+    expect(config).toContain("env: { STIL_PAGE: stilPage },");
+  });
+
   it("is a 404 in a test run too: only `next dev` shows it", async () => {
     vi.stubEnv("NODE_ENV", "test");
 

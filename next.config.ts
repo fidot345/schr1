@@ -9,8 +9,21 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const __filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(__filename);
 
+/*
+ * The style page /dev/stil in a production build, on the owner's own
+ * machine only (session 74: the scroll is measured on the production build
+ * too). `STIL_PAGE=true npm run build` builds it in; without the variable,
+ * and always on Vercel (which sets VERCEL), the page is a 404 and neither
+ * its code nor its fonts and photographs are part of the build. The value
+ * is written into the code at build time, so `next start` cannot switch
+ * the page on in a build that was made without it.
+ */
+const stilPage =
+  process.env.STIL_PAGE?.trim() === "true" && !process.env.VERCEL ? "true" : "";
+
 const nextConfig: NextConfig = {
   agentRules: false,
+  env: { STIL_PAGE: stilPage },
   experimental: {
     /*
      * Off: Next.js guesses the route of a link it has not asked the
