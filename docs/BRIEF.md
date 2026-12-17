@@ -512,14 +512,21 @@ Datenschutz: честно описывает то, что сайт делает 
 ### Файлы
 ```
 src/components/wardrobe/
-  WardrobeSection.tsx     — секция: закрепление, подписи, ленивая загрузка, запасной вариант
-  WardrobeScene.tsx       — холст, камера, свет, окружение
-  parts.ts                — размеры и два положения каждой детали
-  Board.tsx               — одна доска: RoundedBox + материал
-  useWardrobeTimeline.ts  — временная шкала GSAP → прогресс деталей
-  materials.ts            — загрузка текстур, цветовое пространство sRGB, тон каждой детали
-scripts/generate-wood.ts  — рисует текстуры дерева (2K и 1K)
+  WardrobeSection.tsx     — секция: закрепление, подписи, ленивая загрузка (useApproach), запасной вариант
+  WardrobeStill.tsx       — запасной вариант: картинка и шесть подписей списком
   WardrobePicture.tsx     — картинка готового шкафа, нарисованная кодом
+  WardrobeScene.tsx       — холст, камера, свет, окружение, подготовка сцены по шагам, замер кадров
+  prepare.ts              — шаги подготовки без блокировки страницы: «забор», фоновые шейдеры, фильтр света
+  quality.ts              — сборки и ступени деталей, счётчик частоты кадров
+  scene-failure.tsx       — сбои сцены, сообщения в консоль, граница ошибок
+  parts.ts                — размеры и два положения каждой детали
+  Board.tsx, Room.tsx     — одна доска (RoundedBox + материал); стена и пол комнаты
+  storyboard.ts, steps.ts — раскадровка: шкала GSAP и границы шести шагов
+  useWardrobeTimeline.ts  — закрепление и временная шкала GSAP → прогресс деталей
+  materials.ts, grain.ts  — загрузка текстур, цветовое пространство sRGB, тон и рисунок каждой детали
+  handle.ts               — ручки дверей
+scripts/generate-wood.ts  — рисует текстуры дерева (2K и 1K)
+scripts/measure-scene.mjs — замер загрузки и хода сцены на прод-сборке
 public/textures/oak/      — текстуры дуба, {color,normal,roughness}-{2k,1k}.webp
 public/textures/birch/    — текстура фанеры, color-{2k,1k}.webp
 ```

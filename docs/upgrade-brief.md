@@ -1,6 +1,6 @@
 # Schr1 upgrade brief — fix everything, then an expensive look
 
-**Status:** Stage A — in progress (A1 done and merged, session 70; next: A2, session 71).
+**Status:** Stage A — in progress (A1 done and merged, session 70; A2 part 1, session 71, under way on `s71-stack`; next: A2 part 2, session 72).
 **Owner:** Fedor (Федор Школьный), from 16.12.2026. Every decision that AGENTS.md, docs/BRIEF.md and the earlier briefs give to Maxon is Fedor's from now on.
 **Agent:** Claude Code, model Fable 5.2, effort xhigh. One session at a time.
 **Written:** 16.12.2026 by Claude in Fedor's chat, from an audit of `main` `ce48328`. Stage B rewritten 17.12.2026, after Fedor chose the photos and the look.
@@ -10,6 +10,7 @@
 - 16.12.2026 — session 70 (A1) started on branch `s70-fixes` from `main` `ce48328`. Environment checked: Node 26.13.1; Fedor’s development database answered but was empty, filled with `npm run seed`.
 - 17.12.2026 — session 70 (A1) finished. Defects 1, 2, 3 and 5 fixed, one review pass done. Merge condition A1 holds: e2e 637 of 637; home page Lighthouse desktop 73 → 100 (TBT 814 → 0 ms), mobile 100 → 100; accessibility 100 on the 15 pages with both presets; no 3D code and no canvas after 10 s without scrolling at the four sizes. `s70-fixes` merged into `main` with a real merge, not pushed. Open: the 3D chunk grew by 788 bytes gzip (298 661, budget 300 KB). Next: A2, session 71.
 - 17.12.2026 — Stage B rewritten by Claude in Fedor's chat: Fedor approved 20 photographs from Unsplash, with 2 spares, instead of the drawings in code (docs/photos.md, decision 7), and the look «Werkstatt im Licht» (`<concept>`, decision 8). B1 now builds that look with the photos instead of three directions. Next: A2, session 71.
+- 17.12.2026 — session 71 (A2, part 1) started on branch `s71-stack` from `main` `46ff2fe`. Fedor split A2 in two so that no session runs for five hours: part 1, session 71, `s71-stack` — versions (defect 7), polyfills (defect 6) and the two open points of the scene from A1 (a frame drawn only every other frame of the page while the panel is pinned; software rendering of WebGL); part 2, session 72, `s72-sweep` — the smoke in Firefox and WebKit and the sweep of the 15 pages in three browsers at four sizes, with its fixes. Fedor's answer to A1's question: the 3D chunk may grow inside the 300 KB budget, every growth reported with its reason (`<performance>`).
 
 <context>
 **What this is.** Schreinerei Tannrieder is Maxon's portfolio site for a fictional joinery in Upper Bavaria (docs/BRIEF.md, section 2). Sessions 1–69 built it: Next.js 16, Payload 3, Tailwind 4, next-intl; services, projects, careers, a three-step request form and an application form; every picture drawn in code (CodeVisual); one 3D scene on the home page, "Vom Brett zum Schrank". Live at https://schr1.vercel.app — the Vercel, Neon and Resend accounts are Maxon's.
@@ -105,7 +106,7 @@ Targets, on every one of the 15 pages unless said otherwise:
 - Lighthouse performance ≥ 95 with the mobile preset and with the desktop preset; accessibility 100; best practices 100; CLS 0. On the production build (`npm run build`, then `npm run start`), median of three runs; the branch and `main` built and measured in the same sitting.
 - Home page, desktop preset: TBT ≤ 200 ms. At 1920×1080, from load to the first scroll: no long task over 200 ms.
 - First-load JavaScript: no page more than 15 KB gzip above `main` of 16.12.2026 (`ce48328`) because of motion or fonts. Report the numbers per page.
-- The 3D chunk does not grow; the wood textures stay within the budgets of docs/BRIEF.md section 4 "Скорость".
+- The 3D chunk is at most 300 KB gzip (docs/BRIEF.md section 4 "Скорость"); every growth is named in the report with its reason (Fedor, 17.12.2026 — until then the rule was "does not grow"; A1's fix of defect 1 cost 788 bytes, accepted). The wood textures stay within the budgets of the same section.
 - Machine noise: compare with `main` measured in the same sitting. One repeat is allowed if a run looks like noise. Fedor's laptop may run another project at the same time — say so in the report if the numbers jump.
 - Photos: the photo that is a page's LCP element (the home page's first screen, and every page that opens with a photo) loads with high priority and never lazily, in AVIF or WebP at the size the window needs; every other photo loads lazily; every photo has its size or aspect ratio reserved (CLS 0). As a guide, the first screen's photo stays under 150 KB with the mobile preset.
 
@@ -135,7 +136,7 @@ Targets, on every one of the 15 pages unless said otherwise:
 </integration>
 
 <stage_a>
-**Stage A — glitches and bugs (sessions 70–71)**
+**Stage A — glitches and bugs (sessions 70–72)**
 
 **A1 — session 70: takeover and the two big holes**
 1. **Environment.** `node -v` (26.x expected; anything else — write it in the report and go on). `.env.local` has `DATABASE_URI` (Fedor's own database), `PAYLOAD_SECRET` (if empty, set a random value of 32+ characters), `MAIL_TRANSPORT=log`, `NEXT_PUBLIC_SITE_URL=http://localhost:3000`. The database answers and has the demo content; if it is empty, `npm run seed` — only on this local database, never on production. No `DATABASE_URI`, or no answer: stop and report.
@@ -165,17 +166,45 @@ Targets, on every one of the 15 pages unless said otherwise:
 - on every page, after scrolling to the end and back to the top: one second after the scroll stops, no text block has an opacity below 1;
 - CLS 0 on the home page.
 
-**A2 — session 71: a bug sweep in three browsers, and versions**
-1. Branch `s71-sweep` from `main`.
-2. **Sweep:** the 15 pages and the 404 at the four sizes in the three browsers — load, scroll to the end and back, screenshot. Look for console errors and warnings; horizontal overflow; overlaps (the phone action bar over content, the header over anchors); the 3D scene in each browser, with a clean fallback where WebGL is missing; both forms filled and sent with `MAIL_TRANSPORT=log`, with their errors and thank-you pages; the language switch on every page; the phone menu; the request form and the application form with the keyboard only.
-3. Fix every bug found: anything broken, cut, overlapping, unreadable, or different between the browsers. Visual weaknesses that are not bugs go to a list in progress.md for Stage B. Defect 9's skip link and repeats wait for Stage B.
-4. **Defect 6:** find where the legacy polyfills come from (at most 30 minutes). Ours — fix them (browserslist or code). Next.js internals — write the finding in decisions.md and move on.
-5. **Defect 7:** patch and minor updates within the same majors: next; payload and every `@payloadcms/*` to one version; next-intl; react and react-dom patches; vitest; @playwright/test; biome. Not three, `@react-three/*` or drei — the scene stays as tested. After Payload: `npx payload migrate:create` must report no changes (if it writes a migration, read it, keep it only if Payload really needs it, explain in decisions.md); `npm run generate:types`; `npm audit` again.
-6. A small cross-browser smoke in e2e: in Firefox and WebKit every one of the 15 pages loads without console errors and shows its H1. The full suite stays on Chromium.
+**A2 — sessions 71 and 72.** Split in two by Fedor on 17.12.2026, so that no session runs for five hours. The numbered steps of "The original A2" below keep their wording; each part says which of them it does.
+
+**A2, part 1 — session 71, branch `s71-stack`: versions, polyfills, and the scene's two open points from A1**
+1. Branch `s71-stack` from `main`; a journal entry.
+2. What A1's report left out: progress.md "Где остановились" describes session 70, and docs/BRIEF.md section 4 "Загрузка" the new loading of the scene. Add what is missing.
+3. **Defect 7, versions** — step 5 of the original A2, inside the same majors only. Not three, `@react-three/*`, drei, GSAP or Lenis: the scene stays as tested. After Payload: `npx payload migrate:create` must write nothing (if it does: read it, keep it only if Payload really needs it, explain in decisions.md); then `npm run generate:types`; `npm audit` — look only, no fix.
+4. **Defect 6, polyfills** — step 4 of the original A2, at most 30 minutes.
+5. **A frame only every other frame.** While the panel is pinned, the scene draws in every other frame of the page. Find the cause. If it is a decision of Maxon's (decisions.md, history-notes.md): leave it, describe it, ask Fedor in the report with a recommendation. If it is an accident: fix it — while the panel is pinned and the scroll moves, the scene draws in every frame of the page; its look and behaviour do not change. Check also whether the frame meter of `quality.ts`, which counts only frames of the scene that follow one another, measures at all during the scroll. At most one hour; if it does not work out, undo the step, write the findings in progress.md and go on.
+6. **Software rendering.** A browser without a graphics card draws WebGL in software: about 4 frames a second, every frame a task of 250 ms. Such a visitor gets the fallback of docs/BRIEF.md section 4 — the picture and the six captions as a list, nothing pinned — decided, if that can be done reliably, before the 3D code is fetched. It is a choice, not a failure, as with reduced motion: `console.info`, no warning. With a real graphics card the scene runs as before. The scene's tests go on testing the scene itself, not the picture; the new path gets a test of its own. docs/BRIEF.md section 4 "Запасной вариант" says so.
+7. **Review:** one pass, one subagent on Opus, finished before the Lighthouse runs. Fix what it finds that is a real bug.
+8. Checks on the production build, the branch against `main`, Lighthouse as the median of three; merge if the condition holds.
+9. Commit, update progress.md and this brief's status and journal, write the report, stop.
+
+**Merge condition A2, part 1**
+- typecheck, lint, unit tests and build clean; the whole e2e suite green;
+- `migrate:create` wrote nothing, or the new migration is explained in decisions.md;
+- step 5, with a graphics card, at 1440×900 and 1920×1080, scrolling at 300 px/s through the pinned panel: the scene draws in at least 90 % of the page's frames; the page's frame rate is not below `main`'s; no task over 200 ms; the ladder of details measures the frame rate during the scroll too;
+- step 6, software rendering as in A1's measurement without a graphics card: the picture and the captions as a list, nothing pinned; our code writes no error and no warning to the console; whether the 3D code was fetched goes into the report;
+- the 3D chunk at most 300 KB gzip; first-load JavaScript on every page at most 15 KB gzip above `ce48328`;
+- Lighthouse on the home page: desktop performance ≥ 95 and TBT ≤ 200 ms, mobile performance ≥ 95; no score more than 2 points below A1's;
+- Lighthouse accessibility 100 on the 15 pages, both presets, motion running;
+- CLS 0 on the home page.
+
+Steps 5 and 6 stand on their own: if one of them misses its point or waits for Fedor's answer, only that step is undone and the rest may merge. One repeat of a check is allowed, and only if the failure looks like machine noise.
+
+**A2, part 2 — session 72, branch `s72-sweep`: the sweep in three browsers**
+Steps 2, 3 and 6 of the original A2, then its steps 7 and 8, with "Merge condition A2, part 2" below.
+
+**The original A2** (written 16.12.2026 for one session)
+1. Branch `s71-sweep` from `main`. *(Now `s71-stack` for part 1 and `s72-sweep` for part 2.)*
+2. **Sweep:** the 15 pages and the 404 at the four sizes in the three browsers — load, scroll to the end and back, screenshot. Look for console errors and warnings; horizontal overflow; overlaps (the phone action bar over content, the header over anchors); the 3D scene in each browser, with a clean fallback where WebGL is missing; both forms filled and sent with `MAIL_TRANSPORT=log`, with their errors and thank-you pages; the language switch on every page; the phone menu; the request form and the application form with the keyboard only. *(Part 2.)*
+3. Fix every bug found: anything broken, cut, overlapping, unreadable, or different between the browsers. Visual weaknesses that are not bugs go to a list in progress.md for Stage B. Defect 9's skip link and repeats wait for Stage B. *(Part 2.)*
+4. **Defect 6:** find where the legacy polyfills come from (at most 30 minutes). Ours — fix them (browserslist or code). Next.js internals — write the finding in decisions.md and move on. *(Part 1.)*
+5. **Defect 7:** patch and minor updates within the same majors: next; payload and every `@payloadcms/*` to one version; next-intl; react and react-dom patches; vitest; @playwright/test; biome. Not three, `@react-three/*` or drei — the scene stays as tested. After Payload: `npx payload migrate:create` must report no changes (if it writes a migration, read it, keep it only if Payload really needs it, explain in decisions.md); `npm run generate:types`; `npm audit` again. *(Part 1.)*
+6. A small cross-browser smoke in e2e: in Firefox and WebKit every one of the 15 pages loads without console errors and shows its H1. The full suite stays on Chromium. *(Part 2.)*
 7. Checks; merge if the condition holds.
 8. Commit, update progress.md, write the report, stop.
 
-**Merge condition A2**
+**Merge condition A2, part 2**
 - typecheck, lint, unit tests and build clean; the whole e2e suite green on Chromium; the smoke green on Firefox and WebKit;
 - 0 console errors on the 15 pages in the three browsers;
 - no horizontal overflow and no overlap on the 15 pages at the four sizes in the three browsers — by script, and by eye on the screenshots;
