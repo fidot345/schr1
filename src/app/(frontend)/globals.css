@@ -9,6 +9,12 @@
 @source not "../../components/visuals";
 
 /*
+ * The style page /dev/stil (src/components/stil/) has a CSS module of its
+ * own and is no page of the site: nothing in it may add a class here.
+ */
+@source not "../../components/stil";
+
+/*
  * hover: as in Tailwind (only where the device can hover), plus an element
  * marked data-pin="hover". /dev/ui uses the mark to show the hover state of
  * a component without a mouse; nothing else sets it. The focus state is
