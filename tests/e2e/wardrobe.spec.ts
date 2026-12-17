@@ -417,10 +417,18 @@ for (const { name, width, height, screens } of SCREENS) {
         );
         await expect.poll(() => markedStep(page)).toBe(seen.length + 1);
         seen.push(await markedStep(page));
-        const top = await page
-          .locator(".pin-spacer > div")
-          .evaluate((element) => element.getBoundingClientRect().top);
-        expect(Math.abs(top)).toBeLessThan(2);
+        // ScrollTrigger pins the panel in the frame after the scroll, and
+        // step 1 is marked before any scroll: wait for the pin, one reading
+        // right after scrollTo can still see the panel on its way up.
+        await expect
+          .poll(() =>
+            page
+              .locator(".pin-spacer > div")
+              .evaluate((element) =>
+                Math.abs(element.getBoundingClientRect().top),
+              ),
+          )
+          .toBeLessThan(2);
         // The marked caption is on screen, the last one too.
         await expect(
           page.locator(`${SECTION} li[aria-current="step"]`),

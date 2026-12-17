@@ -9,6 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 
+/** The cross-browser smoke: the 15 pages load and show their H1. */
+const SMOKE = /browsers\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   forbidOnly: !!process.env.CI,
@@ -19,7 +22,20 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // The whole suite in Chromium; Firefox and WebKit run the smoke only.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "firefox",
+      testMatch: SMOKE,
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "webkit",
+      testMatch: SMOKE,
+      use: { ...devices["Desktop Safari"] },
+    },
+  ],
   webServer: {
     command: `npm run start -- --port ${port}`,
     env: { MAIL_TRANSPORT: "log" },
