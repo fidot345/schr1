@@ -57,3 +57,6 @@ node_modules/
 
 # session screenshots, AGENTS.md "Процесс"
 /docs/screenshots/
+
+# Photo originals from Unsplash, docs/photos.md; the web masters are in src/assets/photos/
+/photo-originals/
