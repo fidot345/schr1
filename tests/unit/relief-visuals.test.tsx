@@ -720,6 +720,20 @@ describe("relief patterns and motion in globals.css", () => {
     }
   });
 
+  it("names sRGB in every repeating gradient, for Firefox", () => {
+    // Firefox 162 draws a repeating gradient the wrong way round when its
+    // stops are blended in Oklab, the default for colors from color-mix:
+    // the floor came out in the color of its joints (session 72).
+    const repeating = [
+      ...css.matchAll(/repeating-[a-z]+-gradient\(\s*([^,]*),/g),
+    ];
+
+    expect(repeating).toHaveLength(4);
+    for (const [, first] of repeating) {
+      expect(first.trim()).toMatch(/ in srgb$/);
+    }
+  });
+
   it("turns the scene only by the tilt, and moves only without reduced motion", () => {
     const scene = utility("relief-scene");
 
