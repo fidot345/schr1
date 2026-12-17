@@ -39,7 +39,11 @@
  * WebGL away: by a setting in Firefox, by a canvas that gives no context in
  * the others.
  * --shots=<folder> saves the window as the panel pins, halfway through the
- * pin and at its end, or with the still picture in view.
+ * pin and at its end, or with the still picture in view. Each picture holds
+ * the scroll up, so a run with --shots shows what the visitor sees and is
+ * no measure of pace: the summary and the JSON (withPictures) say so.
+ * In Firefox and WebKit the long tasks are null in the JSON and left out
+ * of the summary, and --slow is refused.
  * The result is printed as JSON, a summary for people before it on stderr.
  */
 import { mkdirSync } from "node:fs";
@@ -76,6 +80,12 @@ const noWebGL = args.includes("--no-webgl");
 const shots = args.find((arg) => arg.startsWith("--shots="))?.slice(8);
 if (!base) {
   console.error("usage: node scripts/measure-scene.mjs <base url> [--loaf]");
+  process.exit(1);
+}
+/** Long tasks and the slowed processor are Chromium's alone. */
+const tellsTasks = browserName === "chromium";
+if (slow > 1 && !tellsTasks) {
+  console.error("--slow needs Chromium: the other browsers cannot be slowed");
   process.exit(1);
 }
 
@@ -308,8 +318,8 @@ async function measure(browser, { width, height }) {
       if (panel && state.panelTop !== null && state.panelTop <= 0 && !atPin) {
         marks.pinned = state.now;
         atPin = state;
-        await shoot("1-pinned");
         await session?.send("Emulation.setCPUThrottlingRate", { rate: slow });
+        await shoot("1-pinned");
       }
       if (atPin && !halfway && state.pinLeft < atPin.pinLeft / 2) {
         halfway = true;
@@ -331,7 +341,8 @@ async function measure(browser, { width, height }) {
         if (state.sectionBottom < 0) break;
       }
     }
-    next += STEP.every;
+    // A picture (--shots) holds the scroll up: no burst of late steps after.
+    next = Math.max(next + STEP.every, Date.now());
     await sleep(Math.max(0, next - Date.now()));
   }
   const atEnd = await page.evaluate(readScene);
@@ -366,9 +377,15 @@ async function measure(browser, { width, height }) {
           sceneShare:
             Math.round((sceneFrames / pinnedPaints.length) * 1000) / 10,
           pageFps: Math.round(((pinnedPaints.length - 1) / seconds) * 10) / 10,
-          longestTask: Math.max(0, ...pinnedTasks.map((task) => task.duration)),
-          tasksOver50: pinnedTasks.map((task) => task.duration),
+          longestTask: tellsTasks
+            ? Math.max(0, ...pinnedTasks.map((task) => task.duration))
+            : null,
+          tasksOver50: tellsTasks
+            ? pinnedTasks.map((task) => task.duration)
+            : null,
           slowedBy: slow,
+          // Pictures taken on the way stall the scroll: no measure of pace.
+          withPictures: Boolean(shots),
         }
       : null;
 
@@ -379,11 +396,14 @@ async function measure(browser, { width, height }) {
     size: `${width}x${height}`,
     renderer,
     idle,
-    longTasksBeforeScroll: phase(tasks, false),
-    longTasksWhileScrolling: phase(tasks, true).map((task) => ({
-      ...task,
-      start: task.start - firstScroll,
-    })),
+    // null where the browser tells no long tasks (Firefox, WebKit).
+    longTasksBeforeScroll: tellsTasks ? phase(tasks, false) : null,
+    longTasksWhileScrolling: tellsTasks
+      ? phase(tasks, true).map((task) => ({
+          ...task,
+          start: task.start - firstScroll,
+        }))
+      : null,
     // Milliseconds from the first wheel step.
     sceneCodeAt: relative(sceneCode?.at ?? null),
     sceneCodeBytes: sceneCode?.bytes ?? null,
@@ -461,17 +481,19 @@ for (const size of SIZES) {
   console.error(
     [
       `${browserName} ${result.size} (${result.renderer})`,
-      `before scroll: 3D code ${result.idle.sceneCodeFetched ? "FETCHED" : "not fetched"}, canvas ${result.idle.canvas ? "THERE" : "none"}, longest task ${longest(result.longTasksBeforeScroll)} ms`,
-      `scrolling: longest task ${longest(result.longTasksWhileScrolling)} ms, tasks over 50 ms: ${
-        result.longTasksWhileScrolling
-          .map((task) => `${task.duration}@${task.start}`)
-          .join(" ") || "none"
-      }`,
+      `before scroll: 3D code ${result.idle.sceneCodeFetched ? "FETCHED" : "not fetched"}, canvas ${result.idle.canvas ? "THERE" : "none"}${tellsTasks ? `, longest task ${longest(result.longTasksBeforeScroll)} ms` : ""}`,
+      tellsTasks
+        ? `scrolling: longest task ${longest(result.longTasksWhileScrolling)} ms, tasks over 50 ms: ${
+            result.longTasksWhileScrolling
+              .map((task) => `${task.duration}@${task.start}`)
+              .join(" ") || "none"
+          }`
+        : "long tasks: not measured, this browser does not tell them",
       `3D code at ${result.sceneCodeAt} ms, canvas at ${result.canvasAt} ms, scene drawn at ${result.sceneDrawnAt} ms, panel pins at ${result.panelPinsAt} ms: scene ${result.sceneDrawnWhenPanelPins ? "drawn" : "NOT drawn"} then`,
       result.still
         ? `THE STILL PICTURE instead of the scene, from ${result.still.since} ms: picture ${result.still.picture ? "there" : "MISSING"}, ${result.still.captions} captions, canvas ${result.still.canvas ? "THERE" : "none"}, ${result.still.pinned ? "PINNED" : "nothing pinned"}, 3D code ${result.sceneCodeFetched ? "FETCHED" : "not fetched"}`
         : result.pinned
-          ? `pinned for ${result.pinned.seconds} s${slow > 1 ? `, processor slowed ${slow} times` : ""}: ${result.pinned.pageFrames} frames of the page (${result.pinned.pageFps} a second), the scene drew in ${result.pinned.sceneFrames} of them (${result.pinned.sceneShare} %), longest task ${result.pinned.longestTask} ms`
+          ? `pinned for ${result.pinned.seconds} s${slow > 1 ? `, processor slowed ${slow} times` : ""}: ${result.pinned.pageFrames} frames of the page (${result.pinned.pageFps} a second), the scene drew in ${result.pinned.sceneFrames} of them (${result.pinned.sceneShare} %)${tellsTasks ? `, longest task ${result.pinned.longestTask} ms` : ""}${shots ? "; pictures were taken on the way and held the scroll up: not a measure of pace" : ""}`
           : "the panel was not pinned to its end",
       `console errors and warnings: ${result.console.length}; the scene said: ${
         result.notes

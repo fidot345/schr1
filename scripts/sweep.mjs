@@ -20,8 +20,11 @@
  * - text that another box lies over (between the header and the phone
  *   bar), text cut by its own box, pictures that did not load;
  * - text that is still half transparent a second after the scroll stopped;
- * - where the headings, pictures and sections stand, to compare the
- *   browsers with one another (the summary lists the differences);
+ * - where the headings, pictures and sections stand and what the wardrobe
+ *   section shows (the 3D scene or the still picture); when more than one
+ *   browser was swept, the summary lists where they differ from the first;
+ * - the answer of the page itself: 404 for the one missing address, 200 for
+ *   every other one;
  * - the language switch: to the same page in the other language and back,
  *   through the phone menu where the header has no switch.
  * The result goes to <out>/sweep.json, the pictures to
@@ -49,6 +52,8 @@ const PAGES = [
   "/datenschutz",
   "/seite-gibt-es-nicht",
 ];
+/** The one address that has to answer 404; every other one answers 200. */
+const MISSING = "/seite-gibt-es-nicht";
 /** The same pages in the other language, where the switch has to lead. */
 const OTHER_LANGUAGE = {
   "/": "/en",
@@ -451,6 +456,69 @@ async function sweepPage(browser, name, size, path) {
   return result;
 }
 
+/** What the section of the wardrobe shows: the 3D scene or the still picture. */
+const sceneOf = (result) =>
+  result.scene?.canvas && result.scene?.pinned
+    ? "the 3D scene"
+    : result.scene?.canvas
+      ? "a canvas that is not pinned"
+      : "the still picture";
+
+/**
+ * The browsers against the first one, page by page: the height of the page,
+ * what the wardrobe section shows, and where headings, sections and
+ * pictures stand (more than 6 px apart in place or size).
+ */
+function differences(results) {
+  const LIMIT = 6;
+  const lines = [];
+  const [first, ...others] = [...new Set(results.map((r) => r.browser))];
+  for (const base of results.filter((r) => r.browser === first)) {
+    for (const name of others) {
+      const other = results.find(
+        (r) =>
+          r.browser === name && r.size === base.size && r.path === base.path,
+      );
+      if (!other || base.failed || other.failed) continue;
+      const found = [];
+      if (Math.abs(other.height - base.height) > LIMIT) {
+        found.push(`page ${other.height} px high, ${first} ${base.height}`);
+      }
+      if (base.scene && sceneOf(base) !== sceneOf(other)) {
+        found.push(`${sceneOf(other)}, ${first} ${sceneOf(base)}`);
+      }
+      const places = new Map(
+        (other.places ?? []).map((place) => [
+          `${place.selector}|${place.key}`,
+          place,
+        ]),
+      );
+      for (const place of base.places ?? []) {
+        const there = places.get(`${place.selector}|${place.key}`);
+        const what = `${place.key} "${place.text.slice(0, 24)}"`;
+        if (!there) {
+          found.push(`no ${what}`);
+          continue;
+        }
+        const apart = ["x", "width", "height"]
+          .map((side) => [side, there[side] - place[side]])
+          .filter(([, by]) => Math.abs(by) > LIMIT);
+        if (apart.length) {
+          found.push(
+            `${what}: ${apart.map(([side, by]) => `${side} ${by > 0 ? "+" : ""}${Math.round(by)}`).join(", ")}`,
+          );
+        }
+      }
+      if (found.length) {
+        lines.push(
+          `${name} ${base.size} ${base.path}:\n  ${found.slice(0, 12).join("\n  ")}${found.length > 12 ? `\n  and ${found.length - 12} more` : ""}`,
+        );
+      }
+    }
+  }
+  return lines;
+}
+
 const results = [];
 for (const name of browsers) {
   const browser = await BROWSERS[name].launch(
@@ -464,8 +532,12 @@ for (const name of browsers) {
     for (const path of pages) {
       const result = await sweepPage(browser, name, size, path);
       results.push(result);
+      const expected = path === MISSING ? 404 : 200;
       const problems = [
         result.failed,
+        result.failed || result.status === expected
+          ? null
+          : `answered ${result.status}, not ${expected}`,
         ...(result.console ?? []),
         ...(result.requests ?? []),
         ...(result.wide ?? []).map((line) => `wide: ${line}`),
@@ -481,8 +553,10 @@ for (const name of browsers) {
           ? `the phone bar lies over the footer by ${result.end.footerBottom - result.end.barTop} px`
           : null,
       ].filter(Boolean);
+      // On the home page: what stands in the section of the wardrobe.
+      const scene = result.scene ? ` [${sceneOf(result)}]` : "";
       console.error(
-        `${name} ${result.size} ${path}: ${problems.length ? `\n  ${problems.join("\n  ")}` : "clean"}`,
+        `${name} ${result.size} ${path}${scene}: ${problems.length ? `\n  ${problems.join("\n  ")}` : "clean"}`,
       );
     }
   }
@@ -496,3 +570,11 @@ const file = join(
 );
 writeFileSync(file, JSON.stringify(results, null, 1));
 console.error(`\n${results.length} pages swept, written to ${file}`);
+if (browsers.length > 1) {
+  const apart = differences(results);
+  console.error(
+    apart.length
+      ? `\nThe browsers differ on ${apart.length} pages:\n${apart.join("\n")}`
+      : "\nThe browsers show every page alike.",
+  );
+}
