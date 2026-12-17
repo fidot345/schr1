@@ -1,6 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import { axeViolations, watchConsole } from "./support/page-checks";
-import { devices, expect, type Page, test } from "./support/test";
+import { devices, expect, type Page, type Route, test } from "./support/test";
 
 /*
  * "Vom Brett zum Schrank", BRIEF.md section 4: the scroll builds the
@@ -267,6 +267,13 @@ function watchQualityNotes(page: Page): string[] {
   });
   return notes;
 }
+
+/**
+ * Longer than the scene may draw on its own to measure itself once it is in
+ * view (PROBE_TIME in WardrobeScene.tsx, 3 s), in ms. After this long at
+ * rest, a frame of the scene is one the scroll asked for, on any machine.
+ */
+const PROBE_OVER = 3500;
 
 /**
  * One note of the scene on what it measured and what it draws with now
@@ -1137,6 +1144,14 @@ test.describe("the frame rate of the scene", () => {
     await page.evaluate((y) => window.scrollTo(0, y), start + 0.1 * 3 * 900);
     await page.mouse.move(720, 450);
 
+    // At rest, and no longer measuring itself, the scene draws nothing.
+    await page.waitForTimeout(PROBE_OVER);
+    await frameCounts(page, true);
+    await page.waitForTimeout(500);
+    const rest = await frameCounts(page, false);
+    expect(rest.page).toBeGreaterThan(0);
+    expect(rest.scene).toBe(0);
+
     // Under way first: the frame that starts a run of them comes one late.
     await wheelOn(page, 5);
     await frameCounts(page, true);
@@ -1144,9 +1159,52 @@ test.describe("the frame rate of the scene", () => {
     const frames = await frameCounts(page, false);
 
     // A software renderer draws a few frames a second: some, not many.
-    expect(frames.page).toBeGreaterThan(4);
+    expect(frames.page - rest.page).toBeGreaterThan(4);
     // Half of them before the fix.
-    expect(frames.scene / frames.page).toBeGreaterThanOrEqual(0.75);
+    expect(
+      (frames.scene - rest.scene) / (frames.page - rest.page),
+    ).toBeGreaterThanOrEqual(0.75);
+  });
+
+  /*
+   * Not while its wood is still loading: the canvas is not shown yet, and
+   * frames one after the other would be measured with the hitches of the
+   * loading in them. There the scene draws as the timeline asks, in every
+   * other frame of the page.
+   */
+  test("is not paced by the scroll before its wood is there", async ({
+    page,
+  }) => {
+    await page.addInitScript(countFrames);
+    const notes = watchQualityNotes(page);
+    const held: Route[] = [];
+    let released = false;
+    await page.route("**/textures/**", (route) => {
+      if (released) return route.continue();
+      held.push(route);
+    });
+    await comeNear(page);
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    await expect(page.locator(PICTURE)).toHaveCount(1);
+    const start = await pinStart(page);
+    await page.evaluate((y) => window.scrollTo(0, y), start + 0.1 * 3 * 900);
+    await page.mouse.move(720, 450);
+
+    await wheelOn(page, 5);
+    await frameCounts(page, true);
+    await wheelOn(page, 40);
+    const frames = await frameCounts(page, false);
+
+    expect(frames.page).toBeGreaterThan(4);
+    expect(frames.scene).toBeGreaterThan(0);
+    expect(frames.scene / frames.page).toBeLessThan(0.75);
+    expect(notes).toEqual([]);
+    await expect(page.locator(PICTURE)).toHaveCount(1);
+
+    // The wood comes: the scene takes the place of the picture.
+    released = true;
+    for (const route of held) await route.continue();
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
   });
 
   /*
@@ -1161,15 +1219,24 @@ test.describe("the frame rate of the scene", () => {
     const problems = watchConsole(page);
     await comeNear(page);
     await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
-    // The first measure, on the canvas that was not shown yet. Nothing
-    // moves the scene now, so it says no more until the scroll does.
+    // The first measure, on the canvas that was not shown yet.
     await expect.poll(() => notes.length, SCENE_ARRIVES).toBeGreaterThan(0);
-    const before = notes.length;
+    // In view, half a screen before the pin: nothing moves the scene, and
+    // what it may draw on its own to measure itself is over after this.
     const start = await pinStart(page);
-    await page.evaluate((y) => window.scrollTo(0, y), start + 0.1 * 3 * 900);
+    await page.evaluate((y) => window.scrollTo(0, y), start - 450);
     await page.mouse.move(720, 450);
+    await page.waitForTimeout(PROBE_OVER);
+    const before = notes.length;
+    // What this test stands on: the slow renderer has taken a step down and
+    // has yet to measure it. A scene that has settled measures no more.
+    expect(
+      notes[before - 1],
+      "a slow renderer, one step down and not settled yet",
+    ).toContain("one step lighter");
 
-    // A slow renderer takes about two seconds of frames for a measure.
+    // Into the pin, 300 px a second. A slow renderer takes about two
+    // seconds of frames for a measure.
     const late = Date.now() + 20_000;
     await wheelOn(page, 200, () => notes.length > before || Date.now() > late);
 

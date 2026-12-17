@@ -598,6 +598,11 @@ function FrameWatch({
  * keeps its loop going, and the next frame draws what GSAP has moved just
  * before it. Once the timeline has arrived, nothing asks any more: no frame
  * is drawn twice.
+ *
+ * Only for the scene that is shown. While its wood is still loading, the
+ * canvas is not seen, and frames one after the other would be measured
+ * (FrameWatch) with the hitches of the loading in them: a graphics card
+ * would lose detail to a slow network.
  */
 function ScrollPace({ moving }: { moving: () => boolean }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -982,7 +987,7 @@ export default function WardrobeScene({
         style={STYLE}
       >
         <ContextWatch onLost={onContextLost} onRestored={buildAgain} />
-        <ScrollPace moving={moving} />
+        {woodThere ? <ScrollPace moving={moving} /> : null}
         {measuring ? (
           <FrameWatch
             step={step}
