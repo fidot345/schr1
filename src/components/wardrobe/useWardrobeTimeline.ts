@@ -88,6 +88,12 @@ export function useWardrobeTimeline(
 ): WardrobeTimeline {
   const [motion] = useState(createMotion);
   const lenis = useLenis();
+  // Lenis as it is when the scene arrives: it comes and goes with the
+  // setting "reduce motion", without a new timeline.
+  const smooth = useRef(lenis);
+  useEffect(() => {
+    smooth.current = lenis;
+  }, [lenis]);
   // The pin of the screen size in use: its tween takes the timeline to
   // where the scroll is.
   const trigger = useRef<ScrollTrigger | null>(null);
@@ -134,11 +140,39 @@ export function useWardrobeTimeline(
         // lay over the block the visitor was reading for a frame, and that
         // frame is a long one while the scene is prepared (150–250 ms in
         // Chromium, Firefox and WebKit, session 72).
+        //
+        // Lenis keeps its own place of the window while it glides on after
+        // the wheel, does not hear a scroll of the page then, and put the
+        // window back with its next frame: a visitor who wheeled past the
+        // section was thrown into the pinned scene when it arrived, and
+        // the block they read went 2700 px down (session 72). So Lenis is
+        // told: the new height of the page, the new place of the window,
+        // and to glide on from there by what was left of its way.
         const keepView = () => {
           ScrollTrigger.removeEventListener("refresh", keepView);
           const trigger = timeline.scrollTrigger;
           if (!trigger) return;
-          window.scrollTo(0, window.scrollY + trigger.end - trigger.start);
+          const place = window.scrollY + trigger.end - trigger.start;
+          const gliding = smooth.current;
+          if (gliding) {
+            const left =
+              gliding.isScrolling === "smooth"
+                ? gliding.targetScroll - gliding.animatedScroll
+                : 0;
+            gliding.resize();
+            gliding.scrollTo(place, { immediate: true, force: true });
+            if (left !== 0) {
+              const { lerp, duration, easing } = gliding.options;
+              gliding.scrollTo(place + left, {
+                programmatic: false,
+                lerp,
+                duration,
+                easing,
+              });
+            }
+          } else {
+            window.scrollTo(0, place);
+          }
           ScrollTrigger.update();
         };
         if (passed) ScrollTrigger.addEventListener("refresh", keepView);
