@@ -624,6 +624,40 @@
   }
 
   /*
+   * The first frame of the 3D scene as a picture (WardrobePicture), laid
+   * on the frame of the scene the way the camera lays the scene on its
+   * canvas (fovFor in parts.ts): a frame of at least 3:4 shows the wide
+   * file as high as itself and cuts its sides, a narrower one shows the
+   * tall file as wide as itself and cuts top and bottom. The file that is
+   * not shown is not fetched.
+   */
+  .scene-picture {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  .scene-picture > img {
+    object-fit: cover;
+  }
+
+  .scene-picture > .scene-picture-tall {
+    display: none;
+  }
+
+  @container (aspect-ratio < 3 / 4) {
+    .scene-picture > .scene-picture-wide {
+      display: none;
+    }
+
+    .scene-picture > .scene-picture-tall {
+      display: block;
+    }
+  }
+
+  /*
    * The dimension line of the 3D scene (SceneScale): --parts parts, as many
    * as the scene has steps, ticks between them, and a thicker line over the
    * part that is done (--done, 0 to 1). The thicker line only scales.

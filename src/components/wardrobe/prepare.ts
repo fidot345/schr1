@@ -4,6 +4,8 @@ import {
   type Material,
   Mesh,
   type PMREMGenerator,
+  type Texture,
+  TextureSource,
   type WebGLCubeRenderTarget,
   type WebGLRenderer,
 } from "three";
@@ -69,6 +71,95 @@ export async function shadersBuilt(
 /** Lets the browser do what else is waiting: input, a frame, the scroll. */
 export const nextTask = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * A picture as the graphics card takes it: turned upside down, as three
+ * asks for a texture with flipY, and with its colours and alpha as they
+ * are in the file (three asks WebGL for the same when it sends an <img>).
+ */
+const AS_TEXTURE: ImageBitmapOptions = {
+  imageOrientation: "flipY",
+  premultiplyAlpha: "none",
+  colorSpaceConversion: "none",
+};
+
+let turns: Promise<boolean> | undefined;
+/**
+ * Whether createImageBitmap turns a picture upside down when asked, tried
+ * once on a picture of two pixels. A browser that does not know the option
+ * leaves the picture as it is and says nothing: there the texture would
+ * stand on its head, so there the wood goes the old way.
+ */
+const bitmapsTurn = (): Promise<boolean> => {
+  turns ??= (async () => {
+    try {
+      const pixels = new ImageData(
+        new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]),
+        1,
+        2,
+      );
+      const bitmap = await createImageBitmap(pixels, AS_TEXTURE);
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 2;
+      const context = canvas.getContext("2d");
+      if (!context) return false;
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const [red, , blue] = context.getImageData(0, 0, 1, 1).data;
+      // The blue pixel was below; turned, it is on top.
+      return blue > 200 && red < 50;
+    } catch {
+      return false;
+    }
+  })();
+  return turns;
+};
+
+/**
+ * Has the picture of `texture` decoded away from the main thread, before
+ * the texture goes to the graphics card. Sent as an <img>, a 2K picture is
+ * decoded, turned and copied in the one call that sends it, and the page
+ * waits for all of it: about 80 ms for each of the four pictures of the
+ * wood (measured, session 75). As an ImageBitmap made from the file it is
+ * decoded and turned by the browser on another thread, and sending it is
+ * a copy of 20 to 30 ms. The texture
+ * shows the same pixels the same way up. Where the browser cannot do this
+ * (bitmapsTurn), or the picture is no <img>, the texture stays as it is.
+ * The bitmap belongs to the texture: whoever disposes the texture closes it
+ * (closeBitmap).
+ */
+export async function decodedAside(texture: Texture): Promise<void> {
+  const image: unknown = texture.image;
+  if (!(image instanceof HTMLImageElement) || !texture.flipY) return;
+  if (!(await bitmapsTurn())) return;
+  let bitmap: ImageBitmap;
+  try {
+    // From the file, not from the <img>: a browser decodes an <img> for a
+    // bitmap on the main thread at once (Chromium: 30 to 150 ms for a 2K
+    // picture), a file on another thread. The file is in the browser's
+    // cache, the <img> has just loaded it.
+    const file = await fetch(image.currentSrc || image.src, {
+      cache: "force-cache",
+    });
+    if (!file.ok) return;
+    bitmap = await createImageBitmap(await file.blob(), AS_TEXTURE);
+  } catch {
+    // Sent as the <img> it is.
+    return;
+  }
+  texture.source = new TextureSource(bitmap);
+  texture.flipY = false;
+  texture.needsUpdate = true;
+}
+
+/** Gives back the memory of a bitmap made by decodedAside. */
+export function closeBitmap(texture: Texture): void {
+  const image: unknown = texture.image;
+  if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
+    image.close();
+  }
+}
 
 /**
  * Resolves once the graphics process has done everything asked of

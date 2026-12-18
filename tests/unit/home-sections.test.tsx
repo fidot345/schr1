@@ -435,13 +435,13 @@ describe("Services", () => {
 describe("WardrobePicture", () => {
   const html = render(PICTURE);
 
-  it("is a frame of the scene itself, one file for a wide frame and one for a phone", () => {
+  it("is a frame of the scene itself, one file for a wide frame and one for a narrow one", () => {
     expect(drawingsOf(html)).toEqual([]);
     expect(images(html)).toHaveLength(2);
     expect(images(html)[0]).toContain("wide.png");
-    expect(images(html)[0]).toContain("max-md:hidden");
+    expect(images(html)[0]).toContain('class="scene-picture-wide"');
     expect(images(html)[1]).toContain("tall.png");
-    expect(images(html)[1]).toContain("md:hidden");
+    expect(images(html)[1]).toContain('class="scene-picture-tall"');
   });
 
   it("says what it shows, from messages, and loads lazily", () => {

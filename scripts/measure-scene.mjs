@@ -177,7 +177,7 @@ function readScene() {
       : null,
     spacer: spacer !== null,
     canvas: section.querySelector("canvas") !== null,
-    picture: section.querySelector(".visual-frame") !== null,
+    picture: section.querySelector("[data-scene-picture]") !== null,
     // The panel of the scene marks its current step, the still picture none.
     marked: section.querySelector("ol > li[aria-current]") !== null,
     captions: section.querySelectorAll("ol > li").length,
