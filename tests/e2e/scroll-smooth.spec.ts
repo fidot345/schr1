@@ -1,0 +1,302 @@
+import { expect, type Page, test } from "./support/test";
+
+/*
+ * The smoothness of the scroll (session 74). What made the site jerk, and
+ * what could make it jerk again:
+ *
+ * - more than one smooth scroll, frame loop or scroll listener after a few
+ *   pages (each page transition would add work to every frame);
+ * - hover under a mouse at rest while the wheel carries the page: under
+ *   Lenis the browser asks on every frame what lies under the mouse, and
+ *   every link that slides past costs frames (src/lib/glide.ts);
+ * - frames the page itself misses while the home page scrolls.
+ *
+ * The frames on the display need a real window and the graphics card:
+ * scripts/measure-scroll.mjs measures them. Here the browser is headless,
+ * so the last test counts the page's own frames, with room for the noise
+ * of the machine.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+/** What a page keeps running for its scroll. */
+type Machines = {
+  /** Wheel listeners that may cancel the wheel: one per Lenis. */
+  smoothScrolls: number;
+  /** Listeners for "scroll": Lenis, ScrollTrigger, the header. */
+  scrollListeners: number;
+  /** Observers that watch something. */
+  observers: number;
+  /** Callbacks of requestAnimationFrame in one frame, at rest. */
+  frameLoops: number;
+};
+
+declare global {
+  interface Window {
+    scrollMachines?: () => Machines;
+    frameTimes?: number[];
+  }
+}
+
+/** For addInitScript: counts what is added and taken away again. */
+function countMachines() {
+  const live = { wheel: new Set<string>(), scroll: new Set<string>() };
+  let observers = 0;
+  const ids = new WeakMap<object, number>();
+  let lastId = 0;
+  const id = (thing: object) => {
+    if (!ids.has(thing)) ids.set(thing, ++lastId);
+    return ids.get(thing);
+  };
+  const key = (
+    target: object,
+    listener: object,
+    options?: boolean | AddEventListenerOptions | EventListenerOptions,
+  ) =>
+    `${id(target)}:${id(listener)}:${
+      typeof options === "object" ? Boolean(options.capture) : Boolean(options)
+    }`;
+
+  const add = EventTarget.prototype.addEventListener;
+  const remove = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    if (listener) {
+      const cancels = typeof options === "object" && options.passive === false;
+      if (type === "wheel" && cancels) {
+        live.wheel.add(key(this, listener, options));
+      }
+      if (type === "scroll") live.scroll.add(key(this, listener, options));
+    }
+    return add.call(this, type, listener, options);
+  };
+  EventTarget.prototype.removeEventListener = function (
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
+  ) {
+    if (listener && (type === "wheel" || type === "scroll")) {
+      live[type].delete(key(this, listener, options));
+    }
+    return remove.call(this, type, listener, options);
+  };
+
+  const watching = new WeakSet<object>();
+  for (const name of [
+    "IntersectionObserver",
+    "MutationObserver",
+    "ResizeObserver",
+  ] as const) {
+    const prototype = window[name].prototype as {
+      observe: (...rest: unknown[]) => void;
+      disconnect: () => void;
+    };
+    const { observe, disconnect } = prototype;
+    prototype.observe = function (...rest: unknown[]) {
+      if (!watching.has(this)) {
+        watching.add(this);
+        observers += 1;
+      }
+      return observe.apply(this, rest);
+    };
+    prototype.disconnect = function () {
+      if (watching.delete(this)) observers -= 1;
+      return disconnect.call(this);
+    };
+  }
+
+  let calls = 0;
+  const perFrame: number[] = [];
+  const frameTimes: number[] = [];
+  const request = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) =>
+    request((time) => {
+      calls += 1;
+      callback(time);
+    });
+  request(function tick(time) {
+    perFrame.push(calls);
+    calls = 0;
+    frameTimes.push(time);
+    if (perFrame.length > 600) perFrame.shift();
+    request(tick);
+  });
+
+  window.frameTimes = frameTimes;
+  window.scrollMachines = () => {
+    const last = perFrame.slice(-30).sort((a, b) => a - b);
+    return {
+      smoothScrolls: live.wheel.size,
+      scrollListeners: live.scroll.size,
+      observers,
+      // The median of the last 30 frames: one late timer does not count.
+      frameLoops: last[Math.floor(last.length / 2)] ?? 0,
+    };
+  };
+}
+
+/** The machines of the page once it has come to rest. */
+async function machinesAtRest(page: Page): Promise<Machines> {
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  const machines = await page.evaluate(() => window.scrollMachines?.());
+  if (!machines) throw new Error("the page was opened without countMachines");
+  return machines;
+}
+
+const isGliding = (page: Page) =>
+  page.evaluate(() => document.documentElement.hasAttribute("data-gliding"));
+
+test("one smooth scroll and one frame loop, also after five pages", async ({
+  page,
+}) => {
+  await page.addInitScript(countMachines);
+  await page.goto("/");
+  const fresh = await machinesAtRest(page);
+  expect(fresh.smoothScrolls).toBe(1);
+  expect(fresh.frameLoops).toBe(1);
+
+  const nav = page.getByRole("banner").getByRole("navigation").first();
+  for (const [name, path] of [
+    ["Leistungen", "/leistungen"],
+    ["Referenzen", "/referenzen"],
+    ["Über uns", "/ueber-uns"],
+    ["Kontakt", "/kontakt"],
+  ] as const) {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await page.waitForURL(`**${path}`);
+    const there = await machinesAtRest(page);
+    expect(there.smoothScrolls, path).toBe(1);
+    expect(there.frameLoops, path).toBe(1);
+  }
+
+  // Back to the home page through the router, the fifth transition.
+  await page.getByRole("banner").locator('a[href="/"]').first().click();
+  await page.waitForURL((url) => url.pathname === "/");
+  expect(await machinesAtRest(page)).toEqual(fresh);
+});
+
+test("a mouse at rest hovers nothing while the wheel carries the page", async ({
+  page,
+}) => {
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+  const mouse = { x: Math.round(width / 2), y: Math.round(height / 2) };
+  await page.mouse.move(mouse.x, mouse.y);
+  await page.waitForTimeout(400);
+  expect(await isGliding(page)).toBe(false);
+
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => isGliding(page)).toBe(true);
+  // Out of the mouse's reach: what the mouse meets is not in <main>.
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest("main, footer") === null,
+      mouse,
+    ),
+  ).toBe(true);
+
+  // A real move of the mouse brings hover back at once.
+  await page.mouse.move(mouse.x + 3, mouse.y);
+  expect(await isGliding(page)).toBe(false);
+
+  // And the end of the glide does, without the mouse.
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => isGliding(page)).toBe(true);
+  await expect.poll(() => isGliding(page), { timeout: 5000 }).toBe(false);
+});
+
+test("a press during the glide still reaches the link under the mouse", async ({
+  page,
+}) => {
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+  const mouse = { x: Math.round(width / 2), y: Math.round(height / 2) };
+  const NOTCH = 100;
+
+  // A link of <main> that stays under the mouse while the page moves by
+  // one notch of the wheel: the page is brought to where one does.
+  const href = await page.evaluate(
+    ({ x, y, notch }) => {
+      const links = [
+        ...document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
+      ];
+      const margin = 24;
+      for (const link of links) {
+        const box = link.getBoundingClientRect();
+        if (box.width === 0 || box.left > x || box.right < x) continue;
+        if (box.height < notch + 2 * margin) continue;
+        // Its top goes just above the mouse; after the notch its bottom
+        // is still below it.
+        window.scrollBy(0, box.top - (y - margin));
+        return link.getAttribute("href");
+      }
+      return null;
+    },
+    { ...mouse, notch: NOTCH },
+  );
+  expect(href, "a link tall enough to stay under the mouse").not.toBeNull();
+  await page.mouse.move(mouse.x, mouse.y);
+  await page.waitForTimeout(600);
+
+  await page.mouse.wheel(0, NOTCH);
+  await expect.poll(() => isGliding(page)).toBe(true);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForURL(`**${href}`);
+});
+
+test("the home page scrolls without missing its frames", async ({ page }) => {
+  // With room for the noise of the machine: the best of three passes
+  // counts, a frame is missed from one and a half intervals on, and four
+  // frames in five have to be on time. A second frame loop, a listener
+  // that reads the layout on every scroll or a long task fail all three.
+  const ON_TIME = 0.8;
+  const LONGEST = 250;
+  let best = { onTime: 0, longest: Number.POSITIVE_INFINITY };
+
+  for (let pass = 0; pass < 3 && best.onTime < ON_TIME; pass += 1) {
+    await page.addInitScript(countMachines);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+    await page.mouse.move(640, 360);
+
+    const from = await page.evaluate(() => window.frameTimes?.length ?? 0);
+    // The wheel in bursts, like a person: down the first screens.
+    for (let burst = 0; burst < 6; burst += 1) {
+      for (let notch = 0; notch < 4; notch += 1) {
+        await page.mouse.wheel(0, 100);
+        await page.waitForTimeout(25);
+      }
+      await page.waitForTimeout(350);
+    }
+    const result = await page.evaluate((start) => {
+      const times = (window.frameTimes ?? []).slice(start);
+      const gaps = times.slice(1).map((time, index) => time - times[index]);
+      const sorted = [...gaps].sort((a, b) => a - b);
+      const interval = sorted[Math.floor(sorted.length / 2)] ?? 0;
+      const late = gaps.filter((gap) => gap > interval * 1.5).length;
+      return {
+        frames: gaps.length,
+        onTime: gaps.length ? 1 - late / gaps.length : 0,
+        longest: sorted.at(-1) ?? 0,
+        scrolled: window.scrollY,
+      };
+    }, from);
+    expect(result.frames, "frames while the page scrolled").toBeGreaterThan(60);
+    expect(result.scrolled, "the page moved").toBeGreaterThan(1000);
+    if (result.onTime > best.onTime) best = result;
+  }
+
+  expect(best.onTime, "share of the page's frames on time").toBeGreaterThan(
+    ON_TIME,
+  );
+  expect(best.longest, "the longest frame, ms").toBeLessThan(LONGEST);
+});
