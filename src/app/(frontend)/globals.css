@@ -450,6 +450,12 @@
   letter-spacing: -0.01em;
 }
 
+/* The first words of a fact lead their line: larger, on the line's height. */
+@utility serif-italic-lead {
+  font-size: 1.32em;
+  line-height: 1;
+}
+
 /*
  * The dimension line (Maßlinie), the look's one signature detail: a thin
  * line with a tick at each end, as on a joiner's drawing. It takes the
@@ -1099,7 +1105,11 @@
         calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
     }
 
-    [data-motion="open"][data-motion-state="appearing"] .photo img {
+    /*
+     * By .photo-inner, not by .photo: a photo that opens by itself is the
+     * block, a photo in a card stands inside it.
+     */
+    [data-motion="open"][data-motion-state="appearing"] .photo-inner img {
       animation: motion-settle calc(var(--motion-open) * 1.3) var(--motion-ease)
         calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
     }

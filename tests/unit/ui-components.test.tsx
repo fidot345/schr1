@@ -15,6 +15,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SlashWords } from "@/components/ui/SlashWords";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
+import { Words } from "@/components/ui/Words";
 import {
   classesOf,
   headingOf,
@@ -459,6 +460,38 @@ describe("StepNumber", () => {
     expect(classesOf(render(<StepNumber value={1} state="muted" />))).toEqual(
       expect.arrayContaining(["border-linie", "text-schiefer"]),
     );
+  });
+});
+
+describe("Words", () => {
+  const masks = (html: string) =>
+    [
+      ...html.matchAll(
+        /<span class="word"><span[^>]*>([^<]*)<\/span><\/span>/g,
+      ),
+    ].map(([, word]) => word);
+
+  it("puts each word behind its own mask and keeps the spaces between them", () => {
+    const html = render(<Words text="Vom Brett zum Schrank" />);
+
+    expect(masks(html)).toEqual(["Vom", "Brett", "zum", "Schrank"]);
+    expect(textOf(html)).toBe("Vom Brett zum Schrank");
+  });
+
+  it("keeps the two words around a no-break space in one mask, on one line", () => {
+    // Review of session 75: \s also matched the no-break spaces, and the
+    // plain space put back in their place let the line break there.
+    const html = render(
+      <Words text={"Seit 1989 in\u00a0Bayern, 30\u202fJahre"} />,
+    );
+
+    expect(masks(html)).toEqual([
+      "Seit",
+      "1989",
+      "in\u00a0Bayern,",
+      "30\u202fJahre",
+    ]);
+    expect(textOf(html)).toBe("Seit 1989 in\u00a0Bayern, 30\u202fJahre");
   });
 });
 

@@ -746,11 +746,12 @@ function Wardrobe({
       for (const texture of textures) {
         // First too: the task that made the canvas has done enough.
         await nextTask();
-        if (stopped) return;
-        await decodedAside(texture);
+        // A lost context builds the scene anew: nothing more for this one.
+        if (stopped || context.isContextLost()) return;
+        await decodedAside(texture, () => !stopped);
         if (stopped) return;
         await nextTask();
-        if (stopped) return;
+        if (stopped || context.isContextLost()) return;
         gl.initTexture(texture);
       }
       // No frame while the parts come in: each would be drawn in full.

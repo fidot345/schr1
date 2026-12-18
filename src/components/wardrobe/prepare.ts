@@ -127,9 +127,14 @@ const bitmapsTurn = (): Promise<boolean> => {
  * shows the same pixels the same way up. Where the browser cannot do this
  * (bitmapsTurn), or the picture is no <img>, the texture stays as it is.
  * The bitmap belongs to the texture: whoever disposes the texture closes it
- * (closeBitmap).
+ * (closeBitmap). A scene that went while the file was read or decoded has
+ * disposed its textures already: `wanted` says so, and the bitmap is
+ * closed here instead of being left on a texture nobody closes any more.
  */
-export async function decodedAside(texture: Texture): Promise<void> {
+export async function decodedAside(
+  texture: Texture,
+  wanted: () => boolean = () => true,
+): Promise<void> {
   const image: unknown = texture.image;
   if (!(image instanceof HTMLImageElement) || !texture.flipY) return;
   if (!(await bitmapsTurn())) return;
@@ -146,6 +151,10 @@ export async function decodedAside(texture: Texture): Promise<void> {
     bitmap = await createImageBitmap(await file.blob(), AS_TEXTURE);
   } catch {
     // Sent as the <img> it is.
+    return;
+  }
+  if (!wanted()) {
+    bitmap.close();
     return;
   }
   texture.source = new TextureSource(bitmap);

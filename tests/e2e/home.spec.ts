@@ -90,6 +90,11 @@ test.describe("content from Payload", () => {
         );
         // No drawing in code is left on the home page.
         await expect(page.locator('main img[src^="/visuals/"]')).toHaveCount(0);
+        // And no blurred stand-in travels in the HTML: next/image gets the
+        // address and the size of a photo only (review of session 75).
+        const html = await (await page.request.get(path)).text();
+        expect(html).not.toContain("blurDataURL");
+        expect(html).not.toContain("data:image/");
       }
     });
   }

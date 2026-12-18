@@ -62,7 +62,7 @@ export function Hero({ title, text, facts }: HeroProps) {
           <ul className="grid gap-x-12 gap-y-1.5 border-b border-linie py-7 text-small text-schiefer md:min-h-24 md:grid-cols-[repeat(3,auto)] md:items-center md:justify-between md:py-6 md:text-ui">
             {facts.map((fact) => (
               <li key={fact.id}>
-                <strong className="serif-italic text-[1.32em] leading-none text-graphit">
+                <strong className="serif-italic serif-italic-lead text-graphit">
                   {fact.highlight}
                 </strong>{" "}
                 {fact.text}

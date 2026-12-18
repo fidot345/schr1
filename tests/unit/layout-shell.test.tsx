@@ -162,6 +162,11 @@ describe("Header", () => {
     expect(classesOf(header)).toEqual(
       expect.arrayContaining(["noscript:bar-solid", "noscript:bg-papier"]),
     );
+    // And its focus ring is the dark one again: the light ring of the bar
+    // over the photo would be paper on paper (review of session 75).
+    expect(classesOf(header)).toContain(
+      "noscript:[--focus-ring-color:var(--color-tannengruen)]",
+    );
     // What stands in the bar reads the colours of the bar.
     for (const name of ["ink", "muted", "accent", "ground"]) {
       expect(css).toMatch(

@@ -49,7 +49,9 @@ type PhotoProps = {
  * own domain and decodes it off the main thread; the frame keeps the
  * photo's place and shows its ground (Linie, or the dark of a band) until
  * the file is there. No blurred stand-in: it would put a data URL of some
- * hundred bytes per photo into the HTML. Below the first screen the file
+ * hundred bytes per photo into the HTML, so next/image gets the address
+ * and the size of the import and not its blurDataURL (next/image is a
+ * client component: all it is given travels in the page). Below the first screen the file
  * is fetched lazily. The alt text comes from the messages by the photo's
  * number.
  *
@@ -66,6 +68,7 @@ export function Photo({
   decorative = false,
 }: PhotoProps) {
   const t = useTranslations("Photos");
+  const { src, width, height } = photoFile(photo);
 
   return (
     <span
@@ -77,7 +80,7 @@ export function Photo({
       <span className="photo-clip">
         <span className="photo-inner">
           <Image
-            src={photoFile(photo)}
+            src={{ src, width, height }}
             alt={decorative ? "" : t(photoAltKey(photo))}
             fill
             sizes={sizes}

@@ -66,7 +66,7 @@ export function HeaderBar({ children }: HeaderBarProps) {
         className={cn(
           "soft-colors sticky top-0 z-40 flex min-h-(--header-height) items-center border-b",
           over
-            ? "bar-over focus-ring-light border-transparent noscript:bar-solid noscript:border-linie noscript:bg-papier"
+            ? "bar-over focus-ring-light border-transparent noscript:bar-solid noscript:border-linie noscript:bg-papier noscript:[--focus-ring-color:var(--color-tannengruen)]"
             : "bar-solid border-linie bg-papier",
         )}
       >

@@ -19,7 +19,8 @@
  * - whether the page is wider than the window, and what sticks out;
  * - text that another box lies over (between the header and the phone
  *   bar), text cut by its own box, pictures that did not load;
- * - text that is still half transparent a second after the scroll stopped;
+ * - text that is still half transparent, or still behind the mask it
+ *   appears from, a second after the scroll stopped;
  * - where the headings, pictures and sections stand and what the wardrobe
  *   section shows (the 3D scene or the still picture); when more than one
  *   browser was swept, the summary lists where they differ from the first;
@@ -183,6 +184,12 @@ function lookAtScreen() {
     const style = getComputedStyle(element);
     if (style.visibility === "hidden" || style.display === "none") continue;
     if (hiddenOnPurpose(element)) continue;
+    // A word of a heading on its way out from behind its mask (.word,
+    // AGENTS.md rule 13): for that moment it lies under the mask of the
+    // line below. Whether it arrived is asked at rest (lookAtPage).
+    if (element.matches(".word > span") && style.transform !== "none") {
+      continue;
+    }
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const box of range.getClientRects()) {
@@ -246,6 +253,23 @@ function lookAtPage() {
           `${element.tagName.toLowerCase()} opacity ${style.opacity}: ${text}`,
         );
       }
+    }
+  }
+  // Still behind its mask: a word of a heading, or a photo in its frame.
+  for (const part of document.body.querySelectorAll(
+    ".word > span, .photo-clip, .photo-inner",
+  )) {
+    if (
+      getComputedStyle(part).transform !== "none" &&
+      part.getClientRects().length > 0
+    ) {
+      faded.push(
+        `${part.tagName.toLowerCase()} behind its mask: ${
+          words(part.textContent) ||
+          part.querySelector("img")?.getAttribute("alt") ||
+          "a photo"
+        }`,
+      );
     }
   }
   const pictures = [...document.images]

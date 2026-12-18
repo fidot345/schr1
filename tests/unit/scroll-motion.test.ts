@@ -281,6 +281,20 @@ describe("motion on a page", () => {
   });
 });
 
+describe("a photograph that opens", () => {
+  it("settles in a card and by itself: the rule goes by the layer inside the photo", () => {
+    // Review of session 75: the rule asked for a .photo inside the block
+    // that opens, and a photo that opens by itself is that block.
+    const settles = [...css.matchAll(/([^{}]+)\{[^{}]*motion-settle[^{}]*\}/g)]
+      .map(([, selector]) => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim())
+      .filter((selector) => selector.includes("data-motion"));
+
+    expect(settles).toEqual([
+      '[data-motion="open"][data-motion-state="appearing"] .photo-inner img',
+    ]);
+  });
+});
+
 describe("the hover color", () => {
   const utility = css.match(/@utility soft-colors \{[\s\S]*?\n\}/)?.[0] ?? "";
 

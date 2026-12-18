@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { useTranslations } from "next-intl";
 import { SCENE_FRAMES } from "./scene-frames";
 
@@ -24,11 +24,17 @@ import { SCENE_FRAMES } from "./scene-frames";
 export function WardrobePicture() {
   const t = useTranslations("HomePage");
   const alt = t("sceneImageAlt");
+  // Without the blurred stand-in of the import: it would travel in the HTML.
+  const file = ({ src, width, height }: StaticImageData) => ({
+    src,
+    width,
+    height,
+  });
 
   return (
     <span className="scene-picture">
       <Image
-        src={SCENE_FRAMES.wide}
+        src={file(SCENE_FRAMES.wide)}
         alt={alt}
         fill
         sizes="(min-width: 48rem) 100vw, 150vw"
@@ -36,7 +42,7 @@ export function WardrobePicture() {
         className="scene-picture-wide"
       />
       <Image
-        src={SCENE_FRAMES.tall}
+        src={file(SCENE_FRAMES.tall)}
         alt={alt}
         fill
         sizes="(min-width: 48rem) 60vw, 100vw"
