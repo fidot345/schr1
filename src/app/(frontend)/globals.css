@@ -345,6 +345,16 @@
   [data-sticky-bar] [id] {
     scroll-margin: 0;
   }
+
+  /*
+   * While the wheel carries the page under a mouse at rest
+   * (src/lib/glide.ts), the content that moves is out of the mouse's reach:
+   * nothing in it is hovered, as during the browser's own scroll. The
+   * header and the bars stand still and stay as they are.
+   */
+  html[data-gliding] :is(main, footer) {
+    pointer-events: none;
+  }
 }
 
 /*

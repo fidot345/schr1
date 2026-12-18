@@ -22,6 +22,7 @@ import {
   jumpWhenShown,
   watchLinkClicks,
 } from "@/lib/anchor-links";
+import { clickAgain, holdHoverWhileGliding } from "@/lib/glide";
 import { watchSmoothScroll } from "@/lib/smooth-scroll";
 
 const LenisContext = createContext<Lenis | null>(null);
@@ -48,11 +49,26 @@ type SmoothScrollProps = {
  * the page away again, and a link through the router jumps once the router
  * shows its address, also when that address is open already, as a plain
  * anchor does (jumpWhenShown).
+ *
+ * While the wheel carries the page, a mouse that stands still hovers
+ * nothing in the moving content (src/lib/glide.ts).
  */
 export function SmoothScroll({ children }: SmoothScrollProps) {
   const [lenis, setLenis] = useState<Lenis | null>(null);
 
   useEffect(() => watchSmoothScroll(setLenis), []);
+
+  // While the wheel carries the page, a mouse at rest hovers nothing.
+  useEffect(() => {
+    if (!lenis) return;
+    return holdHoverWhileGliding(lenis, {
+      root: document.documentElement,
+      target: window,
+      now: () => performance.now(),
+      elementAt: (x, y) => document.elementFromPoint(x, y),
+      passOn: clickAgain,
+    });
+  }, [lenis]);
 
   useEffect(() => {
     let cancelJump = () => {};
