@@ -62,33 +62,47 @@ export function watchReveals(): () => void {
 
   const stand = (block: Element) => block.removeAttribute(STATE);
 
-  const appear = (block: Element) => {
-    // Nothing to play: the rules are off, or the block must be seen now.
-    if (reducedMotion.matches || hasKeyboard(block)) {
-      stand(block);
-      return;
+  /**
+   * The blocks that came into the window together. First each gets its
+   * state, then each is asked for its animation: the first question makes
+   * the browser work out the styles, once for all of them. Asked one by
+   * one, it would do so for every block of a row, in a frame of the scroll
+   * (session 74).
+   */
+  const appear = (blocks: Element[]) => {
+    const playing = blocks.filter((block) => {
+      // Nothing to play: the rules are off, or the block must be seen now.
+      if (reducedMotion.matches || hasKeyboard(block)) {
+        stand(block);
+        return false;
+      }
+      block.setAttribute(STATE, APPEARING);
+      return true;
+    });
+    for (const block of playing) {
+      // Asking for its animations makes the browser start the one the
+      // rule gives it. Ended or cut short (the block hidden meanwhile),
+      // the block stands; so it does at once when no rule gave it one (in
+      // print).
+      const appearing = block
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === KEYFRAMES,
+        );
+      if (!appearing) {
+        stand(block);
+        continue;
+      }
+      const done = () => stand(block);
+      appearing.finished.then(done, done);
     }
-    block.setAttribute(STATE, APPEARING);
-    // Asking for its animations makes the browser start the one the rule
-    // gives it. Ended or cut short (the block hidden meanwhile), the block
-    // stands; so it does at once when no rule gave it one (in print).
-    const appearing = block
-      .getAnimations()
-      .find(
-        (animation) =>
-          animation instanceof CSSAnimation &&
-          animation.animationName === KEYFRAMES,
-      );
-    if (!appearing) {
-      stand(block);
-      return;
-    }
-    const done = () => stand(block);
-    appearing.finished.then(done, done);
   };
 
   const reached = new IntersectionObserver(
     (entries) => {
+      const arrived: Element[] = [];
       for (const { target, isIntersecting, boundingClientRect } of entries) {
         if (!isIntersecting) {
           // Below the window (or not shown at all) the first time it is seen.
@@ -97,9 +111,10 @@ export function watchReveals(): () => void {
         }
         reached.unobserve(target);
         if (target.getAttribute(STATE) !== WAITING) continue;
-        if (boundingClientRect.bottom > 0) appear(target);
+        if (boundingClientRect.bottom > 0) arrived.push(target);
         else stand(target);
       }
+      appear(arrived);
     },
     { rootMargin: REACHED },
   );
