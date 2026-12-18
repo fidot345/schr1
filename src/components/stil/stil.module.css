@@ -561,10 +561,21 @@
   position: relative;
   display: block;
   overflow: hidden;
+}
+
+/*
+ * The ground of the frame, and what the photo fills. A part of its own: a
+ * photo that opens moves the frame up and this part down by as much, so
+ * the photo stands still while the frame uncovers it.
+ */
+.frameInner {
+  position: absolute;
+  inset: 0;
+  display: block;
   background: var(--line);
 }
 
-.dark .frame {
+.dark .frameInner {
   background: var(--line-on-dark);
 }
 
@@ -1107,13 +1118,27 @@
   }
 }
 
-/* A photograph opens once: a clip from the bottom, a slight settle in scale. */
+/*
+ * A photograph opens once: uncovered from the bottom, with a slight settle
+ * in scale. The frame comes up from one height below and the photo in it
+ * goes down by as much: the photo stands still, the part of it inside the
+ * frame grows. Two transforms, so the browser paints nothing anew in a
+ * frame of the opening (session 74; a clip-path would be painted in each).
+ */
 [data-reveal="wait"] .opens {
-  clip-path: inset(100% 0 0);
+  transform: translateY(100%);
+}
+
+[data-reveal="wait"] .opens .frameInner {
+  transform: translateY(-100%);
 }
 
 [data-reveal="go"] .opens {
   animation: open var(--open) var(--ease) both;
+}
+
+[data-reveal="go"] .opens .frameInner {
+  animation: stay var(--open) var(--ease) both;
 }
 
 /* biome-ignore lint/style/noDescendingSpecificity: the settle of a photo that opens and the hover of a card never meet on one element */
@@ -1123,11 +1148,21 @@
 
 @keyframes open {
   from {
-    clip-path: inset(100% 0 0);
+    transform: translateY(100%);
   }
 
   to {
-    clip-path: inset(0);
+    transform: none;
+  }
+}
+
+@keyframes stay {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: none;
   }
 }
 
@@ -1170,10 +1205,10 @@
   .wordsAtLoad .wordInner,
   [data-reveal] .wordInner,
   [data-reveal] .opens,
+  [data-reveal] .opens .frameInner,
   [data-reveal] .follows {
     animation: none;
     transform: none;
-    clip-path: none;
     opacity: 1;
   }
 

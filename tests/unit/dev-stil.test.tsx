@@ -443,7 +443,7 @@ describe("the tokens of the look «Werkstatt im Licht»", () => {
     expect(pairOf("3")).toBe("1");
   });
 
-  it("moves only opacity, transform and the clip of a photo", () => {
+  it("moves only opacity and transform", () => {
     const frames = moduleCss.match(/@keyframes [a-z]+ \{.*?\n\}/gs) ?? [];
 
     expect(frames.length).toBeGreaterThan(0);
@@ -452,11 +452,25 @@ describe("the tokens of the look «Werkstatt im Licht»", () => {
         (match) => match[1],
       );
       for (const property of properties) {
-        expect(["opacity", "transform", "translate", "clip-path"]).toContain(
-          property,
-        );
+        expect(["opacity", "transform", "translate"]).toContain(property);
       }
     }
+    // Nothing the browser paints anew in every frame: no clip, no filter,
+    // no size, also not in a transition.
+    const transitions = [...moduleCss.matchAll(/transition:\s*([^;]+);/g)]
+      .flatMap((match) => match[1].split(","))
+      .map((part) => part.trim().split(/\s+/)[0]);
+    for (const property of transitions) {
+      expect([
+        "clip-path",
+        "filter",
+        "width",
+        "height",
+        "top",
+        "left",
+      ]).not.toContain(property);
+    }
+    expect(moduleCss).not.toMatch(/clip-path:\s*inset\(100%/);
     expect(moduleCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
 

@@ -75,7 +75,9 @@ type StilPhotoProps = {
 /**
  * A photograph of the registry in a frame that cuts it around its focus.
  * next/image serves AVIF or WebP at the width the window needs, from our
- * own domain, and keeps the frame's place while the file loads.
+ * own domain, and keeps the frame's place while the file loads. The photo
+ * lies in a part of its own inside the frame, for the opening of a photo
+ * (stil.module.css, .opens).
  */
 export function StilPhoto({
   photo,
@@ -86,16 +88,18 @@ export function StilPhoto({
 }: StilPhotoProps) {
   return (
     <span className={cn(styles.frame, className)}>
-      <Image
-        src={photoFile(photo)}
-        alt={alt}
-        fill
-        sizes={sizes}
-        placeholder="blur"
-        preload={first}
-        loading={first ? "eager" : "lazy"}
-        style={{ objectPosition: `${photo.focus[0]}% ${photo.focus[1]}%` }}
-      />
+      <span className={styles.frameInner}>
+        <Image
+          src={photoFile(photo)}
+          alt={alt}
+          fill
+          sizes={sizes}
+          placeholder="blur"
+          preload={first}
+          loading={first ? "eager" : "lazy"}
+          style={{ objectPosition: `${photo.focus[0]}% ${photo.focus[1]}%` }}
+        />
+      </span>
     </span>
   );
 }
