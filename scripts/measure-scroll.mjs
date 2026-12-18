@@ -612,6 +612,30 @@ function displayFrames(trace, syncMark) {
         event.ph === "X" && event.name === "DXGISwapChainImageBacking::Present",
     )
     .map((event) => ({ at: toPage(event.ts), ms: event.dur / 1000 }));
+  // The refreshes of the display, as the page's compositor heard of them,
+  // each with its number: a refresh nobody asked a frame for is counted in.
+  const heard = events
+    .filter(
+      (event) =>
+        event.name === "BeginFrame" &&
+        event.pid === mark.pid &&
+        event.cat?.includes("devtools.timeline.frame"),
+    )
+    .map((event) => toPage(event.ts))
+    .sort((a, b) => a - b);
+  const apart = heard
+    .slice(1)
+    .map((at, index) => at - heard[index])
+    .sort((a, b) => a - b);
+  const refresh = apart[Math.floor(apart.length / 2)] ?? 1000 / 60;
+  const refreshes = [];
+  for (const at of heard) {
+    const last = refreshes.at(-1);
+    refreshes.push({
+      at,
+      number: last ? last.number + Math.round((at - last.at) / refresh) : 0,
+    });
+  }
   const rasters = events
     .filter(
       (event) => event.ph === "X" && event.name === "RendererRasterWorker",
@@ -706,6 +730,70 @@ function displayFrames(trace, syncMark) {
         delay: { median: share(delays, 0.5), max: share(delays, 1) },
         delayChanges,
       };
+      /*
+       * What the display was handed: every call of Present gives it one
+       * picture, and the pictures are shown in the order they came, one a
+       * refresh. So a picture is for the refresh after its call, or for
+       * the one after the picture before it. The times Chromium reports
+       * (the eye, above) come late and two at a time while Present blocks,
+       * as the report waits for the same thread; the calls do not.
+       */
+      const handed = [];
+      {
+        let tick = 0;
+        let spot = 0;
+        let at = places.length > 0 ? places[0][1] : 0;
+        let before = null;
+        for (const call of presents) {
+          if (call.at < from || call.at > to + 150) continue;
+          while (
+            tick + 1 < refreshes.length &&
+            refreshes[tick + 1].at <= call.at
+          ) {
+            tick++;
+          }
+          const heardAt = refreshes[tick];
+          if (!heardAt || heardAt.at > call.at) continue;
+          while (spot < places.length && places[spot][0] <= call.at) {
+            at = places[spot][1];
+            spot++;
+          }
+          const next =
+            heardAt.number + 1 + Math.floor((call.at - heardAt.at) / refresh);
+          const slot = before === null ? next : Math.max(before + 1, next);
+          handed.push({ slot, place: at, waited: slot > next });
+          before = slot;
+        }
+      }
+      const swaps = {
+        shown: 0,
+        missed: 0,
+        onTime: null,
+        jerks: 0,
+        longestGap: 0,
+        gapsOver50: 0,
+        waited: handed.filter((picture) => picture.waited).length,
+      };
+      for (let index = 1; index < handed.length; index++) {
+        const slots = handed[index].slot - handed[index - 1].slot;
+        const moved = Math.abs(handed[index].place - handed[index - 1].place);
+        if (slots >= 2 && moved < slots * MOVING) continue;
+        if (moved < 0.5) continue;
+        swaps.shown++;
+        if (slots >= 2) {
+          swaps.jerks++;
+          swaps.missed += slots - 1;
+          swaps.longestGap = Math.max(
+            swaps.longestGap,
+            Math.round(slots * refresh * 10) / 10,
+          );
+          if (slots * refresh > 50 + refresh / 2) swaps.gapsOver50++;
+        }
+      }
+      if (swaps.shown + swaps.missed > 0) {
+        swaps.onTime =
+          Math.round((swaps.shown / (swaps.shown + swaps.missed)) * 1000) / 10;
+      }
       const inside = reporters.filter((r) => r.at >= from && r.at <= to);
       const count = (state) => inside.filter((r) => r.state === state).length;
       const inFull = count("STATE_PRESENTED_ALL");
@@ -741,6 +829,7 @@ function displayFrames(trace, syncMark) {
       };
       return {
         eye,
+        swaps,
         frames: wanted,
         full: inFull,
         partial,
@@ -1081,7 +1170,8 @@ for (const path of pages) {
   for (const [name, phase] of Object.entries(result.phases)) {
     lines.push(
       `${name}: ${phase.seconds} s, ${phase.frames} frames, ${phase.missed} missed, ${phase.onTime} % on time; longest frame ${phase.longestFrame} ms, frames over 50 ms: ${phase.framesOver50}, tasks over 50 ms: ${phase.tasksOver50.length}${phase.tasksOver50.length ? ` (${phase.tasksOver50.map((task) => task.ms).join(", ")})` : ""}; ended at ${phase.endedAt}`,
-      `    on the display: ${phase.display.eye.shown} frames shown, ${phase.display.eye.missed} refreshes missed in ${phase.display.eye.jerks} jerks: ${phase.display.eye.onTime} % on time; longest gap ${phase.display.eye.longestGap} ms, gaps over 50 ms: ${phase.display.eye.gapsOver50}; ${phase.display.eye.unseen} frames nobody saw; delay ${phase.display.eye.delay.median} refreshes (up to ${phase.display.eye.delay.max}), changed ${phase.display.eye.delayChanges} times; gaps ${JSON.stringify(phase.display.eye.gaps)}`,
+      `    handed to the display: ${phase.display.swaps.shown} pictures of the moving page, ${phase.display.swaps.missed} refreshes without one in ${phase.display.swaps.jerks} jerks: ${phase.display.swaps.onTime} % on time; longest gap ${phase.display.swaps.longestGap} ms, gaps over 50 ms: ${phase.display.swaps.gapsOver50}; ${phase.display.swaps.waited} waited behind the one before`,
+      `    as Chromium reports it: ${phase.display.eye.shown} frames shown, ${phase.display.eye.missed} refreshes missed in ${phase.display.eye.jerks} jerks: ${phase.display.eye.onTime} % on time; longest gap ${phase.display.eye.longestGap} ms, gaps over 50 ms: ${phase.display.eye.gapsOver50}; ${phase.display.eye.unseen} frames nobody saw; delay ${phase.display.eye.delay.median} refreshes (up to ${phase.display.eye.delay.max}), changed ${phase.display.eye.delayChanges} times; gaps ${JSON.stringify(phase.display.eye.gaps)}`,
       `    graphics: ${phase.display.full} in full, ${phase.display.partial} late by a refresh, ${phase.display.dropped} dropped; draw to swap ${JSON.stringify(phase.display.drawToSwap)} ms; in Present ${phase.display.presentShare} % of the time, ${phase.display.presentsOver8} of ${phase.display.presents} over 8 ms; raster ${phase.display.rasterMs} ms (longest ${phase.display.rasterMax}); bad seconds ${phase.display.badSeconds.map((s) => `${s.second}s@${s.place}px:${s.bad}`).join(" ") || "none"}`,
     );
   }
