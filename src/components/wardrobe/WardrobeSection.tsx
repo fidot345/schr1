@@ -301,16 +301,17 @@ export function WardrobeSection({
             {/*
               On a phone the scene and its caption stay at the top of the window
               (pinned), between the sticky header and the action bar; the scene
-              takes what the caption leaves. On a computer the two wrappers fall
-              away and their parts take their cells in the panel.
+              takes what the caption leaves: at least half of a screen 640 px
+              high, so the gaps are the small ones here. On a computer the two
+              wrappers fall away and their parts take their cells in the panel.
             */}
             <div
               ref={stage}
               className="h-svh pt-(--header-height) pb-(--action-bar-height) md:contents"
             >
-              <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-4 py-4 md:contents">
+              <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-3 py-3 md:contents">
                 {/* row-span sets all of grid-row: the start is given again after it. */}
-                <div className="col-start-1 row-start-1 grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-4 md:row-span-2 md:row-start-1">
+                <div className="col-start-1 row-start-1 grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3 md:row-span-2 md:row-start-1 md:gap-4">
                   <div
                     data-scene-frame
                     className="relative min-h-0 border border-linie bg-papier"

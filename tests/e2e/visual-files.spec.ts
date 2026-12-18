@@ -7,21 +7,25 @@ import { devices, expect, type Page, test } from "./support/test";
  * src/app/visuals/[file]/route.ts): each served as SVG and cached for good,
  * nothing of a drawing cut off by the edge of its file, and the tilt only on
  * the picture at the top of a page, only for a mouse, never with reduced
- * motion (AGENTS.md rule 13).
+ * motion (AGENTS.md rule 13). Since session 75 the home page shows
+ * photographs; the drawings stand on the inner pages until B3.
  */
 
 /** The addresses of the files of the drawings on the open page. */
 const drawingsOn = (page: Page): Promise<string[]> =>
   page
-    .locator("main img")
+    .locator('main img[src^="/visuals/"]')
     .evaluateAll((images) =>
       images.map((image) => image.getAttribute("src") ?? ""),
     );
 
-/** The files of every motif: the home page and the list of projects. */
+/**
+ * The files of every motif: the services, the projects and the workbench
+ * of the about page.
+ */
 const everyDrawing = async (page: Page): Promise<string[]> => {
   const files: string[] = [];
-  for (const path of ["/", "/referenzen"]) {
+  for (const path of ["/leistungen", "/referenzen", "/ueber-uns"]) {
     await page.goto(path);
     files.push(...(await drawingsOn(page)));
   }
@@ -53,9 +57,10 @@ const hover = async (page: Page, selector: string) => {
   );
 };
 
-const HERO = 'section[aria-labelledby="hero-titel"] .visual-frame';
-const JOBS = 'section[aria-labelledby="jobs-titel"] .visual-frame';
-const ABOUT = 'section[aria-labelledby="familie-titel"] .visual-frame';
+/** A service page: its picture at the top, and the cards of its projects. */
+const SERVICE = "/leistungen/kuechen";
+const TOP = 'section[aria-labelledby="leistung-titel"] .visual-frame';
+const CARDS = 'section[aria-labelledby="referenzen-titel"] .visual-frame';
 
 test.describe("files of the drawings", () => {
   test("each is SVG of the site, cached for good, and an unknown one is a 404", async ({
@@ -65,8 +70,8 @@ test.describe("files of the drawings", () => {
     const problems = watchConsole(page);
     const files = await everyDrawing(page);
 
-    // The nine motifs: five of the home page and the services, four of one
-    // project each.
+    // The nine motifs: four of the services, four more of one project
+    // each, and the workbench.
     expect(files).toHaveLength(9);
     for (const file of files) {
       expect(file).toMatch(DRAWING_SRC);
@@ -114,34 +119,40 @@ test.describe("files of the drawings", () => {
 });
 
 test.describe("tilt", () => {
-  test("only the first screen's picture tilts under the mouse, and comes back", async ({
+  test("only the picture at the top of a page tilts under the mouse, and comes back", async ({
     page,
   }) => {
     const problems = watchConsole(page);
+    await page.goto(SERVICE);
+
+    await hover(page, TOP);
+    await expect.poll(() => tiltOf(page, TOP)).toMatch(/^-?\d+(\.\d+)?deg$/);
+    await page.mouse.move(0, 0);
+    await expect.poll(() => tiltOf(page, TOP)).toBe("");
+
+    // The pictures of the cards further down keep still.
+    await hover(page, CARDS);
+    expect(await tiltOf(page, CARDS)).toBe("");
+    expect(problems).toEqual([]);
+  });
+
+  test("the home page has no drawing to tilt: its pictures are photographs", async ({
+    page,
+  }) => {
     await page.goto("/");
 
-    await hover(page, HERO);
-    await expect.poll(() => tiltOf(page, HERO)).toMatch(/^-?\d+(\.\d+)?deg$/);
-    await page.mouse.move(0, 0);
-    await expect.poll(() => tiltOf(page, HERO)).toBe("");
-
-    // The pictures further down keep still.
-    for (const frame of [JOBS, ABOUT]) {
-      await hover(page, frame);
-      expect(await tiltOf(page, frame), frame).toBe("");
-    }
-    expect(problems).toEqual([]);
+    await expect(page.locator("main .visual-frame")).toHaveCount(0);
+    await expect(page.locator("main [data-photo]")).not.toHaveCount(0);
   });
 
   test.describe("with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("the picture keeps still", async ({ page }) => {
-      await page.goto("/leistungen/kuechen");
-      const top = 'section[aria-labelledby="leistung-titel"] .visual-frame';
+      await page.goto(SERVICE);
 
-      await hover(page, top);
-      expect(await tiltOf(page, top)).toBe("");
+      await hover(page, TOP);
+      expect(await tiltOf(page, TOP)).toBe("");
     });
   });
 
@@ -150,11 +161,11 @@ test.describe("tilt", () => {
     test.use(phone);
 
     test("the picture keeps still", async ({ page }) => {
-      await page.goto("/");
-      const frame = page.locator(HERO);
+      await page.goto(SERVICE);
+      const frame = page.locator(TOP);
 
       await frame.tap();
-      expect(await tiltOf(page, HERO)).toBe("");
+      expect(await tiltOf(page, TOP)).toBe("");
       // And its file is there, loaded first.
       await expect(frame.locator("img")).toHaveAttribute(
         "fetchpriority",

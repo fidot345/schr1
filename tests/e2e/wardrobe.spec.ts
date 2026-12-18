@@ -21,8 +21,13 @@ import { devices, expect, type Page, type Route, test } from "./support/test";
 
 const SECTION = 'section[aria-labelledby="szene-titel"]';
 
-/** The finished wardrobe drawn in code, in the panel until the scene draws and in the still picture. */
-const PICTURE = `${SECTION} .visual-frame`;
+/**
+ * The first frame of the scene as a picture (session 75), in the panel
+ * until the scene draws and in the still picture.
+ */
+const PICTURE = `${SECTION} [data-scene-picture]`;
+/** The file of the two that the frame shows: wide, or tall on a phone. */
+const STILL_IMAGE = `${PICTURE} img >> visible=true`;
 
 /**
  * How long the scene may take to arrive and draw its wood. Headless browsers
@@ -116,6 +121,30 @@ function watchTextures(page: Page) {
   });
   return textures;
 }
+
+/** The files of the wood the page asked for, each named once. */
+const asked = (textures: { path: string }[]) =>
+  [...new Set(textures.map(({ path }) => path))].sort();
+
+/**
+ * How often each file of the wood came over the network. The scene asks
+ * for a file twice: as an <img>, and again to decode it on another thread
+ * (decodedAside, prepare.ts, session 75). The second time the browser has
+ * it in its cache and nothing is sent.
+ */
+const overNetwork = (page: Page) =>
+  page.evaluate(() => {
+    const times: Record<string, number> = {};
+    for (const entry of performance.getEntriesByType(
+      "resource",
+    ) as PerformanceResourceTiming[]) {
+      const { pathname } = new URL(entry.name);
+      if (!pathname.startsWith("/textures/")) continue;
+      times[pathname] =
+        (times[pathname] ?? 0) + (entry.transferSize > 0 ? 1 : 0);
+    }
+    return times;
+  });
 
 /**
  * The four files of the wood drawn in code (scripts/generate-wood.ts):
@@ -334,8 +363,10 @@ async function loseContext(page: Page, { restore }: { restore: boolean }) {
 /**
  * Takes the context of the scene away in the middle of its preparation:
  * right as its wait for the graphics process ends for the `wait`-th time
- * (graphicsDone, src/components/wardrobe/prepare.ts). The first wait is for
- * the wood, the light all round is filtered after it. The browser's word of
+ * (graphicsDone, src/components/wardrobe/prepare.ts). Since session 75 the
+ * room without the wardrobe comes first: the first wait is for its
+ * shaders, the second for its one frame; the third is for the wood, the
+ * light all round is filtered after it. The browser's word of
  * the loss is held back and passed on `toldAfter` milliseconds later: a
  * browser tells in a task of its own, and the next steps of the scene may
  * well run before it, on a context that is gone. Once only: the scene built
@@ -391,9 +422,9 @@ const PRELOAD_NOTICE = "was preloaded using link preload but not used";
 async function expectStill(page: Page) {
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
   await expect(page.locator(".pin-spacer")).toHaveCount(0);
-  await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+  await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
     "alt",
-    de.Visuals.schrank,
+    de.HomePage.sceneImageAlt,
   );
   await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
   for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -558,9 +589,9 @@ test.describe("loading", () => {
       const atRest = await scripts();
       expect(atRest.scene).toEqual([]);
       await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-      await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+      await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
         "alt",
-        de.Visuals.schrank,
+        de.HomePage.sceneImageAlt,
       );
 
       await page.locator(SECTION).scrollIntoViewIfNeeded();
@@ -686,8 +717,12 @@ test.describe("loading", () => {
       // The picture stays until the wardrobe has its wood.
       await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
-      expect(textures.map(({ path }) => path).sort()).toEqual(woodSet(set));
+      expect(asked(textures)).toEqual(woodSet(set));
       expect(textures.every(({ status }) => status === 200)).toBe(true);
+      // Each file once over the network, whatever is read from the cache.
+      expect(await overNetwork(page)).toEqual(
+        Object.fromEntries(woodSet(set).map((path) => [path, 1])),
+      );
       expect(foreign).toEqual([]);
     });
   }
@@ -843,9 +878,9 @@ test.describe("the still picture instead of the scene", () => {
 
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
     await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+    await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
       "alt",
-      de.Visuals.schrank,
+      de.HomePage.sceneImageAlt,
     );
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
     for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -1051,12 +1086,15 @@ for (const { name, use, screens } of FAILING_SCREENS) {
     /*
      * Lost while the scene is prepared, before it is ever shown: three
      * cannot filter the light or build a shader then and throws. That is
-     * no failure of the scene: it is built anew, as halfway through.
+     * no failure of the scene: it is built anew, as halfway through. The
+     * first two steps are those of the empty room, new in session 75.
      */
     for (const { wait, step } of [
-      { wait: 1, step: "before the light is filtered" },
-      { wait: 2, step: "while the light is filtered" },
-      { wait: 3, step: "before the first frame" },
+      { wait: 1, step: "while the empty room is built" },
+      { wait: 2, step: "after the frame of the empty room" },
+      { wait: 3, step: "before the light is filtered" },
+      { wait: 4, step: "while the light is filtered" },
+      { wait: 5, step: "before the first frame" },
     ]) {
       test(`while the scene is prepared, ${step}: built anew, no failure`, async ({
         page,
@@ -1200,7 +1238,7 @@ test.describe("how much the scene asks of a phone", () => {
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(false);
     expect(canvas.start).toBeCloseTo(1.5, 1);
-    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
+    expect(asked(textures)).toEqual(woodSet("1k"));
     expect(ownProblems(problems)).toEqual([]);
   });
 
@@ -1216,7 +1254,7 @@ test.describe("how much the scene asks of a phone", () => {
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(true);
     // The 1K wood, as on every phone: the 2K files are for a computer.
-    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
+    expect(asked(textures)).toEqual(woodSet("1k"));
     expect(textures.every(({ status }) => status === 200)).toBe(true);
     expect(canvas.start).toBeCloseTo(2.5, 1);
     // It may step down on a slow renderer, never up past where it started.
@@ -1296,10 +1334,12 @@ test.describe("the frame rate of the scene", () => {
   /*
    * Not while its wood is still loading: the canvas is not shown yet, and
    * frames one after the other would be measured with the hitches of the
-   * loading in them. There the scene draws as the timeline asks, in every
-   * other frame of the page.
+   * loading in them. Since session 75 the canvas draws no frame at all
+   * until the wardrobe stands in the scene (frameloop "never" while it is
+   * prepared, WardrobeScene.tsx): before that it drew as the timeline
+   * asked, in every other frame of the page, each of them for nobody.
    */
-  test("is not paced by the scroll before its wood is there", async ({
+  test("draws no frame before its wood is there, whatever the scroll does", async ({
     page,
   }) => {
     await page.addInitScript(countFrames);
@@ -1323,8 +1363,7 @@ test.describe("the frame rate of the scene", () => {
     const frames = await frameCounts(page, false);
 
     expect(frames.page).toBeGreaterThan(4);
-    expect(frames.scene).toBeGreaterThan(0);
-    expect(frames.scene / frames.page).toBeLessThan(0.75);
+    expect(frames.scene).toBe(0);
     expect(notes).toEqual([]);
     await expect(page.locator(PICTURE)).toHaveCount(1);
 
@@ -1538,10 +1577,9 @@ test.describe("without JavaScript", () => {
     await expect(
       still.getByRole("heading", { name: "Vom Brett zum Schrank" }),
     ).toBeVisible();
-    await expect(still.locator(".visual-frame img")).toHaveAttribute(
-      "alt",
-      de.Visuals.schrank,
-    );
+    await expect(
+      still.locator("[data-scene-picture] img >> visible=true"),
+    ).toHaveAttribute("alt", de.HomePage.sceneImageAlt);
     await expect(still.locator("ol > li")).toHaveCount(6);
     for (const item of await still.locator("ol > li").all()) {
       await expect(item).toBeVisible();

@@ -3,9 +3,9 @@
  * window with the graphics card of the machine, full screen, at the
  * refresh rate of its display, against a server that is already running:
  *
- *   node scripts/measure-scroll.mjs http://localhost:3200 [--pages=/dev/stil,/]
+ *   node scripts/measure-scroll.mjs http://localhost:3200 [--pages=/,/referenzen]
  *     [--phases=burst,steady] [--slow=4] [--trace=<folder>] [--out=<file>]
- *     [--off=lenis,reveal,stil-reveal,prefetch,photos,fonts,webgl,motion]
+ *     [--off=lenis,reveal,prefetch,photos,fonts,webgl,motion]
  *     [--label=<text>] [--window=1280x800]
  *
  * For each page it opens the page, waits for it to rest and scrolls it with
@@ -38,7 +38,6 @@
  *   costs (nothing in the site's code changes):
  *     lenis        the wheel never reaches Lenis: the browser scrolls;
  *     reveal       the blocks of the site do not wait and appear (reveal.ts);
- *     stil-reveal  the same for the reveal of the style page;
  *     prefetch     next/link does not watch which links are in the window;
  *     photos       every photograph is a flat picture of a few bytes;
  *     fonts        no web font arrives;
@@ -62,9 +61,7 @@ if (!base) {
   console.error("usage: node scripts/measure-scroll.mjs <base url> [options]");
   process.exit(1);
 }
-const pages = (option("pages") ?? "/dev/stil,/,/referenzen,/ueber-uns").split(
-  ",",
-);
+const pages = (option("pages") ?? "/,/referenzen,/ueber-uns").split(",");
 const phases = (option("phases") ?? "burst,steady").split(",");
 const slow = Number(option("slow") ?? 1);
 const traceFolder = option("trace");
@@ -165,10 +162,6 @@ function switchOff(parts) {
   // reveal.ts watches with a margin of a million px above the window.
   if (parts.includes("reveal")) {
     dropped.push((options) => String(options.rootMargin).startsWith("1000000"));
-  }
-  // The reveal of the style page: a quarter of the block in the window.
-  if (parts.includes("stil-reveal")) {
-    dropped.push((options) => options.threshold === 0.25);
   }
   // next/link: 200 px around the window.
   if (parts.includes("prefetch")) {

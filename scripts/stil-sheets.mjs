@@ -1,37 +1,58 @@
 /*
- * The sheets of docs/upgrade-brief.md, B1 step 4: what Fedor looks at
- * before B2 changes the site. Against `next dev`, which alone shows
- * /dev/stil:
+ * The sheets Fedor looks at. Made for docs/upgrade-brief.md, B1 step 4
+ * (the style page next to three sites); since B2 (session 75) the home
+ * page stands where the style page stood, and the sheets of B2 step 12
+ * come from here too. Against a production build (`npm run build`,
+ * `npx next start -p 3210`):
  *
- *   npm run dev -- -p 3210
- *   node scripts/stil-sheets.mjs http://localhost:3210 --out=docs/screenshots/s73
- *     [--only=stil,sites,sheets,contrast,photos] [--plain=DIR]
- *     [--sizes=768x1024,1920x1080]
+ *   node scripts/stil-sheets.mjs http://localhost:3210 --out=docs/screenshots/s75
+ *     [--only=home,sites,sheets,contrast,before,still,scene,photos]
+ *     [--before=http://localhost:3201] [--sites=docs/screenshots/s73/parts]
+ *     [--scene=BEFORE_DIR,AFTER_DIR] [--plain=DIR] [--sizes=768x1024,1920x1080]
  *
- * stil      the style page at 1440×900 and 390×844 with each font pair:
- *           the first screen and the whole page.
+ * home      the home page at 1440×900 and 390×844: the first screen and
+ *           the whole page.
  * sites     the first screen of the three reference sites at the same two
  *           sizes, their cookie banners declined. This step alone visits
- *           other people's sites.
- * sheets    per size and pair, the first screen of the style page next to
- *           the three sites.
- * contrast  the text that stands on the photo of the first screen against
- *           the pixels under it; the script fails when a text has less
- *           contrast than WCAG asks for its size (4.5:1, large text 3:1).
+ *           other people's sites; with --sites=DIR the pictures of an
+ *           earlier run are taken from DIR and nobody is visited.
+ * sheets    per size, the first screen of the home page next to the three
+ *           sites.
+ * contrast  the text of the first screen against the pixels under it; the
+ *           script fails when a text has less contrast than WCAG asks for
+ *           its size (4.5:1, large text 3:1).
+ * before    with --before=URL (the build of the branch to compare with):
+ *           the whole home page before and after, at the four sizes of
+ *           scripts/sweep.mjs in Chromium, Firefox and WebKit.
+ * still     with --before=URL: the still picture of the 3D scene, as a
+ *           browser without a graphics card shows it, before and after.
+ * scene     with --scene=BEFORE_DIR,AFTER_DIR: the frames that
+ *           `scripts/measure-scene.mjs --gpu --shots=DIR` saved of the two
+ *           builds, one row under the other.
  * photos    all masters of src/assets/photos with their numbers, as
  *           cropped; and with --plain=DIR (`node scripts/make-photos.ts
  *           --plain DIR`) four of them before and after the tone grade.
  *
- * The pictures are not committed (docs/screenshots is for looking at).
+ * Not in the list by default: before, still, scene (they need a second
+ * build or the frames) and photos. The pictures are not committed
+ * (docs/screenshots is for looking at).
  */
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium, firefox, webkit } from "@playwright/test";
 import sharp from "sharp";
 
 /** The two sizes of the brief; --sizes puts others in their place. */
 const DEFAULT_SIZES = "1440x900,390x844";
-const PAIRS = ["1", "2"];
+/** The four sizes of scripts/sweep.mjs, for the page before and after. */
+const ALL_SIZES = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+];
+const BROWSERS = { chromium, firefox, webkit };
+const SCENE = 'section[aria-labelledby="szene-titel"]';
 const SITES = [
   { id: "zeitraum", name: "Zeitraum", url: "https://www.zeitraum-moebel.de" },
   { id: "team7", name: "TEAM 7", url: "https://www.team7-home.com/de/de/" },
@@ -55,22 +76,31 @@ const args = process.argv.slice(2);
 const base = args.find((arg) => arg.startsWith("http"));
 const option = (name) =>
   args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
-const out = option("out") ?? "docs/screenshots/s73";
+const out = option("out") ?? "docs/screenshots/s75";
 const only = option("only")?.split(",") ?? [
-  "stil",
+  "home",
   "sites",
   "sheets",
   "contrast",
-  "photos",
 ];
 const plain = option("plain");
+const before = option("before");
+const sitesFrom = option("sites");
+const sceneFrames = option("scene")?.split(",");
 const SIZES = (option("sizes") ?? DEFAULT_SIZES).split(",").map((size) => {
   const [width, height] = size.split("x").map(Number);
   return { width, height };
 });
 
-if (!base && only.some((part) => part === "stil" || part === "contrast")) {
-  console.error("The address of the dev server is missing.");
+if (
+  !base &&
+  only.some((part) => ["home", "contrast", "before", "still"].includes(part))
+) {
+  console.error("The address of the server is missing.");
+  process.exit(1);
+}
+if (!before && only.some((part) => part === "before" || part === "still")) {
+  console.error("--before=URL is missing: the build to compare with.");
   process.exit(1);
 }
 mkdirSync(join(out, "parts"), { recursive: true });
@@ -127,7 +157,7 @@ const sheet = async (cells, columns, file) => {
 };
 
 const browser = only.some((name) =>
-  ["stil", "sites", "contrast"].includes(name),
+  ["home", "sites", "contrast", "still"].includes(name),
 )
   ? await chromium.launch()
   : null;
@@ -137,8 +167,10 @@ const open = async (size, url, from = browser) => {
     viewport: size,
     deviceScaleFactor: 1,
     locale: "de-DE",
-    isMobile: size.width < 600,
-    hasTouch: size.width < 600,
+    // Firefox knows no phone: there a narrow window is all there is.
+    ...(from.browserType().name() === "firefox"
+      ? {}
+      : { isMobile: size.width < 600, hasTouch: size.width < 600 }),
   });
   const page = await context.newPage();
   const said = [];
@@ -155,42 +187,40 @@ const open = async (size, url, from = browser) => {
   return { context, page, said };
 };
 
-/* ---------- The style page ---------- */
+/* ---------- The home page ---------- */
 
-const stilAddress = (pair) => `${base}/dev/stil?pair=${pair}`;
+/**
+ * The whole page as it stands at rest: down a screen at a time, so every
+ * photo loads and every block has appeared, then back to the top.
+ */
+const wholePage = async (page, size, file) => {
+  const total = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  for (let y = 0; y < total; y += size.height * 0.8) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(350);
+  }
+  await page
+    .waitForLoadState("networkidle", { timeout: 30_000 })
+    .catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: file, fullPage: true });
+};
 
-const withoutDevTools = (page) =>
-  page.evaluate(() => document.querySelector("nextjs-portal")?.remove());
-
-if (only.includes("stil")) {
-  console.log("The style page");
+if (only.includes("home")) {
+  console.log("The home page");
   for (const size of SIZES) {
-    for (const pair of PAIRS) {
-      const { context, page, said } = await open(size, stilAddress(pair));
-      await page.waitForTimeout(1800);
-      await withoutDevTools(page);
-      await page.screenshot({
-        path: part(`stil-${sizeName(size)}-pair${pair}.png`),
-      });
-
-      // Down a screen at a time, so every photo loads and every block shows.
-      const total = await page.evaluate(
-        () => document.documentElement.scrollHeight,
-      );
-      for (let y = 0; y < total; y += size.height * 0.8) {
-        await page.evaluate((top) => window.scrollTo(0, top), y);
-        await page.waitForTimeout(350);
-      }
-      await page.waitForLoadState("networkidle");
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(1500);
-      const whole = join(out, `stil-${sizeName(size)}-pair${pair}-whole.png`);
-      await page.screenshot({ path: whole, fullPage: true });
-      console.log(
-        `  ${whole}${said.length ? `\n    ${said.join("\n    ")}` : ""}`,
-      );
-      await context.close();
-    }
+    const { context, page, said } = await open(size, `${base}/`);
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: part(`home-${sizeName(size)}.png`) });
+    const whole = join(out, `home-${sizeName(size)}-whole.png`);
+    await wholePage(page, size, whole);
+    console.log(
+      `  ${whole}${said.length ? `\n    ${said.join("\n    ")}` : ""}`,
+    );
+    await context.close();
   }
 }
 
@@ -215,29 +245,39 @@ let tooFaint = 0;
 if (only.includes("contrast")) {
   console.log("The text on the photo of the first screen");
   for (const size of SIZES) {
-    const { context, page } = await open(size, stilAddress("1"));
+    const { context, page } = await open(size, `${base}/`);
     await page.waitForTimeout(1800);
-    await withoutDevTools(page);
 
-    // Every piece of text of the first screen, the light button apart: it
-    // brings its own ground.
+    // Every piece of text of the first screen and of the header over it,
+    // the light button apart: it brings its own ground.
     const texts = await page.evaluate(() => {
-      const hero = document.querySelector("#stil > div");
+      const hero = document.querySelector(".hero-field");
+      const bar = document.querySelector("[data-over]");
       const found = [];
-      const walker = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const light = (element) =>
+        element.closest("a, button")?.matches('[class*="bg-papier"]') ?? false;
+      const nodes = [];
+      for (const root of [hero, bar]) {
+        if (!root) continue;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          nodes.push(node);
+        }
+      }
+      for (const node of nodes) {
         const parent = node.parentElement;
-        if (
-          !node.textContent.trim() ||
-          parent.closest('[class*="buttonLight"]')
-        ) {
+        if (!node.textContent.trim() || light(parent)) {
           continue;
         }
         const range = document.createRange();
         range.selectNodeContents(node);
         const box = range.getBoundingClientRect();
         const style = getComputedStyle(parent);
-        if (box.width === 0 || style.visibility === "hidden") {
+        if (
+          box.width === 0 ||
+          box.height < 2 ||
+          !parent.checkVisibility({ visibilityProperty: true })
+        ) {
           continue;
         }
         found.push({
@@ -250,17 +290,19 @@ if (only.includes("contrast")) {
               Number(style.fontWeight) >= 700),
         });
       }
-      // The ground alone: the text goes, the photo and its shade stay. The
-      // switch of the pairs is no part of the look.
-      document.querySelector("#stil fieldset").style.visibility = "hidden";
-      for (const element of hero.querySelectorAll("header, h1, p, a")) {
-        if (!element.matches('[class*="buttonLight"]')) {
-          element.style.visibility = "hidden";
-        }
+      // The ground alone: the text goes, the photo and its shade stay.
+      for (const node of nodes) {
+        const parent = node.parentElement;
+        if (!light(parent)) parent.style.color = "transparent";
+      }
+      for (const drawn of document.querySelectorAll(
+        ".hero-field svg, [data-over] svg",
+      )) {
+        drawn.style.visibility = "hidden";
       }
       return found;
     });
-    const ground = await page.screenshot({ fullPage: true });
+    const ground = await page.screenshot();
     const { data, info } = await sharp(ground)
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -308,7 +350,15 @@ const decline = async (page) => {
   return null;
 };
 
-if (only.includes("sites")) {
+if (only.includes("sites") && sitesFrom) {
+  console.log(`The three sites, as ${sitesFrom} has them`);
+  for (const size of SIZES) {
+    for (const site of SITES) {
+      const name = `${site.id}-${sizeName(size)}.png`;
+      copyFileSync(join(sitesFrom, name), part(name));
+    }
+  }
+} else if (only.includes("sites")) {
   console.log("The three sites");
   // Their first screens are films: the Chromium of Playwright has no
   // decoder for them and shows black, the Edge of this computer has one.
@@ -333,27 +383,120 @@ if (only.includes("sites")) {
   await edge?.close();
 }
 
+/* ---------- The still picture of the scene ---------- */
+
+if (only.includes("still")) {
+  console.log("The still picture of the scene, before and after");
+  // The Chromium of Playwright draws WebGL without a graphics card here,
+  // and the section shows its still picture in the scene's place.
+  for (const size of SIZES) {
+    const cells = [];
+    for (const [word, address] of [
+      ["before", before],
+      ["after", base],
+    ]) {
+      const { context, page } = await open(size, `${address}/`);
+      const section = page.locator(SCENE);
+      await section.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(2500);
+      const file = part(`still-${word}-${sizeName(size)}.png`);
+      await section.screenshot({ path: file });
+      cells.push({ input: file, text: `${word} · ${sizeName(size)}` });
+      await context.close();
+    }
+    await sheet(cells, 2, join(out, `scene-still-${sizeName(size)}.jpg`));
+  }
+}
+
 await browser?.close();
 
-if (only.includes("sheets")) {
-  console.log("The style page next to the three sites");
-  for (const size of SIZES) {
-    for (const pair of PAIRS) {
+/* ---------- The home page before and after ---------- */
+
+if (only.includes("before")) {
+  console.log("The home page before and after");
+  for (const [name, type] of Object.entries(BROWSERS)) {
+    const engine = await type.launch();
+    for (const size of ALL_SIZES) {
+      const cells = [];
+      for (const [word, address] of [
+        ["before", before],
+        ["after", base],
+      ]) {
+        const { context, page } = await open(size, `${address}/`, engine);
+        await page.waitForTimeout(1800);
+        const file = part(`${word}-${name}-${sizeName(size)}.png`);
+        await wholePage(page, size, file);
+        // A whole page is long: half the size shows it well enough.
+        const { width, height } = await sharp(file).metadata();
+        const small = await sharp(file)
+          .resize(Math.round(width / 2), Math.round(height / 2))
+          .png()
+          .toBuffer();
+        cells.push({
+          input: small,
+          text: `${word} · ${name} · ${sizeName(size)}`,
+        });
+        await context.close();
+      }
       await sheet(
-        [
-          {
-            input: part(`stil-${sizeName(size)}-pair${pair}.png`),
-            text: `Tannrieder /dev/stil, pair ${pair} · ${sizeName(size)}`,
-          },
-          ...SITES.map((site) => ({
-            input: part(`${site.id}-${sizeName(size)}.png`),
-            text: `${site.name} · ${site.url.replace("https://", "")}`,
-          })),
-        ],
-        size.width > 1000 ? 2 : 4,
-        join(out, `sheet-${sizeName(size)}-pair${pair}.jpg`),
+        cells,
+        2,
+        join(out, `home-before-after-${name}-${sizeName(size)}.jpg`),
       );
     }
+    await engine.close();
+  }
+}
+
+/* ---------- The scene before and after ---------- */
+
+if (only.includes("scene") && sceneFrames) {
+  console.log("The scene before and after");
+  const [beforeDir, afterDir] = sceneFrames;
+  const sizes = new Set(
+    readdirSync(afterDir).map((file) => file.split("-")[1]),
+  );
+  for (const size of sizes) {
+    const cells = [];
+    for (const [word, folder] of [
+      ["before", beforeDir],
+      ["after", afterDir],
+    ]) {
+      for (const file of readdirSync(folder)
+        .filter((name) => name.split("-")[1] === size)
+        .sort()) {
+        const { width, height } = await sharp(join(folder, file)).metadata();
+        const scale = width > 1000 ? 0.5 : 1;
+        cells.push({
+          input: await sharp(join(folder, file))
+            .resize(Math.round(width * scale), Math.round(height * scale))
+            .png()
+            .toBuffer(),
+          text: `${word} · ${file.replace(".png", "")}`,
+        });
+      }
+    }
+    await sheet(cells, cells.length / 2, join(out, `scene-${size}.jpg`));
+  }
+}
+
+if (only.includes("sheets")) {
+  console.log("The home page next to the three sites");
+  for (const size of SIZES) {
+    await sheet(
+      [
+        {
+          input: part(`home-${sizeName(size)}.png`),
+          text: `Tannrieder, home page · ${sizeName(size)}`,
+        },
+        ...SITES.map((site) => ({
+          input: part(`${site.id}-${sizeName(size)}.png`),
+          text: `${site.name} · ${site.url.replace("https://", "")}`,
+        })),
+      ],
+      size.width > 1000 ? 2 : 4,
+      join(out, `sheet-${sizeName(size)}.jpg`),
+    );
   }
 }
 
