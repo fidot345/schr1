@@ -9,7 +9,9 @@
  *     [--label=<text>] [--window=1280x800]
  *
  * For each page it opens the page, waits for it to rest and scrolls it with
- * the wheel, from outside the page (a busy page cannot slow the wheel):
+ * the wheel, from outside the page (each notch waits until the page has
+ * taken the one before, so a busy page gets its notches late, as it does
+ * from a real wheel):
  * - "burst": like a person — a few notches of 100 px in quick succession,
  *   a pause, the next burst — from the top to the bottom and back. The
  *   bursts come from a fixed seed, so two runs turn the wheel the same way;
@@ -611,7 +613,8 @@ function displayFrames(trace, syncMark) {
       (event) =>
         event.ph === "X" && event.name === "DXGISwapChainImageBacking::Present",
     )
-    .map((event) => ({ at: toPage(event.ts), ms: event.dur / 1000 }));
+    .map((event) => ({ at: toPage(event.ts), ms: event.dur / 1000 }))
+    .sort((a, b) => a.at - b.at);
   // The refreshes of the display, as the page's compositor heard of them,
   // each with its number: a refresh nobody asked a frame for is counted in.
   const heard = events

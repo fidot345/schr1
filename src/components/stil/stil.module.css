@@ -1126,6 +1126,9 @@
  * frame of the opening (session 74; a clip-path would be painted in each).
  */
 [data-reveal="wait"] .opens {
+  /* The empty frame waits one height lower, over what stands there: the
+     mouse goes through it. */
+  pointer-events: none;
   transform: translateY(100%);
 }
 

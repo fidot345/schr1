@@ -22,7 +22,10 @@
  *
  * A press during the hold lands behind the content, so the click that
  * follows it would miss the link or button under the mouse. It is passed
- * on to what lies there (clickAgain).
+ * on to what lies there (clickAgain) — when the same thing lies there at
+ * the press and at the release. The page may go on under a pressed button;
+ * a press on one thing and a release on another is no click, here as for
+ * the browser. While a button is down, the hold stays off.
  */
 
 import type Lenis from "lenis";
@@ -67,7 +70,9 @@ export function holdHoverWhileGliding(
 ): () => void {
   const { root, target, now, elementAt, passOn } = parts;
   let held = false;
-  let pressedInHold = false;
+  let down = false;
+  /** What lay under the mouse at a press of the main button in the hold. */
+  let pressed: Element | null = null;
   let lastMove = Number.NEGATIVE_INFINITY;
   let place: { x: number; y: number } | null = null;
 
@@ -82,13 +87,15 @@ export function holdHoverWhileGliding(
     // scroll (keyboard, scrollbar, touch) is "native" and needs no hold.
     if (lenis.isScrolling !== "smooth") {
       release();
-    } else if (!held && now() - lastMove >= MOUSE_REST) {
+    } else if (!held && !down && now() - lastMove >= MOUSE_REST) {
       held = true;
       root.setAttribute(GLIDING, "");
     }
   };
 
   const onMove = (event: PointerEvent) => {
+    // A button let go where the window did not hear of it.
+    if (event.buttons === 0) down = false;
     // After a scroll the browser may report the mouse again, at the same
     // place: the page moved, not the mouse.
     if (place?.x === event.screenX && place.y === event.screenY) return;
@@ -97,20 +104,38 @@ export function holdHoverWhileGliding(
     release();
   };
 
-  const onPress = () => {
-    pressedInHold = held;
+  const onPress = (event: PointerEvent) => {
+    const inHold = held;
+    down = true;
     lastMove = now();
     release();
+    // With the hold lifted, the browser says what the press was meant for.
+    pressed =
+      inHold && event.button === 0
+        ? elementAt(event.clientX, event.clientY)
+        : null;
+  };
+
+  const onLift = () => {
+    down = false;
+  };
+
+  const onCancel = () => {
+    down = false;
+    pressed = null;
   };
 
   const onClick = (event: MouseEvent) => {
-    if (!pressedInHold) return;
-    pressedInHold = false;
-    const meant = elementAt(event.clientX, event.clientY);
+    const atPress = pressed;
+    pressed = null;
+    if (!atPress) return;
+    // The page went on under the button, or the mouse was dragged away.
+    if (elementAt(event.clientX, event.clientY) !== atPress) return;
+    const meant = atPress;
     const landed = event.target as Node | null;
     // The press landed behind the content: on <body> or <html>, which hold
     // the element that was meant. A click that hit its mark is left alone.
-    if (!meant || !landed || landed === meant) return;
+    if (!landed || landed === meant) return;
     if (!landed.contains(meant)) return;
     event.stopImmediatePropagation();
     event.preventDefault();
@@ -126,12 +151,22 @@ export function holdHoverWhileGliding(
     capture: true,
     passive: true,
   });
+  target.addEventListener("pointerup", onLift, {
+    capture: true,
+    passive: true,
+  });
+  target.addEventListener("pointercancel", onCancel, {
+    capture: true,
+    passive: true,
+  });
   target.addEventListener("click", onClick, { capture: true });
 
   return () => {
     stopListening();
     target.removeEventListener("pointermove", onMove, { capture: true });
     target.removeEventListener("pointerdown", onPress, { capture: true });
+    target.removeEventListener("pointerup", onLift, { capture: true });
+    target.removeEventListener("pointercancel", onCancel, { capture: true });
     target.removeEventListener("click", onClick, { capture: true });
     release();
   };

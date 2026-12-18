@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  clickAgain,
   GLIDING,
   type GlideParts,
   holdHoverWhileGliding,
@@ -63,7 +64,9 @@ const setUp = () => {
   } as unknown as GlideParts;
 
   const send = (type: string, event: object = {}) => {
-    for (const listener of listeners.get(type) ?? []) listener(event);
+    // A press of the main button, unless the test says otherwise.
+    const whole = type === "pointerdown" ? { button: 0, ...event } : event;
+    for (const listener of listeners.get(type) ?? []) listener(whole);
   };
 
   return {
@@ -159,10 +162,11 @@ describe("no hover while the wheel carries the page", () => {
     page.start();
     page.lenis.frame("smooth");
 
+    page.putUnder(link);
     page.send("pointerdown");
     expect(page.held()).toBe(false);
+    page.send("pointerup");
 
-    page.putUnder(link);
     const click = page.click(body);
     page.send("click", click);
     expect(click.stopImmediatePropagation).toHaveBeenCalledOnce();
@@ -180,10 +184,10 @@ describe("no hover while the wheel carries the page", () => {
     const link = fakeElement();
     page.start();
     page.lenis.frame("smooth");
-    page.send("pointerdown");
 
     // The header does not move with the page: the press landed on its link.
     page.putUnder(link);
+    page.send("pointerdown");
     const click = page.click(link);
     page.send("click", click);
     expect(page.passOn).not.toHaveBeenCalled();
@@ -195,24 +199,118 @@ describe("no hover while the wheel carries the page", () => {
     const elsewhere = fakeElement();
     page.start();
     page.lenis.frame("smooth");
-    page.send("pointerdown");
 
     page.putUnder(null);
-    page.send("click", page.click(body));
-    page.lenis.frame("smooth");
     page.send("pointerdown");
+    page.send("pointerup");
+    page.send("click", page.click(body));
+    page.wait(MOUSE_REST);
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(true);
     // What lies there is not inside the element the click landed on.
     page.putUnder(elsewhere);
+    page.send("pointerdown");
+    page.send("pointerup");
     page.send("click", page.click(body));
     expect(page.passOn).not.toHaveBeenCalled();
+  });
+
+  it("passes nothing on when the page went on under the pressed button", () => {
+    const link = fakeElement();
+    const next = fakeElement();
+    const body = fakeElement(link, next);
+    page.start();
+    page.lenis.frame("smooth");
+
+    page.putUnder(link);
+    page.send("pointerdown");
+    // The glide carried the next link under the mouse before the release;
+    // so does a drag that ends on it.
+    page.putUnder(next);
+    page.send("pointerup");
+    const click = page.click(body);
+    page.send("click", click);
+    expect(page.passOn).not.toHaveBeenCalled();
+    expect(click.stopImmediatePropagation).not.toHaveBeenCalled();
+
+    // And nothing is left over for a later click.
+    page.putUnder(link);
+    page.send("click", page.click(body));
+    expect(page.passOn).not.toHaveBeenCalled();
+  });
+
+  it("passes on the click of the main button only", () => {
+    const link = fakeElement();
+    const body = fakeElement(link);
+    page.start();
+    page.lenis.frame("smooth");
+
+    page.putUnder(link);
+    page.send("pointerdown", { button: 1 });
+    page.send("pointerup");
+    page.send("click", page.click(body));
+    expect(page.passOn).not.toHaveBeenCalled();
+  });
+
+  it("does not hold while a button is down, however long", () => {
+    const link = fakeElement();
+    const body = fakeElement(link);
+    page.start();
+    page.lenis.frame("smooth");
+
+    page.putUnder(link);
+    page.send("pointerdown");
+    page.wait(MOUSE_REST * 3);
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(false);
+
+    // The slow click still reaches the link.
+    page.send("pointerup");
+    page.send("click", page.click(body));
+    expect(page.passOn).toHaveBeenCalledOnce();
+
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(true);
+  });
+
+  it("holds again when the button came up where the window did not hear it", () => {
+    page.start();
+    page.send("pointerdown");
+    page.wait(MOUSE_REST);
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(false);
+
+    // The mouse comes back with no button down.
+    page.send("pointermove", { screenX: 10, screenY: 10, buttons: 0 });
+    page.wait(MOUSE_REST);
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(true);
+  });
+
+  it("forgets a press that was cancelled", () => {
+    const link = fakeElement();
+    const body = fakeElement(link);
+    page.start();
+    page.lenis.frame("smooth");
+
+    page.putUnder(link);
+    page.send("pointerdown");
+    page.send("pointercancel");
+    page.send("click", page.click(body));
+    expect(page.passOn).not.toHaveBeenCalled();
+
+    page.wait(MOUSE_REST);
+    page.lenis.frame("smooth");
+    expect(page.held()).toBe(true);
   });
 
   it("passes nothing on after a press outside the hold", () => {
     const link = fakeElement();
     const body = fakeElement(link);
     page.start();
-    page.send("pointerdown");
     page.putUnder(link);
+    page.send("pointerdown");
+    page.send("pointerup");
     page.send("click", page.click(body));
     expect(page.passOn).not.toHaveBeenCalled();
   });
@@ -221,6 +319,7 @@ describe("no hover while the wheel carries the page", () => {
     page.start();
     page.lenis.frame("smooth");
     page.send("pointerdown");
+    page.send("pointerup");
     page.lenis.frame("smooth");
     expect(page.held()).toBe(false);
 
@@ -241,5 +340,60 @@ describe("no hover while the wheel carries the page", () => {
 
     page.lenis.frame("smooth");
     expect(page.held()).toBe(false);
+  });
+});
+
+describe("the click passed on", () => {
+  it("is the same click on the element that was meant, with its focus", () => {
+    const focus = vi.fn();
+    const sent: MouseEvent[] = [];
+    const field = { focus };
+    const meant = {
+      closest: vi.fn(() => field),
+      dispatchEvent: (event: MouseEvent) => {
+        sent.push(event);
+        return true;
+      },
+    } as unknown as Element;
+    const click = {
+      view: null,
+      detail: 1,
+      screenX: 900,
+      screenY: 500,
+      clientX: 640,
+      clientY: 400,
+      ctrlKey: true,
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+      button: 0,
+      buttons: 0,
+    } as MouseEvent;
+
+    class FakeMouseEvent {
+      constructor(
+        public type: string,
+        public init: MouseEventInit,
+      ) {}
+    }
+    vi.stubGlobal("MouseEvent", FakeMouseEvent);
+    try {
+      clickAgain(click, meant);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(sent).toHaveLength(1);
+    const again = sent[0] as unknown as FakeMouseEvent;
+    expect(again.type).toBe("click");
+    expect(again.init).toMatchObject({
+      bubbles: true,
+      cancelable: true,
+      clientX: 640,
+      clientY: 400,
+      ctrlKey: true,
+      button: 0,
+    });
   });
 });

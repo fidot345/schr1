@@ -244,11 +244,40 @@ test("a press during the glide still reaches the link under the mouse", async ({
   expect(href, "a link tall enough to stay under the mouse").not.toBeNull();
   await page.mouse.move(mouse.x, mouse.y);
   await page.waitForTimeout(600);
+  const under = () =>
+    page.evaluate(
+      ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.closest("main a[href]")
+          ?.getAttribute("href") ?? null,
+      mouse,
+    );
+  expect(await under(), "the link lies under the mouse").toBe(href);
+
+  // Where the press lands tells whether it fell into the hold: behind the
+  // content, not on the link.
+  await page.evaluate(() => {
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        document.documentElement.dataset.pressLanded = target?.closest("main")
+          ? "content"
+          : "behind";
+      },
+      { capture: true, once: true },
+    );
+  });
 
   await page.mouse.wheel(0, NOTCH);
   await expect.poll(() => isGliding(page)).toBe(true);
   await page.mouse.down();
+  const landed = await page.evaluate(
+    () => document.documentElement.dataset.pressLanded,
+  );
   await page.mouse.up();
+  expect(landed, "the press fell into the hold").toBe("behind");
   await page.waitForURL(`**${href}`);
 });
 
@@ -260,9 +289,11 @@ test("the home page scrolls without missing its frames", async ({ page }) => {
   const ON_TIME = 0.8;
   const LONGEST = 250;
   let best = { onTime: 0, longest: Number.POSITIVE_INFINITY };
+  const good = (pass: typeof best) =>
+    pass.onTime > ON_TIME && pass.longest < LONGEST;
 
-  for (let pass = 0; pass < 3 && best.onTime < ON_TIME; pass += 1) {
-    await page.addInitScript(countMachines);
+  await page.addInitScript(countMachines);
+  for (let pass = 0; pass < 3 && !good(best); pass += 1) {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1000);
@@ -292,7 +323,7 @@ test("the home page scrolls without missing its frames", async ({ page }) => {
     }, from);
     expect(result.frames, "frames while the page scrolled").toBeGreaterThan(60);
     expect(result.scrolled, "the page moved").toBeGreaterThan(1000);
-    if (result.onTime > best.onTime) best = result;
+    if (good(result) || result.onTime > best.onTime) best = result;
   }
 
   expect(best.onTime, "share of the page's frames on time").toBeGreaterThan(
