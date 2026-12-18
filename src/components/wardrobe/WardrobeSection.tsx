@@ -133,8 +133,8 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
 }
 
 /**
- * Whether the scene may start: the visitor heads for it (`heading`) and
- * the page stands (src/lib/standing.ts). Running the 3D code for the first
+ * Whether the scene may start: the visitor heads for it and it will be
+ * shown (`heading`), and the page stands (src/lib/standing.ts). Running the 3D code for the first
  * time and putting the canvas with its WebGL context into the page are 50
  * to 70 ms each, and in the middle of a glide each was a frame shown twice
  * (session 76). So the code is asked for at the first pause of the scroll,
@@ -233,7 +233,6 @@ export function WardrobeSection({
   const stage = useRef<HTMLDivElement>(null);
   const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
   const heading = useApproach(panel);
-  const near = useStart(heading);
   const [timeline, setTimeline] = useState<WardrobeTimeline | null>(null);
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
   const [ready, setReady] = useState(false);
@@ -275,6 +274,11 @@ export function WardrobeSection({
   // scroll anchoring keeps what is in view.
   const [failure, setFailure] = useState<SceneFailure | null>(null);
   const failedInView = useRef(false);
+  // The 3D code only where the scene is shown: never with reduced motion,
+  // without a graphics card or after a failure (useStart fetches it).
+  const near = useStart(
+    heading && motion && graphics === "card" && failure === null,
+  );
   const fail = useCallback((reason: SceneFailure, cause?: unknown) => {
     reportFailure(reason, cause);
     failedInView.current = onScreen(panel.current);

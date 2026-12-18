@@ -1,7 +1,8 @@
 /*
  * The sweep of docs/upgrade-brief.md (A2, step 2): the 15 pages and the 404
- * at the four sizes in the three browsers, against a production server that
- * is already running with MAIL_TRANSPORT=log:
+ * at the four sizes in the three browsers, and at the window of Fedor's
+ * laptop (1265 × 667 at a display scale of 150 %, session 76), against a
+ * production server that is already running with MAIL_TRANSPORT=log:
  *
  *   node scripts/sweep.mjs http://localhost:3200 --out=docs/screenshots/s72
  *     [--browser=firefox] [--size=390x844] [--page=/kontakt] [--no-shots]
@@ -79,6 +80,9 @@ const SIZES = [
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
+  // Chrome maximized on 1920 × 1200 at 150 %. The window here is whole
+  // pixels wide; the real one is 1264.67 (scripts/measure-width.mjs).
+  { width: 1265, height: 667, scale: 1.5 },
 ];
 const BROWSERS = { chromium, firefox, webkit };
 
@@ -370,8 +374,8 @@ async function switchLanguage(page, path, size) {
 
 async function sweepPage(browser, name, size, path) {
   const context = await browser.newContext({
-    viewport: size,
-    deviceScaleFactor: 1,
+    viewport: { width: size.width, height: size.height },
+    deviceScaleFactor: size.scale ?? 1,
   });
   const page = await context.newPage();
   const consoleLines = [];
