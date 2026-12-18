@@ -6,6 +6,7 @@
  */
 
 import { useEffect } from "react";
+import { labChoice } from "@/lib/perf-lab";
 import { watchReveals } from "@/lib/reveal";
 
 /**
@@ -13,6 +14,10 @@ import { watchReveals } from "@/lib/reveal";
  * AGENTS.md rule 13 (src/lib/reveal.ts).
  */
 export function ScrollReveal() {
-  useEffect(() => watchReveals(), []);
+  useEffect(() => {
+    // Without the script every block simply stands (the lab's switch).
+    if (!labChoice().reveal) return;
+    return watchReveals();
+  }, []);
   return null;
 }

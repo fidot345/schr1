@@ -86,6 +86,15 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   }
   setRequestLocale(locale);
 
+  // The smoothness lab (src/lib/perf-lab.ts): only a local build made with
+  // PERF_LAB=true has the panel. Every other build cuts this branch out,
+  // and the panel's file with it.
+  let lab: ReactNode = null;
+  if (process.env.PERF_LAB === "true") {
+    const { PerfLab } = await import("@/components/lab/PerfLab");
+    lab = <PerfLab />;
+  }
+
   /*
    * <body> holds the skip link and then the page shell: VacationBanner,
    * Header, <main id="main">, Footer, MobileActionBar, in that order and as
@@ -106,6 +115,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
           <SmoothScroll>{children}</SmoothScroll>
         </ClientMessages>
         <ScrollReveal />
+        {lab}
       </body>
     </html>
   );

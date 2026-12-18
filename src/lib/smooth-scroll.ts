@@ -1,4 +1,5 @@
 import Lenis from "lenis";
+import { LENIS_FEEL, labChoice } from "./perf-lab";
 
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -77,14 +78,22 @@ export function watchSmoothScroll(
   };
 
   const update = () => {
-    if (reducedMotion.matches) {
+    // The lab (a local build with PERF_LAB=true) can take Lenis away or
+    // change how it carries the page; everywhere else this is the site's
+    // own Lenis, with its lerp of 0.1.
+    const feel = labChoice().lenis;
+    if (reducedMotion.matches || feel === "off") {
       destroy();
     } else if (!lenis) {
       // Anchor links (#id) stay native: the browser jumps to the target and
       // Lenis follows the scroll position. Its own anchor handling would
       // swallow the click and the fragment in the address. Its frames come
       // from startClock, so the 3D scene can hand them to GSAP.
-      lenis = new Lenis({ autoRaf: false });
+      lenis = new Lenis(
+        feel === "now"
+          ? { autoRaf: false }
+          : { autoRaf: false, lerp: LENIS_FEEL[feel] },
+      );
       stopClock = startClock(lenis);
     }
     onChange(lenis);

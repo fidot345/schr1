@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { labEnabled } from "./src/lib/perf-lab";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -11,6 +12,14 @@ const dirname = path.dirname(__filename);
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  /*
+   * The smoothness lab (src/lib/perf-lab.ts): written into the build as
+   * "true" only for a local build made with PERF_LAB=true, and as "" for
+   * every other build and for every build on Vercel. The code reads
+   * process.env.PERF_LAB, which Next.js replaces with this text, so a build
+   * without the lab has none of it.
+   */
+  env: { PERF_LAB: labEnabled(process.env) ? "true" : "" },
   experimental: {
     /*
      * Off: Next.js guesses the route of a link it has not asked the

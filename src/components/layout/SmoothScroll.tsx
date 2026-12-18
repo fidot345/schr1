@@ -23,6 +23,7 @@ import {
   watchLinkClicks,
 } from "@/lib/anchor-links";
 import { clickAgain, holdHoverWhileGliding } from "@/lib/glide";
+import { labChoice } from "@/lib/perf-lab";
 import { watchSmoothScroll } from "@/lib/smooth-scroll";
 
 const LenisContext = createContext<Lenis | null>(null);
@@ -60,7 +61,7 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
 
   // While the wheel carries the page, a mouse at rest hovers nothing.
   useEffect(() => {
-    if (!lenis) return;
+    if (!lenis || !labChoice().hover) return;
     return holdHoverWhileGliding(lenis, {
       root: document.documentElement,
       target: window,

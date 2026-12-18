@@ -22,6 +22,7 @@ describe("project rules", () => {
       "MAIL_TRANSPORT",
       "NEXT_PUBLIC_SITE_URL",
       "SITE_INDEXING",
+      "PERF_LAB",
     ]);
   });
 
