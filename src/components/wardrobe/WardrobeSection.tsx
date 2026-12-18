@@ -27,7 +27,9 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { TextLink } from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
 import type { SceneStepItem } from "@/lib/content";
+import { labChoice } from "@/lib/perf-lab";
 import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
+import { standing } from "@/lib/standing";
 import { type Graphics, graphicsOf, hasWebGL1 } from "./graphics";
 import { SceneCaptions, type SceneLabels, SceneScale } from "./SceneCaptions";
 import {
@@ -126,6 +128,36 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
   return heading;
 }
 
+/**
+ * Whether the scene may start: the visitor heads for it (`heading`) and
+ * the page stands (src/lib/standing.ts). Fetching the 3D code is nothing,
+ * but running it for the first time, asking the browser for WebGL and
+ * putting the canvas with its pin into the page are 50 to 70 ms each, and
+ * in the middle of a glide each was a frame shown twice (session 76). So
+ * they wait for the first pause of the scroll; until then the picture of
+ * the scene stands in its place. Stays true.
+ */
+function useStart(heading: boolean): boolean {
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (!heading || started) return;
+    // The lab: no scene at all, or the old way, at once.
+    const { scene } = labChoice();
+    if (scene === "off") return;
+    let gone = false;
+    const wait = scene === "once" ? Promise.resolve() : standing();
+    wait.then(() => {
+      if (!gone) setStarted(true);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [heading, started]);
+
+  return started;
+}
+
 export type WardrobeSectionProps = {
   /**
    * The first frame of the scene as a picture (WardrobePicture), rendered
@@ -149,7 +181,8 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The scene loads only once the visitor heads for it (useApproach).
+ * only. The scene loads only once the visitor heads for it (useApproach)
+ * and the page stands (useStart).
  * The first frame of the scene as a picture (WardrobePicture) stands in
  * for the scene until it has drawn that frame itself, and while a lost
  * WebGL context waits for the scene to be built anew.
@@ -185,7 +218,7 @@ export function WardrobeSection({
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
-  const near = useApproach(panel);
+  const near = useStart(useApproach(panel));
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);

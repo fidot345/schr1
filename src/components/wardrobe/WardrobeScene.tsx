@@ -47,11 +47,11 @@ import { grainOffset } from "./grain";
 import { preloadWood, useWardrobeMaterials } from "./materials";
 import { CAMERA, cameraAt, PARTS } from "./parts";
 import {
+  atRest,
   decodedAside,
   filteredLight,
   frameDrawn,
   graphicsDone,
-  nextTask,
   shadersBuilt,
 } from "./prepare";
 import {
@@ -615,7 +615,8 @@ function ScrollPace({ moving }: { moving: () => boolean }) {
 }
 
 /**
- * The scene comes into its canvas in steps, each a task of its own: the
+ * The scene comes into its canvas in steps, each a task of its own and
+ * each while the page stands (atRest): the
  * canvas with its renderer first (making a WebGL context is one call the
  * page waits for), then the light with the light all round, the soft
  * shadows on the floor, the room, and the wardrobe last. All of it in one
@@ -659,6 +660,8 @@ const PARTS_PER_TASK = 1;
  *    process, in milliseconds; after a slow one the scene steps down
  *    (SLOW_FRAME). With the detail it is then shown with (`show`), one
  *    more frame is drawn.
+ * Every step waits until the page stands (atRest in prepare.ts): none of
+ * them runs while the visitor scrolls.
  * Then `onReady`, and the section shows the canvas. Its frame is drawn by
  * then, so a browser without a graphics card has nothing to wait for when
  * it copies the canvas to the page.
@@ -735,22 +738,23 @@ function Wardrobe({
       // only a frame can, the shaders of the soft shadows on the floor,
       // and the page waits for those while they are built: so not in the
       // first frame of the wardrobe, which has its own to wait for.
-      await nextTask();
+      await atRest();
       if (stopped) return;
       await shadersBuilt(gl, scene, camera);
       await graphicsDone(context);
+      await atRest();
       if (stopped || context.isContextLost()) return;
       advance(performance.now());
       await graphicsDone(context);
       if (stopped) return;
       for (const texture of textures) {
         // First too: the task that made the canvas has done enough.
-        await nextTask();
+        await atRest();
         // A lost context builds the scene anew: nothing more for this one.
         if (stopped || context.isContextLost()) return;
         await decodedAside(texture, () => !stopped);
         if (stopped) return;
-        await nextTask();
+        await atRest();
         if (stopped || context.isContextLost()) return;
         gl.initTexture(texture);
       }
@@ -766,8 +770,13 @@ function Wardrobe({
 
   useEffect(() => {
     if (!woodSent || inScene >= PARTS.length) return;
-    const timer = setTimeout(() => setInScene(inScene + PARTS_PER_TASK), 0);
-    return () => clearTimeout(timer);
+    let stopped = false;
+    atRest().then(() => {
+      if (!stopped) setInScene(inScene + PARTS_PER_TASK);
+    });
+    return () => {
+      stopped = true;
+    };
   }, [woodSent, inScene]);
 
   useEffect(() => {
@@ -779,13 +788,16 @@ function Wardrobe({
       // the graphics process things at once, and with work still waiting
       // there the page would wait for all of it (0.4 s measured).
       await graphicsDone(context);
+      await atRest();
       if (stopped || context.isContextLost()) return;
       await light.current?.();
+      await atRest();
       if (stopped || context.isContextLost()) return;
       // With the light in place: the shaders of the parts read it.
       await shadersBuilt(gl, scene, camera);
       // What the first frame asks the graphics process is answered at once.
       await graphicsDone(context);
+      await atRest();
       if (stopped) return;
       // Here at once, for the frame asked for now, and in the canvas's own
       // setting, which it puts back whenever it renders.
@@ -793,6 +805,7 @@ function Wardrobe({
       heard.current.onFrames();
       await frameDrawn(invalidate);
       await graphicsDone(context);
+      await atRest();
       if (stopped) return;
       await frameDrawn(invalidate);
       const frameTime = await graphicsDone(context);
@@ -814,6 +827,8 @@ function Wardrobe({
       const context = gl.getContext();
       // With the detail the scene is shown with: a lighter one changes
       // the canvas, and it comes with `show`, in one rendering.
+      await atRest();
+      if (stopped) return;
       await frameDrawn(invalidate);
       await graphicsDone(context);
       if (stopped || context.isContextLost()) return;
@@ -918,8 +933,13 @@ export default function WardrobeScene({
 
   useEffect(() => {
     if (stage >= STAGES.wardrobe) return;
-    const timer = setTimeout(() => setStage(stage + 1), 0);
-    return () => clearTimeout(timer);
+    let stopped = false;
+    atRest().then(() => {
+      if (!stopped) setStage(stage + 1);
+    });
+    return () => {
+      stopped = true;
+    };
   }, [stage]);
   const measures = useRef(0);
   const light = useRef<Light | null>(null);

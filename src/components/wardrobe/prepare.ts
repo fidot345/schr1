@@ -9,6 +9,8 @@ import {
   type WebGLCubeRenderTarget,
   type WebGLRenderer,
 } from "three";
+import { labChoice } from "@/lib/perf-lab";
+import { standing } from "@/lib/standing";
 
 /*
  * Getting the scene ready without holding up the page, BRIEF.md section 4
@@ -19,6 +21,12 @@ import {
  * canvas that is not shown yet, and after each heavy step the page waits
  * with a fence: it asks now and then whether the graphics process is done,
  * and the scroll goes on meanwhile.
+ *
+ * Small is not small enough for a page that moves: a step of 15 to 70 ms
+ * in the middle of a glide is a frame shown twice (session 76, measured
+ * with the wheel of Windows in the installed Chrome). So each step also
+ * waits until the page stands (atRest), and a visitor who scrolls on
+ * without a pause sees the picture of the scene until the first one.
  */
 
 /** How often the fence is asked, in milliseconds: twice a frame. */
@@ -71,6 +79,16 @@ export async function shadersBuilt(
 /** Lets the browser do what else is waiting: input, a frame, the scroll. */
 export const nextTask = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Before each heavy step of the scene: a task of its own, and the page at
+ * rest (src/lib/standing.ts). The lab can ask for the way of sessions 71
+ * to 75, a task of its own and no more, to compare the two by eye.
+ */
+export async function atRest(): Promise<void> {
+  await nextTask();
+  if (labChoice().scene !== "once") await standing();
+}
 
 /**
  * A picture as the graphics card takes it: turned upside down, as three
