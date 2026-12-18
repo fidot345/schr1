@@ -673,6 +673,18 @@
   }
 
   /*
+   * The box ScrollTrigger puts round the pinned panel of the 3D scene gets
+   * its width from a script, in whole pixels. A window at a display scale
+   * of 150 % is 1264.67 px wide: the box of 1265 px stuck out by a third of
+   * a pixel, and the browser gave the page a horizontal scrollbar for it,
+   * which took 15 px of the window's height and laid the page out anew
+   * (session 76). The box is never wider than its place.
+   */
+  .pin-spacer {
+    max-width: 100%;
+  }
+
+  /*
    * The dimension line of the 3D scene (SceneScale): --parts parts, as many
    * as the scene has steps, ticks between them, and a thicker line over the
    * part that is done (--done, 0 to 1). The thicker line only scales.
