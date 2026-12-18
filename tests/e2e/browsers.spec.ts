@@ -98,3 +98,73 @@ for (const path of PAGES) {
     expect(sceneSaid.filter((line) => SCENE_BROKE.test(line))).toEqual([]);
   });
 }
+
+/*
+ * A block that has come to its place stays there when the page is laid
+ * out anew (session 76). Firefox holds the page by a block where it is
+ * drawn (scroll anchoring), and a block on its way is drawn up to 24 px
+ * lower: when the 3D scene got ready or a component rendered again after
+ * the block had appeared, the window went back by that shift under a
+ * visitor who stood and read. globals.css keeps such a block out of the
+ * anchoring ([data-motion-state], overflow-anchor). Without that rule
+ * Firefox moves the window on each of these pages; Chromium and WebKit
+ * stand either way and run the test for the day they do as Firefox does.
+ *
+ * The first screen comes in by CSS alone right after the load and is not
+ * covered by the rule, so the walk starts when that has ended.
+ */
+const STANDING = ["/", "/leistungen", "/ueber-uns"] as const;
+
+for (const path of STANDING) {
+  test(`${path} stands when it is laid out anew after a block has appeared`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1_500);
+
+    const moved: string[] = [];
+    for (let step = 1; step < 60; step++) {
+      const end = await page.evaluate((step) => {
+        window.scrollTo({
+          top: step * window.innerHeight,
+          behavior: "instant",
+        });
+        return (
+          window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 1
+        );
+      }, step);
+      // What came into the window has appeared and stands.
+      await page.waitForFunction(
+        () => !document.querySelector('[data-motion-state="appearing"]'),
+      );
+      await page.waitForTimeout(200);
+
+      const [before, after] = await page.evaluate(async () => {
+        const frames = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        const before = window.scrollY;
+        // Laid out anew above the window, as when a component there
+        // renders again: something comes into the page and leaves it.
+        const mark = document.createElement("div");
+        mark.style.position = "absolute";
+        (document.querySelector("main") ?? document.body).prepend(mark);
+        void document.documentElement.offsetHeight;
+        await frames();
+        mark.remove();
+        void document.documentElement.offsetHeight;
+        await frames();
+        return [before, window.scrollY];
+      });
+      if (Math.abs(after - before) > 0.5) {
+        moved.push(`${Math.round(before)} -> ${Math.round(after)}`);
+      }
+      if (end) break;
+    }
+
+    expect(moved).toEqual([]);
+  });
+}

@@ -151,6 +151,15 @@ describe("motion on a page", () => {
     );
   });
 
+  it("keeps a block on its way out of the browser's scroll anchoring", () => {
+    // Firefox holds the page by a block where it is drawn, shifted: laid
+    // out anew later, the page jumped back by the shift (session 76;
+    // tests/e2e/browsers.spec.ts shows it in the browser).
+    expect(motionCss).toMatch(
+      /\[data-motion-state\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
+    );
+  });
+
   it("takes its times, shifts and curve from the --motion-* tokens", () => {
     const theme = css.slice(css.indexOf("@theme static {"));
     for (const token of [

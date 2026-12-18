@@ -276,7 +276,10 @@ function lookAtPage() {
       );
     }
   }
+  // A picture without a box is not shown and, loading lazily, was never
+  // asked for: the frame of the 3D scene that does not fit this window.
   const pictures = [...document.images]
+    .filter((image) => image.getClientRects().length > 0)
     .filter((image) => !(image.complete && image.naturalWidth > 0))
     .map((image) => image.currentSrc || image.src);
   const place = (element, index) => {

@@ -9,7 +9,10 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 
-/** The cross-browser smoke: the 15 pages load and show their H1. */
+/**
+ * The cross-browser smoke: the 15 pages load and show their H1, and a page
+ * stands when it is laid out anew after a block has appeared.
+ */
 const SMOKE = /browsers\.spec\.ts$/;
 
 export default defineConfig({

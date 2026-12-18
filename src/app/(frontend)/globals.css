@@ -1182,6 +1182,20 @@
     }
 
     /*
+     * A block on its way is not what the browser holds the page by.
+     * Firefox anchors the scroll to a block where it is drawn, moved by
+     * translate, and when the page was laid out anew after the block had
+     * come to its place — the 3D scene got ready, a component rendered
+     * again — it took the window back by that shift: the page jumped up
+     * to 24 px under a visitor who stood and read (session 76). The
+     * state is on the block or on its row's item, so the layers inside
+     * are covered too.
+     */
+    [data-motion-state] {
+      overflow-anchor: none;
+    }
+
+    /*
      * What the keyboard is on is seen in full at once, also at the bottom
      * edge of the window (WCAG 2.4.7, 2.4.11); the script then takes the
      * state off for good. Not :focus-within: a press of the mouse would
