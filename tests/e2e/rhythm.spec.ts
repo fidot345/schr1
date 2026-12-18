@@ -48,10 +48,18 @@ async function openAtRest(page: Page, path: string) {
     .toBe(true);
 }
 
-/** The space above each section of the page, from the one before it. */
+/**
+ * The space above each section of the page, from the one before it. Read
+ * in one visit to the page: a locator finds the sections in one and reads
+ * them in the next, and on the home page React could put the still picture
+ * in the place of the 3D panel between the two, so the panel was read when
+ * it was out of the page and had no padding (NaN, twice in five runs of
+ * the whole suite, session 76).
+ */
 const sectionSpaces = (page: Page) =>
-  page.locator("main > section").evaluateAll((sections) =>
-    sections.slice(1).map((section, index) => {
+  page.evaluate(() => {
+    const sections = [...document.querySelectorAll("main > section")];
+    return sections.slice(1).map((section, index) => {
       const style = getComputedStyle(section);
       const isBand = (element: Element) => element.hasAttribute("data-band");
       return {
@@ -61,8 +69,8 @@ const sectionSpaces = (page: Page) =>
         ),
         afterBand: isBand(section) && isBand(sections[index]),
       };
-    }),
-  );
+    });
+  });
 
 test.describe("the rhythm at 1440 px", () => {
   test.use({ viewport: DESKTOP });
