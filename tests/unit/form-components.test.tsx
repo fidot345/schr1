@@ -44,7 +44,7 @@ describe("Stepper", () => {
       );
       expect(classesOf(other)).not.toContain("border-tannengruen");
     }
-    expect(html.split("font-bold")).toHaveLength(3);
+    expect(html.split("font-medium")).toHaveLength(3);
   });
 
   it("keeps the bars in one row on the phone, with the title of the current step only", () => {
@@ -157,7 +157,7 @@ describe("Field", () => {
       `<span class="sr-only">${de.Form.errorPrefix} </span>`,
     );
     expect(classesOf(html)).toEqual(
-      expect.arrayContaining(["text-fehler", "font-bold"]),
+      expect.arrayContaining(["text-fehler", "font-medium"]),
     );
   });
 
@@ -298,7 +298,7 @@ describe("RadioCards", () => {
         "has-checked:border-tannengruen",
         "has-checked:bg-moos",
         "has-checked:px-4.25",
-        "has-checked:font-bold",
+        "has-checked:font-medium",
         "accent-tannengruen",
         "size-5",
       ]),

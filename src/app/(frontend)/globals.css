@@ -193,7 +193,11 @@
    * the clock too: a block in --motion-duration, rising by --motion-shift,
    * each next item of a row --motion-delay later; the lines of a heading
    * from behind their mask in --motion-rise, each next line
-   * --motion-line-delay later; a photograph opens in --motion-open. A
+   * --motion-line-delay later; a photograph opens in --motion-open, its
+   * picture settling from --motion-settle, and what stands under it comes
+   * --motion-follow-delay later, rising by --motion-follow. The words of
+   * the first screen's title arrive from --motion-arrive below their line,
+   * each --motion-word-delay after the one before. A
    * picture drawn in code drifts by --motion-parallax while it crosses the
    * window; that alone follows the scroll. --motion-answer is how long a
    * card, a button or a link takes to answer the mouse.
@@ -203,6 +207,11 @@
   --motion-rise: 900ms;
   --motion-line-delay: 110ms;
   --motion-open: 1100ms;
+  --motion-settle: 1.08;
+  --motion-follow: 1rem;
+  --motion-follow-delay: 300ms;
+  --motion-arrive: 0.18em;
+  --motion-word-delay: 25ms;
   --motion-answer: 450ms;
   --motion-enter-opacity: 0.2;
   /* 24px, 14px */
@@ -670,7 +679,7 @@
       linear-gradient(var(--color-feldrand), var(--color-feldrand)) 0 50% / 100%
       1px no-repeat,
       repeating-linear-gradient(
-        to right,
+        to right in srgb,
         transparent 0 calc(100% / var(--parts, 6) - 1px),
         var(--color-feldrand) calc(100% / var(--parts, 6) - 1px)
           calc(100% / var(--parts, 6))
@@ -938,7 +947,7 @@
 @keyframes motion-arrive {
   from {
     opacity: var(--motion-enter-opacity);
-    transform: translateY(0.18em);
+    transform: translateY(var(--motion-arrive));
   }
 }
 
@@ -969,14 +978,14 @@
 
 @keyframes motion-settle {
   from {
-    transform: scale(1.08);
+    transform: scale(var(--motion-settle));
   }
 }
 
 @keyframes motion-follow {
   from {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(var(--motion-follow));
   }
 }
 
@@ -1034,7 +1043,7 @@
 
     [data-motion="enter-words"] .word > span {
       animation: motion-arrive var(--motion-duration) var(--motion-ease)
-        calc(var(--word, 0) * 25ms) backwards;
+        calc(var(--word, 0) * var(--motion-word-delay)) backwards;
     }
 
     /*
@@ -1097,7 +1106,12 @@
 
     [data-motion="open"][data-motion-state="appearing"] [data-follows] {
       animation: motion-follow var(--motion-duration) var(--motion-ease)
-        calc(300ms + var(--motion-index, 0) * var(--motion-delay)) backwards;
+        calc(
+          var(--motion-follow-delay) +
+          var(--motion-index, 0) *
+          var(--motion-delay)
+        )
+        backwards;
     }
 
     /*

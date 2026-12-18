@@ -48,7 +48,7 @@ export function ErrorSummary({
         className,
       )}
     >
-      <h2 className="font-sans text-body font-bold">
+      <h2 className="font-sans text-body font-medium">
         {t(tone === "formal" ? "titleFormal" : "titleInformal")}
       </h2>
       <ul className="mt-2 list-disc pl-5 text-ui">

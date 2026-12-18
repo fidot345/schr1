@@ -14,7 +14,13 @@ import type { JobListItem, TeamMember } from "@/lib/content";
 import type { JobPay } from "@/lib/job-pay";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
+import {
+  drawingsOf,
+  headingOf,
+  otherImagesOf,
+  render,
+  tagWithId,
+} from "./support/render";
 
 type MockHref =
   | string
@@ -152,15 +158,18 @@ describe("CareersBenefits", () => {
   it("is named by its h2 and lists every point", () => {
     expect(tagWithId(html, "vorteile-titel")).toMatch(/^<h2 /);
     expect(html).toContain('aria-labelledby="vorteile-titel"');
-    expect(html).toContain(">Was wir bieten</h2>");
+    expect(headingOf(html, "vorteile-titel")).toBe("Was wir bieten");
     expect(count(html, /<li /g)).toBe(4);
     expect(html).toContain("freitags ist um 12 Uhr Schluss");
   });
 
   it("is in English on /en and left out without points", () => {
     expect(
-      render(<CareersBenefits benefits={items("Fixed hours")} />, "en"),
-    ).toContain(">What we offer</h2>");
+      headingOf(
+        render(<CareersBenefits benefits={items("Fixed hours")} />, "en"),
+        "vorteile-titel",
+      ),
+    ).toBe("What we offer");
     expect(render(<CareersBenefits benefits={[]} />)).toBe("");
   });
 });
@@ -174,7 +183,7 @@ describe("CareersFaq", () => {
 
   it("is named by its h2 and has every question with its answer", () => {
     expect(tagWithId(html, "fragen-titel")).toMatch(/^<h2 /);
-    expect(html).toContain(">Häufige Fragen</h2>");
+    expect(headingOf(html, "fragen-titel")).toBe("Häufige Fragen");
     expect(count(html, /<dt /g)).toBe(2);
     expect(count(html, /<dd /g)).toBe(2);
     expect(html).toMatch(
@@ -188,9 +197,9 @@ describe("CareersFaq", () => {
   });
 
   it("is in English on /en and left out without questions", () => {
-    expect(render(<CareersFaq faq={faq} />, "en")).toContain(
-      ">Frequently asked questions</h2>",
-    );
+    expect(
+      headingOf(render(<CareersFaq faq={faq} />, "en"), "fragen-titel"),
+    ).toBe("Frequently asked questions");
     expect(render(<CareersFaq faq={[]} />)).toBe("");
   });
 });
@@ -210,7 +219,7 @@ describe("OpenJobs", () => {
 
     expect(tagWithId(html, "stellen-titel")).toMatch(/^<h2 /);
     expect(html).toContain('aria-labelledby="stellen-titel"');
-    expect(html).toContain(">Offene Stellen</h2>");
+    expect(headingOf(html, "stellen-titel")).toBe("Offene Stellen");
     expect(html).toMatch(/href="\/karriere\/schreiner"/);
     expect(html).toMatch(/href="\/karriere\/ausbildung-schreiner"/);
     expect(count(html, /<h3[ >]/g)).toBe(2);
@@ -451,7 +460,7 @@ describe("AboutPrinciples", () => {
 
   it("is a Moos band named by its h2, a heading and text per principle", () => {
     expect(tagWithId(html, "grundsaetze-titel")).toMatch(/^<h2 /);
-    expect(html).toContain(">So arbeiten wir</h2>");
+    expect(headingOf(html, "grundsaetze-titel")).toBe("So arbeiten wir");
     expect(html).toContain("bg-moos");
     expect(count(html, /<h3 /g)).toBe(3);
     expect(html).toContain("Was wir zusagen, halten wir.");
@@ -463,9 +472,12 @@ describe("AboutPrinciples", () => {
   });
 
   it("is in English on /en and left out without principles", () => {
-    expect(render(<AboutPrinciples principles={principles} />, "en")).toContain(
-      ">How we work</h2>",
-    );
+    expect(
+      headingOf(
+        render(<AboutPrinciples principles={principles} />, "en"),
+        "grundsaetze-titel",
+      ),
+    ).toBe("How we work");
     expect(render(<AboutPrinciples principles={[]} />)).toBe("");
   });
 });
@@ -491,7 +503,7 @@ describe("TeamList", () => {
 
     expect(tagWithId(html, "team-titel")).toMatch(/^<h2 /);
     expect(html).toContain('aria-labelledby="team-titel"');
-    expect(html).toContain(">Das Team</h2>");
+    expect(headingOf(html, "team-titel")).toBe("Das Team");
     expect(html).toMatch(
       /<dt [^>]*>Johannes Tannrieder<\/dt><dd>Schreinermeister, Inhaber<\/dd><dd [^>]*>seit 2003<\/dd>/,
     );
@@ -503,7 +515,7 @@ describe("TeamList", () => {
   it("writes the year in English on /en and without a thousands separator", () => {
     const html = render(<TeamList team={team} />, "en");
 
-    expect(html).toContain(">The team</h2>");
+    expect(headingOf(html, "team-titel")).toBe("The team");
     expect(html).toContain("since 2003");
     expect(html).not.toContain("2.003");
   });

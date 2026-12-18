@@ -28,6 +28,19 @@ export const classesOf = (html: string): string[] =>
 export const tagWithId = (html: string, id: string): string =>
   html.match(new RegExp(`<[a-z][a-z0-9]* [^>]*id="${id}"[^>]*>`))?.[0] ?? "";
 
+/** The markup's text, without its tags. */
+export const textOf = (html: string): string => html.replace(/<[^>]*>/g, "");
+
+/**
+ * The text of the heading with this id: a section's heading is written
+ * word by word, each in its mask (Words), so its text is not one run.
+ */
+export const headingOf = (html: string, id: string): string =>
+  textOf(
+    html.match(new RegExp(`<(h[1-6]) [^>]*id="${id}"[^>]*>(.*?)</\\1>`))?.[2] ??
+      "",
+  );
+
 /** An img with the file of a drawing in relief (src/lib/visual-files.ts). */
 const DRAWING = /<img [^>]*src="\/visuals\/[a-z]+\.[0-9a-f]{10}\.svg"[^>]*>/g;
 

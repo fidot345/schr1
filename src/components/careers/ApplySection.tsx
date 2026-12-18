@@ -5,6 +5,7 @@ import { NextSteps } from "@/components/form/NextSteps";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
+import { ClientMessages, FORM_MESSAGES } from "@/i18n/ClientMessages";
 import type { SiteContent } from "@/lib/content";
 import { telHref } from "@/lib/phone";
 import { ApplicationForm, type ApplicationJob } from "./ApplicationForm";
@@ -65,11 +66,13 @@ export function ApplySection({
 
         <div className="mt-10 flex flex-wrap items-start gap-14">
           <div className="min-w-0 flex-[7_1_560px]">
-            <ApplicationForm
-              jobs={jobs}
-              defaultJob={defaultJob}
-              phone={phone}
-            />
+            <ClientMessages namespaces={["ApplicationForm", ...FORM_MESSAGES]}>
+              <ApplicationForm
+                jobs={jobs}
+                defaultJob={defaultJob}
+                phone={phone}
+              />
+            </ClientMessages>
             <ConceptNote className="mt-4" />
           </div>
           <aside

@@ -470,7 +470,8 @@
       "icons": "Icons",
       "sections": "Abschnitte",
       "form": "Formular",
-      "visuals": "Bilder aus Code"
+      "visuals": "Bilder aus Code (bis B3)",
+      "photos": "Fotos"
     },
     "visuals": {
       "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung und neigt sich unter der Maus wie oben auf einer Seite; auf dem Telefon und bei reduzierter Bewegung bleibt es still. Die anderen sind dekorativ und still wie in einer Karte.",
@@ -498,16 +499,20 @@
       "primary": "Primär",
       "secondary": "Sekundär",
       "text": "Text",
-      "header": "Primär in der Kopfzeile, 48 px",
+      "header": "In der Kopfzeile, 48 px",
       "menu": "Menü-Schaltfläche, 44 px",
       "withIcon": "Mit Icon",
       "fullWidth": "Volle Breite",
-      "textLabel": "Mehr erfahren"
+      "textLabel": "Mehr erfahren",
+      "arrow": "Mit Pfeil",
+      "light": "Hell – auf dunklem Band",
+      "headerOver": "In der Kopfzeile über dem ersten Bildschirm"
     },
     "links": {
-      "strong": "Fett",
+      "strong": "Mit Linie",
       "plain": "Normal",
-      "muted": "Leise"
+      "muted": "Leise",
+      "arrow": "Mit Linie und Pfeil"
     },
     "steps": {
       "active": "Aktiv",
@@ -525,8 +530,9 @@
     "sections": {
       "default": "Ohne Hintergrund, mit Einleitung und Link",
       "moos": "Moos-Band",
-      "line": "Weiß mit Linie oben",
-      "intro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut."
+      "line": "Mit Linie oben",
+      "intro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut.",
+      "dark": "Dunkles Band, Überschrift erscheint Zeile für Zeile"
     },
     "form": {
       "steps": {
@@ -559,6 +565,14 @@
         "second": "Wir kommen zum Aufmaß zu Ihnen.",
         "third": "Sie bekommen eine Zeichnung und ein schriftliches Angebot."
       }
+    },
+    "photos": {
+      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Wenn es zum ersten Mal ins Fenster kommt, öffnet es sich von unten; unter der Maus kommt es in einer Karte etwas näher.",
+      "wide": "Quer 3:2",
+      "upright": "Hoch 4:5",
+      "dark": "Auf dunklem Band",
+      "mass": "Maßlinie",
+      "massSample": "9 Wochen"
     }
   }
 }

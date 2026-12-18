@@ -112,22 +112,26 @@ describe("motifs in relief", () => {
       "src/app/(frontend)/[locale]/dev/ui/DevUiShowcase.tsx",
       "src/components/about/AboutIntro.tsx",
       "src/components/careers/CareersIntro.tsx",
-      "src/components/home/Hero.tsx",
       "src/components/projects/ProjectIntro.tsx",
       "src/components/services/ServiceIntro.tsx",
     ]);
-    // Cards, the pictures further down the home page and the stand-in of
-    // the 3D scene: in relief, but still.
+    // Cards: in relief, but still.
     for (const path of [
-      "src/components/home/Services.tsx",
-      "src/components/home/Projects.tsx",
-      "src/components/home/Jobs.tsx",
-      "src/components/home/AboutTeaser.tsx",
       "src/components/services/ServiceList.tsx",
       "src/components/projects/ProjectCard.tsx",
-      "src/components/wardrobe/WardrobePicture.tsx",
     ]) {
       expect(usersOf("CodeVisual"), path).toContain(path);
+    }
+    // The home page shows photographs, and the stand-in of the 3D scene a
+    // frame of the scene itself (session 75): no drawing in code there.
+    const home = sources(/\.tsx$/).filter((path) =>
+      /^src\/components\/(home|wardrobe)\//.test(path),
+    );
+    expect(home.length).toBeGreaterThan(8);
+    for (const path of home) {
+      expect(readFileSync(path, "utf8"), path).not.toMatch(
+        /CodeVisual|TiltVisual/,
+      );
     }
   });
 
@@ -728,7 +732,8 @@ describe("relief patterns and motion in globals.css", () => {
       ...css.matchAll(/repeating-[a-z]+-gradient\(\s*([^,]*),/g),
     ];
 
-    expect(repeating).toHaveLength(4);
+    // The three floors of the drawings, and the marks of the scene's scale.
+    expect(repeating).toHaveLength(5);
     for (const [, first] of repeating) {
       expect(first.trim()).toMatch(/ in srgb$/);
     }

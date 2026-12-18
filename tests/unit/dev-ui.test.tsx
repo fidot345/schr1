@@ -31,6 +31,15 @@ vi.mock("@/lib/content", () => ({
   }),
 }));
 
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async () => (key: string) => key,
@@ -77,8 +86,9 @@ describe("/dev/ui", () => {
       const hexes = [...css.matchAll(/--color-[a-z-]+: (#[0-9a-f]{6});/g)].map(
         (match) => match[1].toUpperCase(),
       );
-      // The ten interface colors and the four wood colors.
-      expect(hexes).toHaveLength(14);
+      // Ten colors of the light pages, four of the dark bands and the
+      // four wood colors.
+      expect(hexes).toHaveLength(18);
       for (const hex of hexes) {
         expect(html).toContain(`>${hex}</p>`);
       }
@@ -90,11 +100,14 @@ describe("/dev/ui", () => {
           ].map((match) => match[1]),
         ),
       ];
-      expect(steps).toHaveLength(12);
+      expect(steps).toHaveLength(14);
       for (const step of steps) {
-        expect(html).toContain(`text-${step}"`);
+        expect(html).toContain(`class="mt-2 text-${step}"`);
       }
-      expect(html.split(messages.DevUi.sample)).toHaveLength(13);
+      expect(html.split(messages.DevUi.sample)).toHaveLength(15);
+      // The look has one family; the fonts of the old look are gone.
+      expect(html).toContain("Albert Sans");
+      expect(html).not.toMatch(/Zilla|Atkinson/);
     },
   );
 
@@ -127,12 +140,18 @@ describe("/dev/ui", () => {
       // Every interactive component in its three states.
       const hover = html.split('data-pin="hover"').length - 1;
       const focus = html.split('data-pin="focus"').length - 1;
-      expect(hover).toBeGreaterThanOrEqual(10);
+      expect(hover).toBeGreaterThanOrEqual(14);
       expect(focus).toBe(hover);
 
-      // The three Section variants, each named by its heading.
+      // The buttons of the dark bands and of the bar over the first screen
+      // stand on their ground.
+      expect(html).toMatch(/class="bar-over [^"]*bg-nacht[^"]*"><a /);
+      expect(html.split("arrow-shift").length - 1).toBeGreaterThanOrEqual(9);
+
+      // The four Section variants, each named by its heading.
       for (const id of [
         "dev-section-default",
+        "dev-section-dark",
         "dev-section-moos",
         "dev-section-line",
       ]) {
@@ -147,6 +166,37 @@ describe("/dev/ui", () => {
         "",
       );
       expect(withoutVisuals.split("rounded-full").length - 1).toBe(9);
+    },
+  );
+
+  it.each([
+    ["de", de],
+    ["en", en],
+  ] as const)(
+    "shows the photographs in their frames and the dimension line, in %s",
+    async (locale, messages) => {
+      vi.stubEnv("NODE_ENV", "development");
+      const html = render(await DevUiPage(props(locale)), locale);
+      const block =
+        html.match(
+          /<section aria-labelledby="dev-photos".*?<\/section>/s,
+        )?.[0] ?? "";
+
+      expect(block).toContain(`>${messages.DevUi.groups.photos}</h2>`);
+      expect(block).toContain(`>${messages.DevUi.photos.note}</p>`);
+      // A wide and an upright frame on paper, one on a dark ground; each
+      // opens once and has its alt text.
+      const frames = block.match(
+        /<span data-motion="open" data-photo="\d+"[^>]*>/g,
+      );
+      expect(frames).toHaveLength(3);
+      expect(
+        block.match(/--photo-ground:var\(--color-linie-nacht\)/g),
+      ).toHaveLength(1);
+      for (const number of ["09", "11", "18"] as const) {
+        expect(block).toContain(`alt="${messages.Photos[number]}"`);
+      }
+      expect(block).toContain('class="mass-line flex-1"');
     },
   );
 

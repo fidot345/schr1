@@ -8,17 +8,25 @@ const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 const declaration = (property: string): string | undefined =>
   css.match(new RegExp(`^\\s*${property}:\\s*([^;]+);`, "m"))?.[1].trim();
 
-/** docs/REDESIGN.md "Токены", Цвета. Biome writes hex in lower case. */
+/**
+ * The look «Werkstatt im Licht»: docs/upgrade-brief.md, `<concept>`, as
+ * Fedor chose it after B1 (decision 11). Biome writes hex in lower case.
+ */
 const COLORS = {
-  papier: "#F8F9F7",
+  papier: "#F6F4EF",
   weiss: "#FFFFFF",
-  graphit: "#24282A",
-  schiefer: "#5B6266",
-  linie: "#D6DBD8",
-  feldrand: "#7C8482",
+  graphit: "#1C1A17",
+  schiefer: "#5E574F",
+  linie: "#E2DDD4",
+  feldrand: "#8F877C",
+  // The dark bands: the first screen, the way of working, the footer.
+  nacht: "#171411",
+  stein: "#A89F94",
+  "linie-nacht": "#3A342E",
+  "feldrand-nacht": "#6E655B",
   tannengruen: "#1F4537",
   "tannengruen-dunkel": "#15332A",
-  moos: "#E4EBE6",
+  moos: "#ECE8DF",
   fehler: "#B42318",
   // Wood, only for the pictures drawn in code (docs/css-visuals-analysis.md, 2.2).
   "holz-hell": "#D2BB92",
@@ -29,24 +37,30 @@ const COLORS = {
 
 const WOOD = ["holz-hell", "holz", "holz-dunkel", "werkstatt"] as const;
 
-/** docs/REDESIGN.md "Токены", Шкала текста: size (rem of the px value), line height, weight. */
+/**
+ * The scale of text of the look: size, line height, weight. Display and
+ * headings are light (300) and large, and grow with the window without a
+ * step; text is 400, buttons and labels 500.
+ */
 const TEXT_SCALE = {
-  display: ["clamp(2.25rem, 4.4vw, 3.75rem)", "1.05", "700"],
-  h1: ["clamp(2.25rem, 3.6vw, 3.25rem)", "1.08", "700"],
-  h2: ["clamp(1.75rem, 2.8vw, 2.5rem)", "1.15", "600"],
-  h3: ["1.625rem", "1.2", "600"],
-  h4: ["1.375rem", "1.25", "600"],
-  "tel-lg": ["clamp(2.125rem, 3.4vw, 3rem)", "1.1", "700"],
-  tel: ["2rem", "1.15", "700"],
-  lead: ["1.125rem", "1.6", "400"],
-  body: ["1.0625rem", "1.6", "400"],
-  ui: ["1.0625rem", "1.5", "400"],
-  small: ["1rem", "1.5", "400"],
-  xs: ["0.9375rem", "1.5", "400"],
+  display: ["clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem)", "1", "300"],
+  h1: ["clamp(2.5rem, 1.863rem + 2.614vw, 5rem)", "1.05", "300"],
+  h2: ["clamp(2rem, 1.618rem + 1.569vw, 3.5rem)", "1.1", "300"],
+  h3: ["clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem)", "1.25", "400"],
+  h4: ["1.25rem", "1.3", "400"],
+  statement: ["clamp(1.75rem, 1.24rem + 2.092vw, 3.75rem)", "1.2", "300"],
+  "tel-lg": ["clamp(2.125rem, 3.4vw, 3rem)", "1.1", "300"],
+  tel: ["2rem", "1.15", "300"],
+  lead: ["clamp(1.1875rem, 1.14rem + 0.196vw, 1.375rem)", "1.5", "400"],
+  body: ["clamp(1.0625rem, 1.047rem + 0.065vw, 1.125rem)", "1.6", "400"],
+  ui: ["1rem", "1.5", "400"],
+  small: ["0.9375rem", "1.5", "400"],
+  xs: ["0.875rem", "1.5", "400"],
+  label: ["0.9375rem", "1.3", "500"],
 } as const;
 
-describe("design tokens (docs/REDESIGN.md)", () => {
-  it("resets the default Tailwind palette and has exactly the 14 colors", () => {
+describe("design tokens (docs/upgrade-brief.md, the look)", () => {
+  it("resets the default Tailwind palette and has exactly the 18 colors", () => {
     expect(declaration("--color-\\*")).toBe("initial");
     const names = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
       (match) => match[1],
@@ -82,9 +96,8 @@ describe("design tokens (docs/REDESIGN.md)", () => {
     }
   });
 
-  it("resets the default text sizes and has exactly the 12 steps", () => {
+  it("resets the default text sizes and has exactly the 14 steps", () => {
     expect(declaration("--text-\\*")).toBe("initial");
-    // lead and body are declared twice: phone size and the md override.
     const steps = new Set(
       [...css.matchAll(/^\s*--text-([a-z][a-z0-9]*(?:-[a-z0-9]+)*):/gm)].map(
         (match) => match[1],
@@ -102,26 +115,58 @@ describe("design tokens (docs/REDESIGN.md)", () => {
     },
   );
 
-  it("grows lead and body from the phone size at md", () => {
-    expect(css).toMatch(
-      /@variant md \{\s*--text-lead: 1\.25rem;\s*--text-body: 1\.125rem;/,
-    );
+  it("grows the text with the window without a step: no size is set anew at a breakpoint", () => {
+    expect(css).not.toMatch(/@variant \w+ \{\s*--text-/);
+    // The large steps stand closer, the labels a little wider.
+    for (const step of ["display", "h1", "h2", "h3", "statement"]) {
+      expect(declaration(`--text-${step}--letter-spacing`)).toMatch(/^-/);
+    }
+    expect(declaration("--text-label--letter-spacing")).toBe("0.01em");
   });
 
-  it("names the two fonts font-display and font-sans", () => {
-    expect(declaration("--font-display")).toBe("var(--font-zilla-slab), serif");
-    expect(declaration("--font-sans")).toContain("var(--font-atkinson)");
+  it("has one family for text and headings and the serif italic for a few words", () => {
+    expect(declaration("--font-\\*")).toBe("initial");
+    expect(declaration("--font-sans")).toMatch(/^var\(--font-albert\), /);
+    expect(declaration("--font-display")).toBe(declaration("--font-sans"));
+    expect(declaration("--font-serif")).toMatch(/^var\(--font-instrument\), /);
+
+    // Decision 11: the italic only through its own utility, in two places.
+    const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.tsx?$/.test(path))
+      .map((path) => [path, readFileSync(join("src", path), "utf8")] as const);
+    const italic = sources
+      .filter(([, source]) =>
+        /(?<![\w-])(serif-italic|font-serif|italic)\b/.test(
+          source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""),
+        ),
+      )
+      .map(([path]) => path.replaceAll("\\", "/"))
+      .sort();
+    expect(italic).toEqual([
+      "app/(frontend)/[locale]/layout.tsx",
+      "components/home/Hero.tsx",
+      "components/home/Statement.tsx",
+    ]);
   });
 
-  it("keeps the 4px spacing unit, one 4px radius and no shadows", () => {
+  it("keeps the 4px spacing unit, square corners and no shadows", () => {
     expect(declaration("--spacing")).toBeUndefined();
-    expect(declaration("--radius")).toBe("0.25rem");
+    expect(declaration("--radius")).toBe("0rem");
     expect(declaration("--radius-\\*")).toBe("initial");
     expect(declaration("--shadow-\\*")).toBe("initial");
   });
 
-  it("sets the container to 1280px with the fluid side margin", () => {
-    expect(declaration("--container-page")).toBe("80rem");
-    expect(declaration("--spacing-gutter")).toBe("clamp(1.25rem, 3vw, 2.5rem)");
+  it("sets the container to 1440px with the fluid side margin, the air between sections and the gap of the grid", () => {
+    expect(declaration("--container-page")).toBe("90rem");
+    expect(declaration("--spacing-gutter")).toBe(
+      "clamp(1.25rem, 0.6rem + 2.7vw, 3.5rem)",
+    );
+    // 96px on a phone, 200px on a large monitor.
+    expect(declaration("--spacing-section")).toBe(
+      "clamp(6rem, 4.34rem + 6.8vw, 12.5rem)",
+    );
+    expect(declaration("--spacing-gap")).toBe(
+      "clamp(1rem, 0.6rem + 1.6vw, 2rem)",
+    );
   });
 });

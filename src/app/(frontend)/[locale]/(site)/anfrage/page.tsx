@@ -10,6 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
+import { ClientMessages, FORM_MESSAGES } from "@/i18n/ClientMessages";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
@@ -93,7 +94,9 @@ export default async function RequestPage({ params }: PageProps) {
 
           <div className="mt-10 flex flex-wrap items-start gap-14">
             <div className="min-w-0 flex-[7_1_560px]">
-              <RequestForm phone={company.phone} />
+              <ClientMessages namespaces={["RequestForm", ...FORM_MESSAGES]}>
+                <RequestForm phone={company.phone} />
+              </ClientMessages>
               <ConceptNote className="mt-4" />
             </div>
             <aside

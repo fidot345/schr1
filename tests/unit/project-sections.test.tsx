@@ -208,8 +208,9 @@ describe("ProjectList", () => {
 
     const current = html.match(/<a [^>]*aria-current="page"[^>]*>[^<]*</)?.[0];
     expect(current).toContain("?leistung=kuechen");
-    expect(current).toContain("bg-tannengruen");
-    expect(html).toMatch(/href="\/referenzen" class="[^"]*border-tannengruen/);
+    // Filled with ink; the others have the thin frame of a field.
+    expect(current).toMatch(/\sbg-graphit\s/);
+    expect(html).toMatch(/href="\/referenzen" class="[^"]*border-feldrand/);
     expect(count(html, /<h2[ >]/g)).toBe(1);
   });
 
@@ -277,7 +278,9 @@ describe("ProjectIntro", () => {
       );
     }
     expect(html).toMatch(/<dt [^>]*>Leistung<\/dt>/);
-    expect(html).toMatch(/href="\/leistungen\/kuechen"[^>]*>Küchen</);
+    expect(html).toMatch(
+      /href="\/leistungen\/kuechen"[^>]*><span class="link-line">Küchen</,
+    );
   });
 
   it("draws the cover as an image with its caption, in the photo's frame", () => {

@@ -15,7 +15,13 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SlashWords } from "@/components/ui/SlashWords";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
-import { classesOf, render } from "./support/render";
+import {
+  classesOf,
+  headingOf,
+  render,
+  tagWithId,
+  textOf,
+} from "./support/render";
 
 /*
  * next-intl's Link needs a Next.js request. In these tests it is a plain <a>
@@ -42,21 +48,32 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 describe("Button", () => {
-  it("is a primary 52px button by default and never submits by accident", () => {
+  it("is a primary 52px button, filled with ink, by default and never submits by accident", () => {
     const html = render(<Button>Projekt anfragen</Button>);
 
     expect(html).toMatch(/^<button type="button"/);
     expect(classesOf(html)).toEqual(
       expect.arrayContaining([
         "min-h-13",
-        "px-6.5",
-        "bg-tannengruen",
-        "text-weiss",
-        "hover:bg-tannengruen-dunkel",
-        "rounded",
-        "font-bold",
+        "px-7",
+        "border-graphit",
+        "bg-graphit",
+        "text-papier",
+        // Tannengrün is the answer to the mouse, not the colour at rest.
+        "hover:bg-tannengruen",
+        "text-label",
       ]),
     );
+  });
+
+  it("ends with an arrow when asked: the arrow moves under the mouse", () => {
+    const html = render(<Button arrow>Projekt anfragen</Button>);
+
+    expect(html.indexOf("<svg")).toBeGreaterThan(
+      html.indexOf("Projekt anfragen"),
+    );
+    expect(html).toMatch(/<svg [^>]*class="[^"]*arrow-shift/);
+    expect(render(<Button>Projekt anfragen</Button>)).not.toContain("<svg");
   });
 
   it("takes the type of a form button", () => {
@@ -65,17 +82,30 @@ describe("Button", () => {
     );
   });
 
-  it("secondary has a 2px Tannengrün frame and the same total padding", () => {
+  it("secondary has the thin frame of a field and the same padding", () => {
     expect(
       classesOf(render(<Button variant="secondary">Jobs bei uns</Button>)),
     ).toEqual(
       expect.arrayContaining([
-        "border-2",
-        "border-tannengruen",
-        "text-tannengruen",
-        "px-6",
-        "hover:border-tannengruen-dunkel",
+        "border",
+        "border-feldrand",
+        "text-graphit",
+        "px-7",
+        "hover:bg-graphit",
+        "hover:text-papier",
       ]),
+    );
+  });
+
+  it("light is the filled button of the dark bands, bar the one of the header", () => {
+    expect(
+      classesOf(render(<Button variant="light">Jobs bei uns</Button>)),
+    ).toEqual(expect.arrayContaining(["bg-papier", "text-graphit"]));
+    // The header's button takes the colours of the bar it stands on.
+    expect(
+      classesOf(render(<Button variant="bar">Projekt anfragen</Button>)),
+    ).toEqual(
+      expect.arrayContaining(["bg-(--bar-ink)", "text-(--bar-ground)"]),
     );
   });
 
@@ -83,25 +113,21 @@ describe("Button", () => {
     const classes = classesOf(render(<Button variant="text">Mehr</Button>));
 
     expect(classes).toEqual(
-      expect.arrayContaining(["underline", "px-0", "text-tannengruen"]),
+      expect.arrayContaining(["underline", "px-0", "text-graphit"]),
     );
-    expect(classes).not.toContain("bg-tannengruen");
-    expect(classes).not.toContain("border-2");
+    expect(classes.filter((name) => /^(bg|border)-/.test(name))).toEqual([]);
   });
 
   it("is 48px in the header and 44px as the menu button", () => {
     expect(
       classesOf(render(<Button size="header">Projekt anfragen</Button>)),
-    ).toEqual(expect.arrayContaining(["min-h-12", "text-small", "px-5.5"]));
-    expect(classesOf(render(<Button variant="menu">Menü</Button>))).toEqual(
-      expect.arrayContaining([
-        "min-h-11",
-        "border",
-        "border-feldrand",
-        "bg-weiss",
-        "text-graphit",
-      ]),
+    ).toEqual(expect.arrayContaining(["min-h-12", "text-label", "px-5.5"]));
+    // The menu button is a word with its icon, in the ink of the bar.
+    const menu = classesOf(render(<Button variant="menu">Menü</Button>));
+    expect(menu).toEqual(
+      expect.arrayContaining(["min-h-11", "px-0", "text-(--bar-ink)"]),
     );
+    expect(menu.filter((name) => /^(bg|border)-/.test(name))).toEqual([]);
   });
 
   it("can take the whole width and carry an icon before the label", () => {
@@ -148,7 +174,9 @@ describe("ButtonLink", () => {
           </ButtonLink>,
         ),
       ),
-    ).toEqual(expect.arrayContaining(["border-2", "min-h-13", "no-underline"]));
+    ).toEqual(
+      expect.arrayContaining(["border-feldrand", "min-h-13", "no-underline"]),
+    );
   });
 
   it("goes through next-intl's Link for a page of the site", () => {
@@ -173,10 +201,33 @@ describe("ButtonLink", () => {
 });
 
 describe("TextLink", () => {
-  it("is bold by default", () => {
-    expect(
-      classesOf(render(<TextLink href="#">Alle Referenzen ansehen</TextLink>)),
-    ).toContain("font-bold");
+  it("is a label over a line that the mouse draws anew, by default", () => {
+    const html = render(<TextLink href="#">Alle Referenzen ansehen</TextLink>);
+
+    expect(classesOf(html)).toEqual(
+      expect.arrayContaining(["text-label", "no-underline", "min-h-11"]),
+    );
+    expect(html).toContain(
+      '<span class="link-line">Alle Referenzen ansehen</span>',
+    );
+    expect(html).not.toContain("<svg");
+  });
+
+  it("can end with an arrow, to the right or down the page", () => {
+    const right = render(
+      <TextLink href="#" arrow>
+        Alle Referenzen ansehen
+      </TextLink>,
+    );
+    const down = render(
+      <TextLink href="#" arrow="down">
+        Animation überspringen
+      </TextLink>,
+    );
+
+    expect(right).toMatch(/<\/span><svg [^>]*class="[^"]*arrow-shift/);
+    expect(down).toMatch(/<\/span><svg /);
+    expect(down).not.toContain("arrow-shift");
   });
 
   it("plain has no extra classes, the base styles for links do the work", () => {
@@ -203,7 +254,7 @@ describe("TextLink", () => {
 });
 
 describe("Container", () => {
-  it("is 1280px wide with the fluid side margin", () => {
+  it("is as wide as the page (1440px) with the fluid side margin", () => {
     expect(classesOf(render(<Container>x</Container>))).toEqual([
       "mx-auto",
       "max-w-page",
@@ -219,11 +270,30 @@ describe("Section", () => {
     );
   });
 
-  it("keeps 96px above on the desktop and 64px on the phone", () => {
+  it("keeps the air of the look above: one fluid space, 96px on a phone to 200px", () => {
     expect(classesOf(render(<Section labelledBy="a">x</Section>))).toEqual([
-      "pt-16",
-      "md:pt-24",
+      "pt-section",
     ]);
+  });
+
+  it("dark is a Nacht band with paper text, a light focus ring and its own link colour", () => {
+    const html = render(
+      <Section variant="dark" labelledBy="a">
+        x
+      </Section>,
+    );
+
+    expect(classesOf(html)).toEqual(
+      expect.arrayContaining([
+        "bg-nacht",
+        "text-papier",
+        "py-section",
+        "mt-section",
+        "focus-ring-light",
+        "[--link-rest:var(--color-stein)]",
+      ]),
+    );
+    expect(html).toContain('data-band=""');
   });
 
   it("moos is a Moos band", () => {
@@ -235,13 +305,11 @@ describe("Section", () => {
           </Section>,
         ),
       ),
-    ).toEqual(
-      expect.arrayContaining(["bg-moos", "md:py-24", "md:mt-24", "mt-16"]),
-    );
+    ).toEqual(expect.arrayContaining(["bg-moos", "md:py-24", "mt-section"]));
   });
 
   it("puts a band right against the band before it", () => {
-    for (const variant of ["moos", "line"] as const) {
+    for (const variant of ["dark", "moos", "line"] as const) {
       const html = render(
         <Section variant={variant} labelledBy="a">
           x
@@ -255,16 +323,19 @@ describe("Section", () => {
     );
   });
 
-  it("line is white with a Linie line on top", () => {
-    expect(
-      classesOf(
-        render(
-          <Section variant="line" labelledBy="a">
-            x
-          </Section>,
-        ),
+  it("line stays on the paper of the page under a Linie line", () => {
+    const classes = classesOf(
+      render(
+        <Section variant="line" labelledBy="a">
+          x
+        </Section>,
       ),
-    ).toEqual(expect.arrayContaining(["bg-weiss", "border-t", "border-linie"]));
+    );
+
+    expect(classes).toEqual(
+      expect.arrayContaining(["border-t", "border-linie"]),
+    );
+    expect(classes.filter((name) => name.startsWith("bg-"))).toEqual([]);
   });
 
   it("can drop the space above for a section that sets its own", () => {
@@ -287,9 +358,49 @@ describe("SectionHeading", () => {
     );
 
     expect(html).toContain('<h2 id="leistungen-titel"');
-    expect(html).toContain(">Was wir bauen</h2>");
+    expect(headingOf(html, "leistungen-titel")).toBe("Was wir bauen");
     expect(html).not.toContain("<p");
     expect(html).not.toContain("<a");
+  });
+
+  it("writes the title word by word, each in its mask, and still as one text", () => {
+    const html = render(<SectionHeading id="a" title="Was wir bauen" />);
+
+    expect(
+      html.match(/<span class="word"><span style="--word:\d+">/g),
+    ).toHaveLength(3);
+    // A space between the words, outside the masks: the text reads and
+    // breaks as written.
+    expect(textOf(html)).toBe("Was wir bauen");
+    expect(html).not.toContain("data-motion");
+  });
+
+  it("lets its lines rise from behind the mask only where a page asks for it", () => {
+    const html = render(
+      <SectionHeading
+        id="a"
+        title="Was wir bauen"
+        intro="Alles entsteht bei uns."
+        reveal
+      />,
+    );
+
+    expect(tagWithId(html, "a")).toContain('data-motion="lines"');
+    expect(html).toMatch(/<p data-motion="reveal"/);
+  });
+
+  it("stands on a dark band with the intro in Stein", () => {
+    const html = render(
+      <SectionHeading
+        id="a"
+        title="Titel"
+        intro="Alles entsteht bei uns."
+        dark
+      />,
+    );
+
+    expect(html).toMatch(/<p class="[^"]*text-stein[^"]*">/);
+    expect(html).not.toContain("text-schiefer");
   });
 
   it("shows the introduction in Schiefer under the title", () => {
@@ -303,7 +414,7 @@ describe("SectionHeading", () => {
     expect(html.indexOf("Titel")).toBeLessThan(html.indexOf("Alles entsteht"));
   });
 
-  it("puts the link in the title row, after the title", () => {
+  it("puts the link beside the title from 896px, after it and with an arrow", () => {
     const html = render(
       <SectionHeading
         id="a"
@@ -312,11 +423,13 @@ describe("SectionHeading", () => {
       />,
     );
 
-    expect(html).toContain("justify-between");
-    expect(html.indexOf("Ausgewählte Projekte")).toBeLessThan(
+    expect(html).toContain("min-[56rem]:grid-cols-[7fr_5fr]");
+    expect(html.indexOf("Projekte")).toBeLessThan(
       html.indexOf("Alle Referenzen ansehen"),
     );
-    expect(html).toMatch(/<a [^>]*>Alle Referenzen ansehen<\/a>/);
+    expect(html).toMatch(
+      /<a [^>]*><span class="link-line">Alle Referenzen ansehen<\/span><svg /,
+    );
   });
 });
 
@@ -327,21 +440,21 @@ describe("StepNumber", () => {
     );
   });
 
-  it("is 32px by default and 44px with the Zilla Slab number", () => {
+  it("is 32px by default and 44px with the number as a label", () => {
     expect(classesOf(render(<StepNumber value={1} />))).toEqual(
       expect.arrayContaining(["size-8", "text-xs", "rounded-full"]),
     );
     expect(classesOf(render(<StepNumber value={1} size={44} />))).toEqual(
-      expect.arrayContaining(["size-11", "font-display", "text-h4"]),
+      expect.arrayContaining(["size-11", "text-label"]),
     );
   });
 
   it("has three states: regular, active, muted", () => {
     expect(classesOf(render(<StepNumber value={1} />))).toEqual(
-      expect.arrayContaining(["border-2", "border-tannengruen"]),
+      expect.arrayContaining(["border", "border-tannengruen"]),
     );
     expect(classesOf(render(<StepNumber value={1} state="active" />))).toEqual(
-      expect.arrayContaining(["bg-tannengruen", "text-weiss"]),
+      expect.arrayContaining(["bg-graphit", "text-papier"]),
     );
     expect(classesOf(render(<StepNumber value={1} state="muted" />))).toEqual(
       expect.arrayContaining(["border-linie", "text-schiefer"]),

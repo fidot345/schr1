@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AboutTeaser } from "@/components/home/AboutTeaser";
 import { Contact } from "@/components/home/Contact";
@@ -32,11 +32,10 @@ import { classesOf, drawingsOf, render, tagWithId } from "./support/render";
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
-    className,
     children,
-  }: {
+    ...rest
+  }: Omit<ComponentProps<"a">, "href"> & {
     href: string | { pathname: string; params?: Record<string, string> };
-    className?: string;
     children: ReactNode;
   }) => (
     <a
@@ -48,7 +47,7 @@ vi.mock("@/i18n/navigation", () => ({
               (_, key: string) => href.params?.[key] ?? "",
             )
       }
-      className={className}
+      {...rest}
     >
       {children}
     </a>
@@ -180,7 +179,7 @@ const featuredProjects = [
     "Dachgeschosswohnung",
     2025,
     "6 Wochen",
-    "schrank",
+    "dachschraege",
   ),
   project(
     3,
@@ -262,8 +261,13 @@ const serviceArea = [
   "Wir arbeiten im Umkreis von etwa 40 km um Wendelfing. Aufmaß, Fertigung und Montage machen wir mit unserem eigenen Team.",
 ];
 
+/** React puts the hint to fetch the first photo ahead of the markup. */
+const withoutPreload = (html: string): string =>
+  html.replace(/^(<link [^>]*>)+/, "");
+
 describe("Hero", () => {
-  const html = render(<Hero {...hero} />);
+  const whole = render(<Hero {...hero} />);
+  const html = withoutPreload(whole);
 
   it("names the section by the h1, with the id of the mockup", () => {
     expect(html).toMatch(/^<section aria-labelledby="hero-titel"/);
@@ -301,6 +305,7 @@ describe("Hero", () => {
     const [photo] = images(html);
 
     expect(photo).toContain('fetchPriority="high"');
+    expect(whole).toMatch(/^<link rel="preload" as="image" /);
     expect(photo).toContain('loading="eager"');
     expect(photo).toContain('decoding="async"');
     expect(photo).toContain('sizes="(min-width: 64rem) 66vw, 100vw"');
@@ -323,7 +328,7 @@ describe("Hero", () => {
   });
 
   it("leaves the line of facts out when there are none", () => {
-    const none = render(<Hero {...hero} facts={[]} />);
+    const none = withoutPreload(render(<Hero {...hero} facts={[]} />));
 
     expect(none).not.toContain("<ul");
     expect(none).not.toContain("<li");
@@ -690,7 +695,7 @@ describe("WardrobeSection", () => {
     );
 
     expect(english).toContain("Skip animation");
-    expect(english).toContain(en.HomePage.sceneTitle);
+    expect(textOf(english)).toContain(en.HomePage.sceneTitle);
     expect(english).toContain("Step 1 of 6");
     expect(textOf(english)).toContain("Request a project");
   });

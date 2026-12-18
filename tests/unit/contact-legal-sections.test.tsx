@@ -258,7 +258,9 @@ describe("PageNotFound", () => {
     expect(html).toContain(">Seite nicht gefunden</h1>");
     expect(html).toMatch(/<a href="\/"[^>]*>Zur Startseite<\/a>/);
     expect(html).toMatch(/<a href="\/leistungen"[^>]*>Unsere Leistungen<\/a>/);
-    expect(html).toMatch(/<a href="\/kontakt"[^>]*>Kontakt aufnehmen<\/a>/);
+    expect(html).toMatch(
+      /<a href="\/kontakt"[^>]*><span class="link-line">Kontakt aufnehmen<\/span><\/a>/,
+    );
   });
 
   it("is in English on /en", () => {
@@ -267,6 +269,6 @@ describe("PageNotFound", () => {
     expect(html).toContain(">Page not found</h1>");
     expect(html).toContain(">Go to the home page</a>");
     expect(html).toContain(">Our services</a>");
-    expect(html).toContain(">Get in touch</a>");
+    expect(html).toContain(">Get in touch</span></a>");
   });
 });

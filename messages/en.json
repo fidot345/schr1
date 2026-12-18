@@ -470,7 +470,8 @@
       "icons": "Icons",
       "sections": "Sections",
       "form": "Form",
-      "visuals": "Pictures drawn in code"
+      "visuals": "Pictures drawn in code (until B3)",
+      "photos": "Photographs"
     },
     "visuals": {
       "note": "Every motif in the frames the pages use. The first picture in each row has its description and tilts under the mouse, as at the top of a page; on a phone and with reduced motion it stays still. The others are decorative and still, as in a card.",
@@ -498,16 +499,20 @@
       "primary": "Primary",
       "secondary": "Secondary",
       "text": "Text",
-      "header": "Primary in the header, 48 px",
+      "header": "In the header, 48 px",
       "menu": "Menu button, 44 px",
       "withIcon": "With icon",
       "fullWidth": "Full width",
-      "textLabel": "Learn more"
+      "textLabel": "Learn more",
+      "arrow": "With an arrow",
+      "light": "Light – on a dark band",
+      "headerOver": "In the header over the first screen"
     },
     "links": {
-      "strong": "Bold",
+      "strong": "With a line",
       "plain": "Regular",
-      "muted": "Quiet"
+      "muted": "Quiet",
+      "arrow": "With a line and an arrow"
     },
     "steps": {
       "active": "Active",
@@ -525,8 +530,9 @@
     "sections": {
       "default": "No background, with intro and link",
       "moos": "Moss band",
-      "line": "White with a line on top",
-      "intro": "Everything is made in our own workshop and installed by our own team."
+      "line": "With a line on top",
+      "intro": "Everything is made in our own workshop and installed by our own team.",
+      "dark": "Dark band, the heading appears line by line"
     },
     "form": {
       "steps": {
@@ -559,6 +565,14 @@
         "second": "We will come to you to take measurements.",
         "third": "You will receive a drawing and a written quote."
       }
+    },
+    "photos": {
+      "note": "A photo stands in a frame of a fixed shape. The first time it comes into the window it opens from below; under the mouse it comes a little closer in a card.",
+      "wide": "Wide 3:2",
+      "upright": "Upright 4:5",
+      "dark": "On a dark band",
+      "mass": "Dimension line",
+      "massSample": "9 weeks"
     }
   }
 }

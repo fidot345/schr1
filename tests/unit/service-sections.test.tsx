@@ -242,7 +242,9 @@ describe("ServiceProjects", () => {
 
     expect(html).toContain('aria-labelledby="referenzen-titel"');
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
-    expect(html).toMatch(/href="\/referenzen"[^>]*>Alle Referenzen ansehen</);
+    expect(html).toMatch(
+      /href="\/referenzen"[^>]*><span class="link-line">Alle Referenzen ansehen</,
+    );
     expect(html).toContain("Einfamilienhaus, 2025");
     expect(tagWithId(html, "referenzen-titel")).toMatch(/^<h2 /);
     expect(count(html, /<h3[ >]/g)).toBe(1);
@@ -290,16 +292,20 @@ describe("ServiceProjects", () => {
 });
 
 describe("RequestCta", () => {
-  it("is a white band with the request button and the optional link", () => {
+  it("is a band under a line with the request button and the optional link", () => {
     const html = render(
       <RequestCta link={{ href: "/leistungen", label: "Alle Leistungen" }} />,
     );
 
     expect(html).toContain('aria-labelledby="anfrage-titel"');
-    expect(html).toContain("border-t border-linie bg-weiss");
+    // On the paper of the page: the line alone sets the band off.
+    expect(html).toMatch(/<section [^>]*class="[^"]*border-t border-linie /);
+    expect(html).not.toContain("bg-weiss");
     expect(html).toContain("Erzählen Sie uns von Ihrem Projekt");
     expect(html).toMatch(/href="\/anfrage"[^>]*>Projekt anfragen</);
-    expect(html).toMatch(/href="\/leistungen"[^>]*>Alle Leistungen</);
+    expect(html).toMatch(
+      /href="\/leistungen"[^>]*><span class="link-line">Alle Leistungen</,
+    );
   });
 
   it("has only the button without a link", () => {

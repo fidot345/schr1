@@ -53,7 +53,7 @@ export function RadioCards({
         {options.map(({ value, label }, index) => (
           <label
             key={value}
-            className="soft-colors flex min-h-15 cursor-pointer items-center gap-3 rounded border border-feldrand bg-weiss px-4.5 py-3 text-ui hover:border-tannengruen-dunkel has-checked:border-2 has-checked:border-tannengruen has-checked:bg-moos has-checked:px-4.25 has-checked:py-2.75 has-checked:font-bold"
+            className="soft-colors flex min-h-15 cursor-pointer items-center gap-3 rounded border border-feldrand bg-weiss px-4.5 py-3 text-ui hover:border-tannengruen-dunkel has-checked:border-2 has-checked:border-tannengruen has-checked:bg-moos has-checked:px-4.25 has-checked:py-2.75 has-checked:font-medium"
           >
             <input
               id={index === 0 ? id : undefined}
