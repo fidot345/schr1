@@ -11,6 +11,8 @@
  *     [--passes=down1,up,down2 | top]   top: a short pass over the top
  *     [--trace=light|deep] [--out=<folder>] [--keep-trace] [--timeline]
  *     [--query=<text added to each address, such as lab=...>]
+ *     [--pause=<ms>]   a reader: the wheel rests this long after every
+ *                      three series (the page comes to a stand)
  *     [--rest=<ms before the first notch, 3000>]
  *     [--minimize=<program>]   its windows are minimized for the run
  *     [--css=<rules>] [--script=<file>] [--chrome=<switches>]   experiments
@@ -77,6 +79,7 @@ const label = option("label") ?? "run";
 const depth = option("trace") ?? "light";
 const outFolder = option("out") ?? "docs/screenshots/s76/wheel";
 const query = option("query") ?? "";
+const pause = Number(option("pause") ?? 0);
 const rest = Number(option("rest") ?? 3000);
 const keepTrace = flag("keep-trace");
 const passes = (option("passes") ?? "down1,up,down2").split(",");
@@ -332,6 +335,7 @@ async function turn(page, input, direction, shape) {
     }
     await input.plan(steps);
     await sleep(shape.seriesEvery - shape.series * shape.notchEvery);
+    if (pause > 0) await sleep(pause);
     state = await page.evaluate(readState);
   }
   // The glide after the last notch.
