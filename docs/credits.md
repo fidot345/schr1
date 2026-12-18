@@ -10,7 +10,7 @@
 
 Оригиналы — в `photo-originals/` (git их не видит). Мастера — в `src/assets/photos/`: их делает `scripts/make-photos.ts` (обрезка по заметкам `docs/photos.md`, одна лёгкая общая обработка тона, длинная сторона не больше 2560 px). Какое фото где стоит — `src/lib/photos.ts`. С unsplash.com сайт ничего не грузит: все файлы отдаются со своего домена.
 
-Пока фото показывает только страница `/dev/stil` (в production её нет). Раздел «Bildnachweis» в Impressum появится, когда фото встанут на страницы сайта (B2 и B3).
+С сессии 75 (B2) фото показывает главная страница — на ветке `s75-system`, в `main` она ещё не влита; страницы `/dev/stil` больше нет. Раздел «Bildnachweis» в Impressum появится в B3, вместе с фото на остальных страницах и до слияния этапа B.
 
 | № | Файл в `src/assets/photos/` | Что на нём и где стоит | Фотограф | Страница фото | Лицензия |
 |---|---|---|---|---|---|
@@ -57,13 +57,9 @@
 
 | Где | Шрифт | Владелец прав (по файлу лицензии) | Источник | Лицензия |
 |---|---|---|---|---|
-| сайт, заголовки: `next/font/google` в `src/app/(frontend)/[locale]/layout.tsx`, начертания 600 и 700 | Zilla Slab | The Mozilla Foundation | Google Fonts: https://fonts.google.com/specimen/Zilla+Slab. `next/font` скачивает файлы при сборке и отдаёт их с нашего домена, браузер посетителя к Google не ходит | SIL OFL 1.1 |
-| сайт, основной текст: `next/font/google` там же, начертания 400 и 700 | Atkinson Hyperlegible Next | The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next) | Google Fonts: https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next, так же через `next/font` | SIL OFL 1.1 |
+| сайт, текст и заголовки (решение Фёдора 11, с сессии 75): `next/font/google` в `src/app/(frontend)/[locale]/layout.tsx`, один вариативный файл, в ходу 300, 400 и 500 | Albert Sans | The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) | Google Fonts: https://fonts.google.com/specimen/Albert+Sans. `next/font` скачивает файлы при сборке и отдаёт их с нашего домена, браузер посетителя к Google не ходит | SIL OFL 1.1 (файл `ofl/albertsans/OFL.txt` в https://github.com/google/fonts, прочитан 17.12.2026) |
+| сайт, курсив во вступительной фразе главной и в фактах под первым экраном: `next/font/google` там же, начертание 400 italic | Instrument Serif | The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif) | Google Fonts: https://fonts.google.com/specimen/Instrument+Serif, так же через `next/font` | SIL OFL 1.1 (`ofl/instrumentserif/OFL.txt`, прочитан 17.12.2026) |
 | картинки превью: `src/assets/fonts/ZillaSlab-SemiBold.ttf`, `ZillaSlab-Bold.ttf` (`next/og` не читает woff2, которые отдаёт `next/font`) | Zilla Slab | The Mozilla Foundation | https://github.com/google/fonts/tree/main/ofl/zillaslab | SIL OFL 1.1, текст в `src/assets/fonts/OFL.txt` |
-| страница стиля `/dev/stil`, пара 1, гротеск: `next/font/google` в `src/components/stil/fonts.ts`, вариативный, в ходу 300, 400 и 500. Только в `next dev`: в продакшен-сборку не попадает | Albert Sans | The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) | Google Fonts: https://fonts.google.com/specimen/Albert+Sans, так же через `next/font` | SIL OFL 1.1 (файл `ofl/albertsans/OFL.txt` в https://github.com/google/fonts, прочитан 17.12.2026) |
-| страница стиля, пара 1, курсив: там же, начертание 400 italic | Instrument Serif | The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif) | Google Fonts: https://fonts.google.com/specimen/Instrument+Serif, так же через `next/font` | SIL OFL 1.1 (`ofl/instrumentserif/OFL.txt`, прочитан 17.12.2026) |
-| страница стиля, пара 2, гротеск: там же, вариативный, в ходу 300, 400 и 500 | Hanken Grotesk | The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) | Google Fonts: https://fonts.google.com/specimen/Hanken+Grotesk, так же через `next/font` | SIL OFL 1.1 (`ofl/hankengrotesk/OFL.txt`, прочитан 17.12.2026) |
-| страница стиля, пара 2, курсив: там же, вариативный italic с осью оптического размера, в ходу 300 | Newsreader | The Newsreader Project Authors (http://github.com/productiontype/Newsreader) | Google Fonts: https://fonts.google.com/specimen/Newsreader, так же через `next/font` | SIL OFL 1.1 (`ofl/newsreader/OFL.txt`, прочитан 17.12.2026) |
 | макет: `design/assets/fonts/*.woff2` (только для HTML-макета, на сайт не попадают) | Zilla Slab, Atkinson Hyperlegible Next | The Mozilla Foundation; The Atkinson Hyperlegible Next Project Authors | уточнить: откуда скачаны woff2 макета, в файлах не записано (имена файлов как у Fontsource) | SIL OFL 1.1, тексты в `design/assets/fonts/OFL-zilla-slab.txt` и `OFL-atkinson-hyperlegible-next.txt` |
 
 ## Свои файлы
