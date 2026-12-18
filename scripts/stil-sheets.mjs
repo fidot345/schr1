@@ -254,8 +254,13 @@ if (only.includes("contrast")) {
       const hero = document.querySelector(".hero-field");
       const bar = document.querySelector("[data-over]");
       const found = [];
-      const light = (element) =>
-        element.closest("a, button")?.matches('[class*="bg-papier"]') ?? false;
+      // A button with a fill of its own brings its ground with it.
+      const light = (element) => {
+        const button = element.closest("a, button");
+        if (!button) return false;
+        const fill = getComputedStyle(button).backgroundColor.match(/[\d.]+/g);
+        return fill.length < 4 || Number(fill[3]) > 0;
+      };
       const nodes = [];
       for (const root of [hero, bar]) {
         if (!root) continue;
@@ -266,7 +271,11 @@ if (only.includes("contrast")) {
       }
       for (const node of nodes) {
         const parent = node.parentElement;
-        if (!node.textContent.trim() || light(parent)) {
+        if (
+          !node.textContent.trim() ||
+          light(parent) ||
+          parent.closest(".sr-only, dialog:not([open])")
+        ) {
           continue;
         }
         const range = document.createRange();
@@ -293,7 +302,11 @@ if (only.includes("contrast")) {
       // The ground alone: the text goes, the photo and its shade stay.
       for (const node of nodes) {
         const parent = node.parentElement;
-        if (!light(parent)) parent.style.color = "transparent";
+        if (!light(parent)) {
+          // At once: a link changes its colour softly (soft-colors).
+          parent.style.transition = "none";
+          parent.style.color = "transparent";
+        }
       }
       for (const drawn of document.querySelectorAll(
         ".hero-field svg, [data-over] svg",
@@ -399,6 +412,11 @@ if (only.includes("still")) {
       const section = page.locator(SCENE);
       await section.scrollIntoViewIfNeeded();
       await page.waitForTimeout(2500);
+      // The section alone: the bars that stay in the window would be
+      // photographed into the middle of a section taller than the window.
+      await page.addStyleTag({
+        content: "[data-sticky-bar] { visibility: hidden !important; }",
+      });
       const file = part(`still-${word}-${sizeName(size)}.png`);
       await section.screenshot({ path: file });
       cells.push({ input: file, text: `${word} · ${sizeName(size)}` });
