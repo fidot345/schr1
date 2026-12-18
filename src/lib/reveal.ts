@@ -2,8 +2,8 @@ import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
 
 /*
  * Blocks that appear as they scroll into view, AGENTS.md rule 13 and
- * BRIEF.md "Движение": data-motion "reveal" and each child of "stagger" and
- * "each" (src/lib/motion.ts).
+ * BRIEF.md "Движение": data-motion "reveal", "lines" and "open", and each
+ * child of "stagger" and "each" (src/lib/motion.ts).
  *
  * A block appears once and then stays as it is: the script only says where
  * a block stands (data-motion-state), the look and every setting are in
@@ -17,26 +17,83 @@ import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
  *   the visitor scrolls back, without appearing.
  * - With the keyboard in it, it is seen in full at once.
  *
+ * Under a scroll that a script moves (Lenis), one frame a few milliseconds
+ * longer than its neighbours upsets the delivery of frames (session 74).
+ * So the blocks that come into the window together do not all start in one
+ * frame: a few per frame, and one photograph at most (STARTS, OPENINGS).
+ * What an opening needs is there before: the layers of a waiting block are
+ * made when it is marked, far below the window (globals.css, will-change),
+ * and the lines of a heading are counted then, not in a frame of the
+ * scroll.
+ *
  * A browser that lacks any part of this (:focus-visible, the list of an
  * element's animations) gets no script at all: every block stands.
  */
 
 /** The blocks that appear on their own. */
 const BLOCKS =
-  '[data-motion="reveal"], [data-motion="stagger"] > *, [data-motion="each"] > *';
+  '[data-motion="reveal"], [data-motion="lines"], [data-motion="open"], [data-motion="stagger"] > *, [data-motion="each"] > *';
+
+/** A heading whose lines rise, and the words in it (ui/Words.tsx). */
+const LINES = '[data-motion="lines"]';
+const WORD = ".word";
+
+/** A block whose photograph opens (ui/Photo.tsx). */
+const OPEN = '[data-motion="open"]';
+
+/** How many blocks start to appear in one frame, and how many photographs. */
+export const STARTS = 2;
+export const OPENINGS = 1;
+
+/** The place of a block among those that came in with it, for its delay. */
+const INDEX = "--motion-index";
+/** No row is longer: later blocks start with the fourth. */
+const LAST_INDEX = 3;
 
 /** Where a block stands, for the rules in globals.css. */
 const STATE = "data-motion-state";
 const WAITING = "waiting";
 const APPEARING = "appearing";
 
-/** The keyframes a block appears with, globals.css. */
-const KEYFRAMES = "motion-reveal";
+/** The keyframes a block, or a part of it, appears with, globals.css. */
+const KEYFRAMES = new Set([
+  "motion-reveal",
+  "motion-rise",
+  "motion-open",
+  "motion-open-stay",
+  "motion-settle",
+  "motion-follow",
+]);
 
 /** Whether the keyboard is in `block`. */
 const hasKeyboard = (block: Element): boolean =>
   block.matches(":focus-visible") ||
   block.querySelector(":focus-visible") !== null;
+
+/**
+ * Gives each word of a heading the number of its line (--row), so the
+ * words of a line rise together. All the places are read first and written
+ * after, so the browser lays the page out once.
+ */
+function numberLines(headings: readonly Element[]): void {
+  const rows: [HTMLElement, number][] = [];
+  for (const heading of headings) {
+    let row = -1;
+    let top = Number.NaN;
+    for (const word of heading.querySelectorAll<HTMLElement>(WORD)) {
+      if (word.offsetTop !== top) {
+        top = word.offsetTop;
+        row += 1;
+      }
+      if (word.firstElementChild instanceof HTMLElement) {
+        rows.push([word.firstElementChild, row]);
+      }
+    }
+  }
+  for (const [inner, row] of rows) {
+    inner.style.setProperty("--row", String(row));
+  }
+}
 
 /**
  * The window with everything above it: a block is reached once its top is
@@ -60,16 +117,18 @@ export function watchReveals(): () => void {
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
   const known = new WeakSet<Element>();
 
-  const stand = (block: Element) => block.removeAttribute(STATE);
+  const stand = (block: Element) => {
+    block.removeAttribute(STATE);
+    if (block instanceof HTMLElement) block.style.removeProperty(INDEX);
+  };
 
   /**
-   * The blocks that came into the window together. First each gets its
-   * state, then each is asked for its animation: the first question makes
-   * the browser work out the styles, once for all of them. Asked one by
-   * one, it would do so for every block of a row, in a frame of the scroll
-   * (session 74).
+   * The blocks that start in one frame. First each gets its state, then
+   * each is asked for its animations: the first question makes the browser
+   * work out the styles, once for all of them. Asked one by one, it would
+   * do so for every block, in a frame of the scroll (session 74).
    */
-  const appear = (blocks: Element[]) => {
+  const appear = (blocks: readonly Element[]) => {
     const playing = blocks.filter((block) => {
       // Nothing to play: the rules are off, or the block must be seen now.
       if (reducedMotion.matches || hasKeyboard(block)) {
@@ -80,28 +139,77 @@ export function watchReveals(): () => void {
       return true;
     });
     for (const block of playing) {
-      // Asking for its animations makes the browser start the one the
-      // rule gives it. Ended or cut short (the block hidden meanwhile),
-      // the block stands; so it does at once when no rule gave it one (in
-      // print).
+      // Asking for its animations makes the browser start those the rules
+      // give the block and its parts. All ended or cut short (the block
+      // hidden meanwhile), the block stands; so it does at once when no
+      // rule gave it one (in print).
       const appearing = block
-        .getAnimations()
-        .find(
+        .getAnimations({ subtree: true })
+        .filter(
           (animation) =>
             animation instanceof CSSAnimation &&
-            animation.animationName === KEYFRAMES,
+            KEYFRAMES.has(animation.animationName),
         );
-      if (!appearing) {
+      if (appearing.length === 0) {
         stand(block);
         continue;
       }
       const done = () => stand(block);
-      appearing.finished.then(done, done);
+      Promise.allSettled(appearing.map(({ finished }) => finished)).then(done);
     }
+  };
+
+  /*
+   * The blocks that wait for their frame, in the order they came in. Each
+   * frame starts the first few of them, with one photograph at most. A
+   * block keeps the place it came in at (INDEX) for its delay, so a row
+   * still appears one after the other.
+   */
+  let queue: Element[] = [];
+  let frame = 0;
+  const startSome = () => {
+    frame = 0;
+    const now: Element[] = [];
+    const later: Element[] = [];
+    let openings = 0;
+    for (const block of queue) {
+      const opens = block.matches(OPEN);
+      if (now.length < STARTS && (!opens || openings < OPENINGS)) {
+        now.push(block);
+        if (opens) openings += 1;
+      } else {
+        later.push(block);
+      }
+    }
+    queue = later;
+    appear(now);
+    if (queue.length > 0) frame = requestAnimationFrame(startSome);
+  };
+  const enqueue = (blocks: readonly Element[]) => {
+    blocks.forEach((block, index) => {
+      if (index > 0 && block instanceof HTMLElement) {
+        block.style.setProperty(INDEX, String(Math.min(index, LAST_INDEX)));
+      }
+      queue.push(block);
+    });
+    if (queue.length > 0 && frame === 0) startSome();
   };
 
   const reached = new IntersectionObserver(
     (entries) => {
+      // The headings that start to wait: their lines are counted now,
+      // while they stand as the page laid them out, and not later in a
+      // frame of the scroll.
+      numberLines(
+        entries
+          .filter(
+            ({ target, isIntersecting }) =>
+              !isIntersecting &&
+              !target.hasAttribute(STATE) &&
+              target.matches(LINES),
+          )
+          .map(({ target }) => target),
+      );
       const arrived: Element[] = [];
       for (const { target, isIntersecting, boundingClientRect } of entries) {
         if (!isIntersecting) {
@@ -114,7 +222,7 @@ export function watchReveals(): () => void {
         if (boundingClientRect.bottom > 0) arrived.push(target);
         else stand(target);
       }
-      appear(arrived);
+      enqueue(arrived);
     },
     { rootMargin: REACHED },
   );
@@ -150,14 +258,32 @@ export function watchReveals(): () => void {
     }
   };
 
+  // A window of another width breaks the lines anew: the headings that
+  // still wait are counted again, once the resizing has stopped.
+  let resized: ReturnType<typeof setTimeout> | undefined;
+  const onResize = () => {
+    clearTimeout(resized);
+    resized = setTimeout(() => {
+      numberLines([
+        ...document.querySelectorAll(`${LINES}[${STATE}="${WAITING}"]`),
+      ]);
+    }, 200);
+  };
+
   watch(document);
   added.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("focusin", onFocus);
+  window.addEventListener("resize", onResize, { passive: true });
 
   return () => {
     reached.disconnect();
     added.disconnect();
     document.removeEventListener("focusin", onFocus);
+    window.removeEventListener("resize", onResize);
+    clearTimeout(resized);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    queue = [];
     for (const block of document.querySelectorAll(`[${STATE}]`)) stand(block);
   };
 }

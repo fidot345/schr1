@@ -19,10 +19,13 @@
     "requestCta": "Projekt anfragen",
     "jobsCta": "Jobs bei uns",
     "servicesTitle": "Was wir bauen",
-    "servicesIntro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut.",
+    "statement": "Alles entsteht <em>in unserer Werkstatt</em> und wird von unserem eigenen Team eingebaut.",
+    "statementLabel": "Unser Versprechen",
     "sceneTitle": "Vom Brett zum Schrank",
     "sceneIntro": "So entsteht ein Einbauschrank bei uns – Schritt für Schritt.",
     "skipAnimation": "Animation überspringen",
+    "sceneStep": "Schritt {current} von {total}",
+    "sceneImageAlt": "Die zugeschnittenen Teile des Einbauschranks aus Eiche liegen gestapelt bereit",
     "projectsTitle": "Ausgewählte Projekte",
     "allProjects": "Alle Referenzen ansehen",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -130,7 +133,7 @@
   },
   "PrivacyPage": {
     "title": "Datenschutzerklärung",
-    "heading": "Datenschutz\u00aderklärung"
+    "heading": "Datenschutz­erklärung"
   },
   "NotFoundPage": {
     "title": "Seite nicht gefunden",
@@ -556,73 +559,6 @@
         "second": "Wir kommen zum Aufmaß zu Ihnen.",
         "third": "Sie bekommen eine Zeichnung und ein schriftliches Angebot."
       }
-    }
-  },
-  "DevStil": {
-    "metaTitle": "Stilseite – Werkstatt im Licht",
-    "statement": "Alles entsteht <em>in unserer Werkstatt</em> und wird von unserem eigenen Team eingebaut.",
-    "pair": {
-      "label": "Schriftpaar",
-      "name": "Paar {id}",
-      "fonts": "{sans} mit {serif}"
-    },
-    "sceneStep": "Schritt {current} von {total}",
-    "specTitle": "Schrift, Farbe, Bausteine",
-    "specIntro": "Der Look «Werkstatt im Licht» lebt bisher nur auf dieser Seite. Die Seiten der Website ändern sich erst in B2.",
-    "groups": {
-      "pairs": "Die beiden Schriftpaare",
-      "type": "Schriftmuster",
-      "palette": "Palette",
-      "contrast": "Kontrast",
-      "buttons": "Buttons und Links",
-      "mass": "Die Maßlinie",
-      "reveal": "Auftritt von Überschrift und Foto"
-    },
-    "type": {
-      "display": "Display",
-      "h1": "H1",
-      "h2": "H2",
-      "h3": "H3",
-      "statement": "Leitsatz",
-      "lead": "Lead",
-      "body": "Fließtext",
-      "small": "Klein",
-      "label": "Button, Label",
-      "italic": "Kursive",
-      "spec": "{min}–{max} px · {weight} · Zeile {lineHeight} · {tracking} em",
-      "italicSpec": "nur für wenige Wörter, nie im Fließtext"
-    },
-    "colors": {
-      "paper": "Papier",
-      "ink": "Tinte",
-      "muted": "Zweittext",
-      "line": "Linie",
-      "field": "Feldrand",
-      "dark": "Werkstattdunkel",
-      "mutedOnDark": "Zweittext auf Dunkel",
-      "lineOnDark": "Linie auf Dunkel",
-      "fieldOnDark": "Feldrand auf Dunkel",
-      "accent": "Tannengrün"
-    },
-    "contrast": {
-      "pair": "{front} auf {back}",
-      "ratio": "Verhältnis",
-      "needs": "Soll",
-      "sample": "Probe",
-      "text": "Text 4,5:1",
-      "large": "großer Text und Ränder 3:1",
-      "value": "{ratio}:1"
-    },
-    "states": {
-      "rest": "Ruhe",
-      "hover": "Hover",
-      "focus": "Fokus",
-      "onPaper": "Auf Papier",
-      "onDark": "Auf Dunkel und auf dem Foto",
-      "inline": "Link im Text"
-    },
-    "reveal": {
-      "replay": "Noch einmal abspielen"
     }
   }
 }

@@ -9,6 +9,7 @@ import { Jobs } from "@/components/home/Jobs";
 import { Process } from "@/components/home/Process";
 import { Projects } from "@/components/home/Projects";
 import { Services } from "@/components/home/Services";
+import { Statement } from "@/components/home/Statement";
 import { Testimonials } from "@/components/home/Testimonials";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { WardrobePicture } from "@/components/wardrobe/WardrobePicture";
@@ -57,10 +58,12 @@ export async function generateMetadata({
 const TESTIMONIALS = 3;
 
 /**
- * The home page, from the mockup in design/: the sections in the order of
- * design/README.md. Texts and the motifs of the pictures come from Payload (the HomePage global,
- * services, open jobs, testimonials and SiteSettings); headings, buttons
- * and the short intros of the sections from messages.
+ * The home page in the look «Werkstatt im Licht» (docs/upgrade-brief.md,
+ * B2). Texts come from Payload (the HomePage global, services, open jobs,
+ * testimonials and SiteSettings); headings, buttons and the intro statement
+ * from messages; the photographs from the registry (src/lib/photos.ts), by
+ * the `visual` key of a service or a project and by place for the blocks.
+ * No photo stands twice on the page.
  */
 export default async function HomePage({ params }: PageProps) {
   const { locale } = await params;
@@ -82,26 +85,33 @@ export default async function HomePage({ params }: PageProps) {
   return (
     <>
       {business ? <JsonLd data={business} /> : null}
-      <Hero {...home.hero} />
+      <Hero
+        title={home.hero.title}
+        text={home.hero.text}
+        facts={home.hero.facts}
+      />
+      <Statement />
       <Services services={services} />
       <WardrobeSection
         picture={<WardrobePicture />}
         steps={home.sceneSteps}
         buttonLabel={home.sceneButton}
+        labels={{
+          title: t("sceneTitle"),
+          intro: t("sceneIntro"),
+          skip: t("skipAnimation"),
+          position: home.sceneSteps.map((_, index) =>
+            t("sceneStep", {
+              current: index + 1,
+              total: home.sceneSteps.length,
+            }),
+          ),
+        }}
       />
       <Projects projects={home.featuredProjects} />
       <Process steps={home.processSteps} note={t("processNote")} />
-      <Jobs
-        title={careers.title}
-        paragraphs={careers.paragraphs}
-        visual={careers.visual}
-        jobs={jobs}
-      />
-      <AboutTeaser
-        title={about.title}
-        paragraphs={about.paragraphs}
-        visual={about.visual}
-      />
+      <Jobs title={careers.title} paragraphs={careers.paragraphs} jobs={jobs} />
+      <AboutTeaser title={about.title} paragraphs={about.paragraphs} />
       <Testimonials testimonials={testimonials} />
       <Contact
         company={contact.company}

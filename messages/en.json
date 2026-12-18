@@ -19,10 +19,13 @@
     "requestCta": "Request a project",
     "jobsCta": "Jobs with us",
     "servicesTitle": "What we build",
-    "servicesIntro": "Everything is made in our workshop and installed by our own team.",
+    "statement": "Everything is made <em>in our own workshop</em> and installed by our own team.",
+    "statementLabel": "Our promise",
     "sceneTitle": "From board to wardrobe",
     "sceneIntro": "This is how a built-in wardrobe is made here – step by step.",
     "skipAnimation": "Skip animation",
+    "sceneStep": "Step {current} of {total}",
+    "sceneImageAlt": "The cut oak parts of the built-in wardrobe lie stacked and ready",
     "projectsTitle": "Selected projects",
     "allProjects": "See all projects",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -556,73 +559,6 @@
         "second": "We will come to you to take measurements.",
         "third": "You will receive a drawing and a written quote."
       }
-    }
-  },
-  "DevStil": {
-    "metaTitle": "Style page – Werkstatt im Licht",
-    "statement": "Everything is made <em>in our own workshop</em> and installed by our own team.",
-    "pair": {
-      "label": "Font pair",
-      "name": "Pair {id}",
-      "fonts": "{sans} with {serif}"
-    },
-    "sceneStep": "Step {current} of {total}",
-    "specTitle": "Type, colour, building blocks",
-    "specIntro": "So far the look «Werkstatt im Licht» lives on this page only. The pages of the site change in B2.",
-    "groups": {
-      "pairs": "The two font pairs",
-      "type": "Type specimen",
-      "palette": "Palette",
-      "contrast": "Contrast",
-      "buttons": "Buttons and links",
-      "mass": "The dimension line",
-      "reveal": "A heading and a photo appear"
-    },
-    "type": {
-      "display": "Display",
-      "h1": "H1",
-      "h2": "H2",
-      "h3": "H3",
-      "statement": "Statement",
-      "lead": "Lead",
-      "body": "Body",
-      "small": "Small",
-      "label": "Button, label",
-      "italic": "Italic",
-      "spec": "{min}–{max} px · {weight} · line {lineHeight} · {tracking} em",
-      "italicSpec": "for a few words only, never for running text"
-    },
-    "colors": {
-      "paper": "Paper",
-      "ink": "Ink",
-      "muted": "Secondary text",
-      "line": "Line",
-      "field": "Field border",
-      "dark": "Workshop dark",
-      "mutedOnDark": "Secondary text on dark",
-      "lineOnDark": "Line on dark",
-      "fieldOnDark": "Field border on dark",
-      "accent": "Fir green"
-    },
-    "contrast": {
-      "pair": "{front} on {back}",
-      "ratio": "Ratio",
-      "needs": "Needs",
-      "sample": "Sample",
-      "text": "text 4.5:1",
-      "large": "large text and borders 3:1",
-      "value": "{ratio}:1"
-    },
-    "states": {
-      "rest": "Rest",
-      "hover": "Hover",
-      "focus": "Focus",
-      "onPaper": "On paper",
-      "onDark": "On dark and on the photo",
-      "inline": "Link in text"
-    },
-    "reveal": {
-      "replay": "Play it again"
     }
   }
 }

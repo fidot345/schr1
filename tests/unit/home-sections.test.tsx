@@ -8,11 +8,10 @@ import { Jobs } from "@/components/home/Jobs";
 import { Process } from "@/components/home/Process";
 import { Projects } from "@/components/home/Projects";
 import { Services } from "@/components/home/Services";
+import { Statement } from "@/components/home/Statement";
 import { Testimonials } from "@/components/home/Testimonials";
-import {
-  WARDROBE_MOTIF,
-  WardrobePicture,
-} from "@/components/wardrobe/WardrobePicture";
+import type { SceneLabels } from "@/components/wardrobe/SceneCaptions";
+import { WardrobePicture } from "@/components/wardrobe/WardrobePicture";
 import { WardrobeSection } from "@/components/wardrobe/WardrobeSection";
 import { WardrobeStill } from "@/components/wardrobe/WardrobeStill";
 import type {
@@ -27,13 +26,7 @@ import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import {
-  classesOf,
-  drawingsOf,
-  otherImagesOf,
-  render,
-  tagWithId,
-} from "./support/render";
+import { classesOf, drawingsOf, render, tagWithId } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -62,6 +55,21 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+vi.mock("@/components/wardrobe/scene-frames", () => ({
+  SCENE_FRAMES: {
+    wide: { src: "/_next/static/media/wide.png", width: 1600, height: 1200 },
+    tall: { src: "/_next/static/media/tall.png", width: 780, height: 1100 },
+  },
+}));
+
 /*
  * The sections with data in the shape src/lib/content.ts reads from
  * Payload; the texts are those of seed/data.ts.
@@ -70,12 +78,17 @@ vi.mock("@/i18n/navigation", () => ({
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
-/** The <img> tags of the markup other than the files of the drawings. */
-const images = otherImagesOf;
+/** The numbers of the photographs in the markup, in order (ui/Photo). */
+const photos = (html: string): number[] =>
+  [...html.matchAll(/data-photo="(\d+)"/g)].map((match) => Number(match[1]));
 
-/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
-const visuals = (html: string): string[] =>
-  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
+/** The <img> tags of the markup. */
+const images = (html: string): string[] => html.match(/<img [^>]*>/g) ?? [];
+
+/** The text of the markup, without its tags. */
+const textOf = (html: string): string => html.replace(/<[^>]*>/g, "");
+
+const altOf = (tag: string): string => tag.match(/alt="([^"]*)"/)?.[1] ?? "";
 
 const hero: HomeContent["hero"] = {
   title: "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
@@ -113,6 +126,19 @@ const CAPTIONS = [
 ];
 /** The button of the last step, as in the admin panel. */
 const BUTTON = "Projekt anfragen";
+const PICTURE = <WardrobePicture />;
+/** The texts of the scene, as the page hands them over from messages. */
+const labels = (messages: typeof de | typeof en): SceneLabels => ({
+  title: messages.HomePage.sceneTitle,
+  intro: messages.HomePage.sceneIntro,
+  skip: messages.HomePage.skipAnimation,
+  position: CAPTIONS.map((_, index) =>
+    messages.HomePage.sceneStep
+      .replace("{current}", String(index + 1))
+      .replace("{total}", String(CAPTIONS.length)),
+  ),
+});
+const LABELS = labels(de);
 
 const sceneSteps = CAPTIONS.map((caption, index) => ({
   id: String(index),
@@ -240,130 +266,196 @@ describe("Hero", () => {
   const html = render(<Hero {...hero} />);
 
   it("names the section by the h1, with the id of the mockup", () => {
-    expect(html).toContain('aria-labelledby="hero-titel"');
-    expect(html).toMatch(/<h1 id="hero-titel"[^>]*>Möbel nach Maß/);
+    expect(html).toMatch(/^<section aria-labelledby="hero-titel"/);
+    expect(tagWithId(html, "hero-titel")).toMatch(/^<h1 /);
+    expect(textOf(html)).toContain(hero.title);
   });
 
-  it("has the two buttons, request first and jobs second", () => {
-    const request = html.indexOf(">Projekt anfragen<");
-    const jobsButton = html.indexOf(">Jobs bei uns<");
+  it("lies under the header: a dark field with paper text and a light focus ring", () => {
+    expect(html).toMatch(/^<section [^>]*class="-mt-\(--header-height\)"/);
+    const field = html.match(/<div class="hero-field [^"]*"/)?.[0] ?? "";
 
-    expect(request).toBeGreaterThan(0);
-    expect(jobsButton).toBeGreaterThan(request);
-    expect(html).toContain('href="/anfrage"');
-    expect(html).toContain('href="/karriere"');
+    expect(field).toContain("bg-nacht");
+    expect(field).toContain("text-papier");
+    expect(field).toContain("focus-ring-light");
   });
 
-  it("draws the motif from the admin panel as an image with its caption from messages", () => {
-    const [frame] = visuals(html);
+  it("has the two links, request first and jobs second", () => {
+    const links = [...html.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]);
 
-    expect(images(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(frame).not.toContain("role=");
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(render(<Hero {...hero} />, "en")).toContain(
-      `alt="${en.Visuals.werkbank}"`,
+    expect(links).toEqual(["/anfrage", "/karriere"]);
+    expect(textOf(html)).toContain(de.HomePage.requestCta);
+    expect(textOf(html)).toContain(de.HomePage.jobsCta);
+  });
+
+  it("shows photo 1 with its alt text from messages", () => {
+    expect(photos(html)).toEqual([1]);
+    expect(images(html)).toHaveLength(1);
+    expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["01"]);
+    expect(altOf(images(render(<Hero {...hero} />, "en"))[0] ?? "")).toBe(
+      en.Photos["01"],
     );
   });
 
-  it("loads its picture first: the largest thing on the first screen, and it tilts", () => {
-    const [drawing] = drawingsOf(html);
+  it("loads its photo first: the largest thing on the first screen, never lazily", () => {
+    const [photo] = images(html);
 
-    expect(drawing).toContain('fetchPriority="high"');
-    expect(drawing).not.toContain('loading="lazy"');
+    expect(photo).toContain('fetchPriority="high"');
+    expect(photo).toContain('loading="eager"');
+    expect(photo).toContain('decoding="async"');
+    expect(photo).toContain('sizes="(min-width: 64rem) 66vw, 100vw"');
   });
 
-  it("puts the picture first below lg and runs it edge to edge on the phone", () => {
-    const [frame] = visuals(html);
-
-    expect(frame).toContain("order-first");
-    expect(frame).toContain("-mx-gutter");
-    expect(frame).toContain("max-md:rounded-none");
-    expect(frame).toContain("max-md:border-x-0");
-    expect(frame).toContain("lg:order-none");
-    // The frame of the photo before it: the layout stays where it was.
-    expect(frame).toContain("h-67.5");
-    expect(frame).toContain("lg:h-140");
-    expect(frame).toContain("lg:flex-[1.4_1_520px]");
+  it("shows the title from the first frame, word by word behind masks", () => {
+    expect(tagWithId(html, "hero-titel")).toContain(
+      'data-motion="enter-words"',
+    );
+    expect(count(html, /<span class="word">/g)).toBe(
+      hero.title.split(" ").length,
+    );
   });
 
-  it("keeps the empty frame, hidden from screen readers, when no motif is chosen", () => {
-    const [frame] = visuals(render(<Hero {...hero} visual={null} />));
-
-    expect(frame).toContain('aria-hidden="true"');
-    expect(frame).not.toContain('role="img"');
-    expect(frame).toContain("lg:h-140");
-  });
-
-  it("lists the facts with the highlighted part in bold", () => {
-    expect(count(html, /<strong /g)).toBe(3);
-    expect(html).toMatch(/>Meisterbetrieb<\/strong> seit 1989/);
-    expect(html).toContain("im Umkreis von 40 km");
+  it("lists the facts with the first words in the serif italic", () => {
+    expect(count(html, /<li>/g)).toBe(3);
+    expect(html).toMatch(
+      /<strong class="serif-italic[^"]*">Meisterbetrieb<\/strong> seit 1989/,
+    );
   });
 
   it("leaves the line of facts out when there are none", () => {
-    const bare = render(<Hero {...hero} facts={[]} />);
+    const none = render(<Hero {...hero} facts={[]} />);
 
-    expect(bare).not.toContain("<ul");
-    // The rule above the facts; the picture's frame has a border of its own.
-    expect(bare).not.toContain("border-t border-linie pt-6");
+    expect(none).not.toContain("<ul");
+    expect(none).not.toContain("<li");
+  });
+});
+
+describe("Statement", () => {
+  const html = render(<Statement />);
+
+  it("is a named section without a heading of its own", () => {
+    expect(html).toContain(
+      `<section aria-label="${de.HomePage.statementLabel}"`,
+    );
+    expect(html).not.toMatch(/<h[1-6]/);
+  });
+
+  it("sets the marked words in the serif italic, the second of its two places", () => {
+    expect(html).toContain(
+      'Alles entsteht <em class="serif-italic">in unserer Werkstatt</em> und wird',
+    );
+    expect(render(<Statement />, "en")).toContain(
+      '<em class="serif-italic">in our own workshop</em>',
+    );
+  });
+
+  it("links to the about page", () => {
+    expect(html).toContain('href="/ueber-uns"');
+  });
+});
+
+describe("the serif italic", () => {
+  it("stands in two places only: the statement and the first words of the facts", () => {
+    const users = ["Hero", "Statement"];
+    const others = [
+      "AboutTeaser",
+      "Contact",
+      "Jobs",
+      "Process",
+      "Projects",
+      "Services",
+      "Testimonials",
+    ];
+    const sourceOf = (name: string) =>
+      readFileSync(`src/components/home/${name}.tsx`, "utf8");
+
+    for (const name of users) {
+      expect(sourceOf(name), name).toContain("serif-italic");
+    }
+    for (const name of others) {
+      expect(sourceOf(name), name).not.toContain("serif-italic");
+      expect(sourceOf(name), name).not.toContain("font-serif");
+    }
   });
 });
 
 describe("Services", () => {
   const html = render(<Services services={services} />);
 
-  it("has the heading and the intro from messages", () => {
+  it("has the heading from messages", () => {
     expect(html).toContain('aria-labelledby="leistungen-titel"');
-    expect(html).toMatch(/<h2 id="leistungen-titel"[^>]*>Was wir bauen</);
-    expect(html).toContain(de.HomePage.servicesIntro);
+    expect(tagWithId(html, "leistungen-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain(de.HomePage.servicesTitle);
   });
 
-  it("shows a card per service, each a link with its picture and an h3", () => {
-    expect(count(html, /<li>/g)).toBe(4);
-    expect(count(html, /<h3 /g)).toBe(4);
-    expect(visuals(html)).toHaveLength(4);
-    expect(count(html, /aspect-4\/3/g)).toBe(4);
-    expect(html).toContain('href="/leistungen/kuechen"');
-    expect(html).toContain("Küchen: eine Zeile.");
-  });
+  it("shows a card per service, each a link with its photo, an h3 and a line", () => {
+    const cards = html.match(/<li [^>]*>.*?<\/li>/g) ?? [];
 
-  it("draws the pictures in code, decorative: the h3 names the card's link", () => {
-    expect(images(html)).toEqual([]);
-    for (const frame of visuals(html)) {
-      expect(frame).toContain('aria-hidden="true"');
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toContain('<a href="/leistungen/kuechen"');
+    expect(cards[0]).toMatch(/<h3 [^>]*>.*?Küchen.*?<\/h3>/);
+    expect(cards[0]).toContain("Küchen: eine Zeile.");
+    for (const card of cards) {
+      expect(count(card, /<a /g)).toBe(1);
+      expect(count(card, /<img /g)).toBe(1);
     }
-    expect(html).not.toContain('role="img"');
-    expect(html).not.toContain(de.Visuals.kueche);
+  });
+
+  it("takes the photos of the services from the registry, each with its alt text", () => {
+    expect(photos(html)).toEqual([4, 5, 6, 7]);
+    expect(images(html).map(altOf)).toEqual([
+      de.Photos["04"],
+      de.Photos["05"],
+      de.Photos["06"],
+      de.Photos["07"],
+    ]);
+  });
+
+  it("fetches the photos lazily and decodes them off the main thread", () => {
+    for (const photo of images(html)) {
+      expect(photo).toContain('loading="lazy"');
+      expect(photo).toContain('decoding="async"');
+      expect(photo).not.toContain("fetchPriority");
+    }
+  });
+
+  it("opens each card once, the text following the photo", () => {
+    expect(count(html, /<li data-motion="open"/g)).toBe(4);
+    expect(count(html, /data-follows=""/g)).toBe(4);
   });
 
   it("speaks English on /en", () => {
     const english = render(<Services services={services} />, "en");
 
-    expect(english).toContain("What we build");
-    expect(english).toContain(en.HomePage.servicesIntro);
+    expect(textOf(english)).toContain("What we build");
+    expect(images(english).map(altOf)[0]).toBe(en.Photos["04"]);
   });
 });
 
-/** The finished wardrobe, as the home page hands it to the section. */
-const PICTURE = <WardrobePicture />;
-
 describe("WardrobePicture", () => {
-  it("draws the wardrobe in code as an image with its caption, filling its box", () => {
-    const html = render(PICTURE);
-    const [frame] = visuals(html);
+  const html = render(PICTURE);
 
-    expect(WARDROBE_MOTIF).toBe("schrank");
-    expect(images(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.schrank}"`);
-    expect(classesOf(frame ?? "")).toContain("size-full");
+  it("is a frame of the scene itself, one file for a wide frame and one for a phone", () => {
+    expect(drawingsOf(html)).toEqual([]);
+    expect(images(html)).toHaveLength(2);
+    expect(images(html)[0]).toContain("wide.png");
+    expect(images(html)[0]).toContain("max-md:hidden");
+    expect(images(html)[1]).toContain("tall.png");
+    expect(images(html)[1]).toContain("md:hidden");
+  });
+
+  it("says what it shows, from messages, and loads lazily", () => {
+    for (const image of images(html)) {
+      expect(altOf(image)).toBe(de.HomePage.sceneImageAlt);
+      expect(image).toContain('loading="lazy"');
+      expect(image).toContain('decoding="async"');
+    }
   });
 
   it("speaks English on /en", () => {
-    expect(render(PICTURE, "en")).toContain(`alt="${en.Visuals.schrank}"`);
+    expect(altOf(images(render(PICTURE, "en"))[0] ?? "")).toBe(
+      en.HomePage.sceneImageAlt,
+    );
   });
 });
 
@@ -373,6 +465,7 @@ describe("WardrobeStill", () => {
       picture={PICTURE}
       steps={sceneSteps}
       buttonLabel={BUTTON}
+      labels={LABELS}
       activeStep={3}
     />,
   );
@@ -385,33 +478,34 @@ describe("WardrobeStill", () => {
     );
   });
 
-  it("shows the finished wardrobe drawn in code and the intro from messages", () => {
-    expect(images(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    // In the box the photo had: as high as before, beside the captions.
-    expect(html).toContain(
-      `<div class="h-72 min-w-0 flex-[3_1_520px] md:h-160">${render(PICTURE)}</div>`,
-    );
+  it("shows the frame of the scene in the scene's frame and the intro from messages", () => {
+    expect(html).toContain(`>${render(PICTURE)}</div>`);
+    expect(count(html, /data-scene-picture/g)).toBe(1);
     expect(html).toContain(de.HomePage.sceneIntro);
   });
 
-  it("shows each caption as the step's name and its text", () => {
+  it("shows each caption as a number, the step's name and its text", () => {
     expect(count(html, /<li /g)).toBe(6);
-    expect(html).toMatch(/>Zuschnitt<\/p><p class="text-small">Jedes Teil/);
-    expect(html).toMatch(/>Fertig<\/p><p class="text-small">Vom Aufmaß/);
+    expect(html).toMatch(
+      />01<\/span><p class="text-label">Zuschnitt<\/p><p class="[^"]*text-small[^"]*">Jedes Teil/,
+    );
+    expect(html).toMatch(
+      />06<\/span><p class="text-label">Fertig<\/p><p class="[^"]*text-small[^"]*">Vom Aufmaß/,
+    );
     expect(html).not.toContain("Zuschnitt:");
   });
 
   it("marks only the active step", () => {
     expect(count(html, /aria-current="step"/g)).toBe(1);
     expect(html).toMatch(/aria-current="step"[^>]*>.*?Innenleben/);
-    expect(count(html, /rounded-full[^"]*bg-tannengruen/g)).toBe(1);
+    expect(count(html, /<li [^>]*text-graphit/g)).toBe(1);
 
     const first = render(
       <WardrobeStill
         picture={PICTURE}
         steps={sceneSteps}
         buttonLabel={BUTTON}
+        labels={LABELS}
         activeStep={1}
       />,
     );
@@ -424,6 +518,7 @@ describe("WardrobeStill", () => {
         picture={PICTURE}
         steps={sceneSteps}
         buttonLabel={BUTTON}
+        labels={LABELS}
       />,
     );
 
@@ -432,9 +527,9 @@ describe("WardrobeStill", () => {
   });
 
   it("ends with the button to the request form, always in view", () => {
-    const button = html.match(/<a href="\/anfrage"[^>]*>([^<]*)<\/a>/);
+    const button = html.match(/<a href="\/anfrage"[^>]*>(.*?)<\/a>/);
 
-    expect(button?.[1]).toBe(BUTTON);
+    expect(textOf(button?.[0] ?? "")).toBe(BUTTON);
     expect(button?.[0]).not.toContain("invisible");
     expect(html.indexOf('href="/anfrage"')).toBeGreaterThan(
       html.indexOf("</ol>"),
@@ -447,12 +542,14 @@ describe("WardrobeStill", () => {
         picture={PICTURE}
         steps={[{ id: "x", ...sceneStep("Ohne Namen davor") }]}
         buttonLabel={BUTTON}
+        labels={LABELS}
         activeStep={1}
       />,
     );
 
-    expect(plain).toContain('<p class="text-small">Ohne Namen davor</p>');
-    expect(plain).not.toContain("text-h4");
+    expect(plain).toMatch(
+      /<\/span><p class="[^"]*text-small[^"]*">Ohne Namen davor<\/p>/,
+    );
   });
 
   it("names the section by the h2, by another id where asked", () => {
@@ -464,6 +561,7 @@ describe("WardrobeStill", () => {
         picture={PICTURE}
         steps={sceneSteps}
         buttonLabel={BUTTON}
+        labels={LABELS}
         headingId="szene-titel-bild"
       />,
     );
@@ -475,12 +573,13 @@ describe("WardrobeStill", () => {
 
 describe("WardrobeSection", () => {
   // The server's markup: the still picture for browsers without
-  // JavaScript, then the panel of the scene with the finished wardrobe in place.
+  // JavaScript, then the panel with the picture in place of the scene.
   const html = render(
     <WardrobeSection
       picture={PICTURE}
       steps={sceneSteps}
       buttonLabel={BUTTON}
+      labels={LABELS}
     />,
   );
   const closing = "</noscript>";
@@ -500,14 +599,36 @@ describe("WardrobeSection", () => {
     expect(panel).toContain(de.HomePage.sceneIntro);
   });
 
-  it("shows the finished wardrobe until the scene is there, and no canvas yet", () => {
-    expect(images(html)).toEqual([]);
-    expect(visuals(panel)).toHaveLength(1);
-    // Over the whole cell of the scene, where the canvas comes later.
+  it("takes its texts as props: no messages travel to the browser for it", () => {
+    for (const file of [
+      "WardrobeSection.tsx",
+      "WardrobeStill.tsx",
+      "SceneCaptions.tsx",
+    ]) {
+      const source = readFileSync(`src/components/wardrobe/${file}`, "utf8");
+
+      expect(source, file).not.toContain("useTranslations");
+    }
+  });
+
+  it("shows the frame of the scene until the scene is there, and no canvas yet", () => {
+    // Over the whole frame of the scene, where the canvas comes later.
     expect(panel).toContain(
-      `<div class="absolute inset-0">${render(PICTURE)}</div>`,
+      `<div data-scene-picture="true" class="absolute inset-0">${render(PICTURE)}</div>`,
     );
+    expect(count(panel, /data-scene-frame/g)).toBe(1);
     expect(html).not.toContain("<canvas");
+  });
+
+  it("shows the current step on the dimension line under the scene, for the eye only", () => {
+    const scale =
+      panel.match(
+        /<div aria-hidden="true"[^>]*>.*?scene-scale.*?<\/div>/,
+      )?.[0] ?? "";
+
+    expect(scale).toContain(">01<");
+    expect(scale).toContain("Schritt 1 von 6");
+    expect(scale).toMatch(/--parts:\s*6/);
   });
 
   it("lists all six captions and marks the first step", () => {
@@ -533,9 +654,9 @@ describe("WardrobeSection", () => {
   });
 
   it("keeps the button to the request form hidden until the wardrobe is finished", () => {
-    const button = panel.match(/<a href="\/anfrage"[^>]*>([^<]*)<\/a>/);
+    const button = panel.match(/<a href="\/anfrage"[^>]*>(.*?)<\/a>/);
 
-    expect(button?.[1]).toBe(BUTTON);
+    expect(textOf(button?.[0] ?? "")).toBe(BUTTON);
     expect(button?.[0]).toMatch(/class="[^"]*\binvisible\b/);
     // After the captions, so a screen reader comes to it last.
     expect(panel.indexOf('href="/anfrage"')).toBeGreaterThan(
@@ -548,9 +669,9 @@ describe("WardrobeSection", () => {
     expect(count(fallback, /<li /g)).toBe(6);
     expect(fallback).not.toContain("aria-current");
     expect(fallback).toContain('href="#projekte"');
-    expect(visuals(fallback)).toHaveLength(1);
-    expect(fallback).toContain(`alt="${de.Visuals.schrank}"`);
-    expect(fallback).toMatch(/<a href="\/anfrage"[^>]*>Projekt anfragen<\/a>/);
+    expect(count(fallback, /data-scene-picture/g)).toBe(1);
+    expect(fallback).toContain(`alt="${de.HomePage.sceneImageAlt}"`);
+    expect(textOf(fallback)).toContain("Projekt anfragen");
     expect(fallback).toContain('aria-labelledby="szene-titel-bild"');
     expect(panel).toMatch(/^<section [^>]*class="[^"]*\bnoscript:hidden\b/);
     // One heading id each: the page never has two "szene-titel".
@@ -563,13 +684,15 @@ describe("WardrobeSection", () => {
         picture={PICTURE}
         steps={sceneSteps}
         buttonLabel="Request a project"
+        labels={labels(en)}
       />,
       "en",
     );
 
     expect(english).toContain("Skip animation");
     expect(english).toContain(en.HomePage.sceneTitle);
-    expect(english).toContain(">Request a project</a>");
+    expect(english).toContain("Step 1 of 6");
+    expect(textOf(english)).toContain("Request a project");
   });
 });
 
@@ -577,60 +700,66 @@ describe("Projects", () => {
   const html = render(<Projects projects={featuredProjects} />);
 
   it("is the target of the skip link and names itself by the h2", () => {
-    expect(html).toMatch(
-      /<section id="projekte" aria-labelledby="projekte-titel"/,
-    );
+    expect(html).toMatch(/^<section id="projekte"/);
+    expect(html).toContain('aria-labelledby="projekte-titel"');
     expect(tagWithId(html, "projekte-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain(de.HomePage.projectsTitle);
   });
 
   it("links to all projects", () => {
-    expect(html).toMatch(/href="\/referenzen"[^>]*>Alle Referenzen ansehen</);
+    expect(html).toMatch(
+      /<a href="\/referenzen"[^>]*>.*?Alle Referenzen ansehen/,
+    );
   });
 
-  it("has one large card (h3 step) and two small ones (h4 step), each with its picture", () => {
-    expect(count(html, /<h3 /g)).toBe(3);
-    expect(count(html, /class="[^"]*text-h3[^"]*"/g)).toBe(1);
-    expect(count(html, /class="[^"]*text-h4[^"]*"/g)).toBe(2);
-    expect(visuals(html)).toHaveLength(3);
-    expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
+  it("is a composition, not a row: a wide card, an upright one a step lower, a wide one moved in", () => {
+    const cards = html.match(/<a href="\/referenzen\/[^"]+"[^>]*>/g) ?? [];
+
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toContain("md:col-span-7");
+    expect(cards[1]).toContain("md:col-span-4");
+    expect(cards[1]).toContain("md:mt-28");
+    expect(cards[2]).toContain("md:col-span-6");
+    expect(cards[2]).toContain("md:col-start-3");
   });
 
-  it("draws the pictures in code, decorative, in the frames of the photos before", () => {
-    const [large, ...small] = visuals(html);
+  it("takes the photos of the projects from the registry, the upright one beside the first", () => {
+    // Kitchen (8, wide), door (11, upright), wardrobe under the slope (9, wide).
+    expect(photos(html)).toEqual([8, 11, 9]);
+    expect(images(html).map(altOf)).toEqual([
+      de.Photos["08"],
+      de.Photos["11"],
+      de.Photos["09"],
+    ]);
+    const frames = html.match(/<span [^>]*data-photo="\d+"[^>]*>/g) ?? [];
+    expect(frames[0]).toContain("aspect-3/2");
+    expect(frames[1]).toContain("aspect-4/5");
+  });
 
-    expect(images(html)).toEqual([]);
-    for (const frame of visuals(html)) {
-      expect(frame).toContain('aria-hidden="true"');
+  it("makes each card one link with an h3 and opens it once", () => {
+    const cards =
+      html.match(/<a href="\/referenzen\/[^"]+"[^>]*>.*?<\/a>/g) ?? [];
+
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card).toContain('data-motion="open"');
+      expect(count(card, /<h3 /g)).toBe(1);
+      expect(count(card, /<img /g)).toBe(1);
     }
-    expect(html).not.toContain('role="img"');
-    expect(html).not.toContain(de.Visuals.kueche);
-    expect(large).toContain("h-80 md:h-130");
-    expect(small).toHaveLength(2);
-    for (const frame of small) {
-      expect(frame).toContain("h-52.5");
-    }
   });
 
-  it("stands the two small cards side by side in 4:3 on a tablet, stacked from lg", () => {
-    expect(html).toContain("md:grid-cols-2 lg:grid-cols-1");
-    const [, ...small] = visuals(html);
-    for (const frame of small) {
-      expect(frame).toContain(
-        "md:aspect-4/3 md:h-auto lg:aspect-auto lg:h-52.5",
-      );
-    }
-  });
-
-  it("writes the facts with the duration", () => {
+  it("writes the facts with the duration over a dimension line", () => {
     expect(html).toContain("Einfamilienhaus, 2025, 9 Wochen");
     expect(html).toContain("Altbau, 2024, 8 Wochen");
+    expect(count(html, /mass-line/g)).toBe(3);
   });
 
   it("keeps the section, the skip link's target, without projects", () => {
-    const empty = render(<Projects projects={[]} />);
+    const none = render(<Projects projects={[]} />);
 
-    expect(empty).toContain('id="projekte"');
-    expect(empty).not.toContain("<h3");
+    expect(none).toMatch(/^<section id="projekte"/);
+    expect(none).not.toContain('href="/referenzen/');
+    expect(photos(none)).toEqual([]);
   });
 });
 
@@ -639,23 +768,36 @@ describe("Process", () => {
     <Process steps={processSteps} note={de.HomePage.processNote} />,
   );
 
-  it("is a Moos band named by the h2 from messages", () => {
-    expect(html).toMatch(/<section aria-labelledby="ablauf-titel"/);
-    expect(classesOf(html)).toContain("bg-moos");
+  it("is the dark band of the workshop, named by the h2 from messages", () => {
+    const section = html.match(/^<section [^>]*>/)?.[0] ?? "";
+
+    expect(section).toContain('aria-labelledby="ablauf-titel"');
+    expect(section).toContain("bg-nacht");
+    expect(section).toContain("text-papier");
+    expect(section).toContain("focus-ring-light");
     expect(tagWithId(html, "ablauf-titel")).toMatch(/^<h2 /);
-    expect(html).toMatch(/<h2 id="ablauf-titel"[^>]*>So läuft Ihr Auftrag</);
+    expect(textOf(html)).toContain(de.Process.title);
   });
 
-  it("lists four steps, each a number, an h3 and a text", () => {
-    expect(count(html, /<li /g)).toBe(4);
-    expect(count(html, /<h3 /g)).toBe(4);
-    expect(count(html, /aria-hidden="true"[^>]*>[1-4]</g)).toBe(4);
-    expect(html).toContain("Aufmaß vor Ort");
+  it("shows the wall of tools across the window, on a dark ground", () => {
+    expect(photos(html)).toEqual([18]);
+    expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["18"]);
+    expect(images(html)[0]).toContain('sizes="100vw"');
+    expect(html).toMatch(/data-motion="open"[^>]*data-photo="18"/);
   });
 
-  it("ends with the duration and the request button", () => {
-    expect(html).toContain("vergehen meist 8 bis 10 Wochen");
-    expect(html).toMatch(/href="\/anfrage"[^>]*>Projekt anfragen</);
+  it("lists four steps, each a number with a dimension line, an h3 and a text", () => {
+    expect(count(html, /<li>/g)).toBe(4);
+    expect(html).toMatch(/>01<\/span><span [^>]*mass-line/);
+    expect(html).toMatch(/<h3 class="text-h3">Aufmaß vor Ort<\/h3>/);
+    expect(html).toContain("Montage.");
+  });
+
+  it("says how long it takes and ends with the request button", () => {
+    expect(html).toContain(de.HomePage.processNote);
+    expect(html.indexOf('href="/anfrage"')).toBeGreaterThan(
+      html.indexOf("</ol>"),
+    );
   });
 });
 
@@ -664,66 +806,54 @@ describe("Jobs", () => {
     <Jobs
       title="Wir suchen Verstärkung"
       paragraphs={["Für Werkstatt und Montage suchen wir Verstärkung."]}
-      visual="werkbank"
       jobs={jobs}
     />,
   );
 
-  it("names itself by the h2 from Payload and puts the picture before the text", () => {
+  it("names itself by the h2 from Payload and puts the photo before the text", () => {
     expect(html).toContain('aria-labelledby="jobs-titel"');
-    expect(html).toMatch(/<h2 id="jobs-titel"[^>]*>Wir suchen Verstärkung</);
-    expect(html.indexOf("visual-frame")).toBeLessThan(html.indexOf("<h2"));
-    expect(html).toContain("Für Werkstatt und Montage");
+    expect(tagWithId(html, "jobs-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain("Wir suchen Verstärkung");
+    expect(html.indexOf("data-photo")).toBeLessThan(html.indexOf("<h2"));
   });
 
-  it("draws the motif as an image with its caption, in a 4:3 frame", () => {
-    const [frame] = visuals(html);
-
-    expect(images(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(frame).toContain("aspect-4/3 min-w-0 flex-[5_1_340px]");
+  it("shows photo 3 with its alt text, opening once", () => {
+    expect(photos(html)).toEqual([3]);
+    expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["03"]);
+    expect(html).toMatch(/data-motion="open"[^>]*data-photo="3"/);
   });
 
   it("lists the open positions as links with type, start and pay", () => {
-    expect(count(html, /<li /g)).toBe(3);
-    expect(html).toContain('href="/karriere/schreiner"');
-    expect(html).toContain('href="/karriere/ausbildung-schreiner"');
-    expect(html).toContain("Vollzeit, ab sofort, 19–23 € pro Stunde");
-    expect(html).toContain("Ausbildung, September 2027, 1. Jahr 900 €");
-    // One arrow per position; the picture before the list has drawings of its own.
-    expect(count(html.slice(html.indexOf("<ul")), /<svg /g)).toBe(3);
+    const items = html.match(/<li [^>]*>.*?<\/li>/g) ?? [];
+
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain('<a href="/karriere/schreiner"');
+    expect(textOf(items[0] ?? "")).toContain("Schreiner (m/w/d)");
+    expect(textOf(items[0] ?? "")).toContain("Vollzeit");
+    expect(textOf(items[0] ?? "")).toContain("ab sofort");
+    expect(textOf(items[2] ?? "")).toContain("Ausbildung");
+    expect(textOf(items[2] ?? "")).toContain("1. Jahr 900 €");
   });
 
   it('keeps "(m/w/d)" of each title on one line', () => {
-    // Firefox would break it after a slash.
-    for (const title of [
-      "Schreiner",
-      "Monteur für Möbel und Küchen",
-      "Ausbildung zum Schreiner",
-    ]) {
-      expect(html).toContain(
-        `>${title} <span class="whitespace-nowrap">(m/w/d)</span><`,
-      );
-    }
+    expect(
+      count(html, /<span class="whitespace-nowrap">\(m\/w\/d\)<\/span>/g),
+    ).toBe(3);
   });
 
   it("has the two buttons, the main one first", () => {
-    const all = html.indexOf(">Offene Stellen ansehen<");
-    const trial = html.indexOf(">Schnuppertag anfragen<");
+    const first = html.indexOf(de.HomePage.openJobsCta);
+    const second = html.indexOf(de.HomePage.trialDayCta);
 
-    expect(all).toBeGreaterThan(0);
-    expect(trial).toBeGreaterThan(all);
+    expect(first).toBeGreaterThan(-1);
+    expect(second).toBeGreaterThan(first);
   });
 
   it("keeps the buttons and drops the list without open positions", () => {
-    const none = render(
-      <Jobs title="Karriere" paragraphs={[]} visual={null} jobs={[]} />,
-    );
+    const none = render(<Jobs title="Karriere" paragraphs={[]} jobs={[]} />);
 
     expect(none).not.toContain("<ul");
-    expect(none).toContain(">Offene Stellen ansehen<");
+    expect(textOf(none)).toContain("Offene Stellen ansehen");
   });
 });
 
@@ -735,47 +865,31 @@ describe("AboutTeaser", () => {
         "Georg Tannrieder hat die Werkstatt 1989 in Wendelfing gegründet.",
         "Wir arbeiten im Umkreis von etwa 40 km.",
       ]}
-      visual="werkbank"
     />,
   );
 
   it("names itself by the h2 from Payload and shows both paragraphs", () => {
     expect(html).toContain('aria-labelledby="familie-titel"');
-    expect(html).toMatch(
-      /<h2 id="familie-titel"[^>]*>Familienbetrieb seit 1989</,
-    );
-    expect(count(html, /<p /g)).toBe(2);
+    expect(tagWithId(html, "familie-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain("Familienbetrieb seit 1989");
     expect(html).toContain("Georg Tannrieder hat die Werkstatt 1989");
+    expect(html).toContain("Wir arbeiten im Umkreis von etwa 40 km.");
   });
 
-  it("links to the about page and puts the picture after the text", () => {
-    expect(html).toMatch(/href="\/ueber-uns"[^>]*>Mehr über uns</);
-    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h2"));
+  it("links to the about page and puts the photo after the text", () => {
+    expect(html).toMatch(/<a href="\/ueber-uns"[^>]*>.*?Mehr über uns/);
+    expect(html.indexOf("data-photo")).toBeGreaterThan(html.indexOf("<h2"));
   });
 
-  it("draws the motif as an image with its caption, in the photo's frame", () => {
-    const [frame] = visuals(html);
-
-    expect(images(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.werkbank}"`);
-    expect(frame).toContain("h-72 min-w-0 flex-[6_1_420px] md:h-110");
-    expect(
-      render(
-        <AboutTeaser title="About us" paragraphs={[]} visual="werkbank" />,
-        "en",
-      ),
-    ).toContain(`alt="${en.Visuals.werkbank}"`);
-  });
-
-  it("keeps the empty frame, hidden from screen readers, without a motif", () => {
-    const [frame] = visuals(
-      render(<AboutTeaser title="Über uns" paragraphs={[]} visual={null} />),
+  it("shows photo 2 with its alt text in the language of the page", () => {
+    const english = render(
+      <AboutTeaser title="About us" paragraphs={[]} />,
+      "en",
     );
 
-    expect(frame).toContain('aria-hidden="true"');
-    expect(frame).not.toContain('role="img"');
+    expect(photos(html)).toEqual([2]);
+    expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["02"]);
+    expect(altOf(images(english)[0] ?? "")).toBe(en.Photos["02"]);
   });
 });
 
@@ -784,15 +898,15 @@ describe("Testimonials", () => {
 
   it("names itself by the h2 from messages", () => {
     expect(html).toContain('aria-labelledby="stimmen-titel"');
-    expect(html).toMatch(/<h2 id="stimmen-titel"[^>]*>Was Kunden sagen</);
+    expect(tagWithId(html, "stimmen-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain(de.HomePage.testimonialsTitle);
   });
 
   it("shows the quotes with German quotation marks and an author each", () => {
     expect(count(html, /<figure /g)).toBe(3);
     expect(count(html, /<blockquote>/g)).toBe(3);
-    expect(count(html, /<figcaption /g)).toBe(3);
     expect(html).toContain("„Die Küche passt auf den Zentimeter.“");
-    expect(html).toContain("Familie K., Einfamilienhaus");
+    expect(html).toMatch(/<figcaption [^>]*>.*?Familie K., Einfamilienhaus/);
   });
 
   it("uses English quotation marks on /en", () => {
@@ -802,8 +916,12 @@ describe("Testimonials", () => {
   });
 
   it("has columns only from lg, so no quote stands alone in a row below", () => {
-    expect(html).toContain("lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]");
-    expect(html).not.toMatch(/[" ](md:)?grid-cols-/);
+    const columns = classesOf(html).filter((name) =>
+      name.includes("grid-cols"),
+    );
+
+    expect(columns).toContain("lg:grid-cols-3");
+    expect(columns.filter((name) => /^(sm|md):/.test(name))).toEqual([]);
   });
 
   it("is left out without testimonials", () => {
@@ -820,21 +938,22 @@ describe("Contact", () => {
     />,
   );
 
-  it("is a white band with a line, named by the h2, with the intro from messages", () => {
-    expect(html).toContain('aria-labelledby="kontakt-titel"');
-    expect(classesOf(html)).toEqual(
-      expect.arrayContaining(["bg-weiss", "border-t", "border-linie"]),
-    );
-    expect(html).toMatch(/<h2 id="kontakt-titel"[^>]*>Sprechen Sie mit uns</);
+  it("is a band with a line on top, named by the h2, with the intro from messages", () => {
+    const section = html.match(/^<section [^>]*>/)?.[0] ?? "";
+
+    expect(section).toContain('aria-labelledby="kontakt-titel"');
+    expect(section).toContain("border-t");
+    expect(section).toContain("border-linie");
+    expect(tagWithId(html, "kontakt-titel")).toMatch(/^<h2 /);
+    expect(textOf(html)).toContain(de.HomePage.contactTitle);
     expect(html).toContain(de.HomePage.contactIntro);
   });
 
   it("shows the phone as a tel: link at the top of the scale", () => {
-    const phone = html.match(/<a [^>]*href="tel:[^"]*"[^>]*>/)?.[0] ?? "";
+    const phone = html.match(/<a href="tel:\+498999998412"[^>]*>/)?.[0] ?? "";
 
-    expect(phone).toContain('href="tel:+498999998412"');
     expect(phone).toContain("text-tel-lg");
-    expect(html).toContain(">089 99998 412<");
+    expect(html).toContain(">089 99998 412</a>");
   });
 
   it("shows the e-mail on the .example domain and the address", () => {
@@ -844,18 +963,58 @@ describe("Contact", () => {
   });
 
   it("lists the opening hours from SiteSettings", () => {
-    expect(html).toMatch(/<h3 [^>]*>Öffnungszeiten</);
+    expect(textOf(html)).toContain(de.HomePage.contactHours);
     expect(count(html, /<dt /g)).toBe(2);
-    expect(html).toContain(">Mo–Do<");
-    expect(html).toContain(">7:00–16:30 Uhr<");
-    expect(
-      render(<Contact {...{ company, openingHours, serviceArea }} />, "en"),
-    ).toContain(">7:00–16:30<");
+    expect(html).toContain("7:00–16:30 Uhr");
   });
 
   it("ends with the area of work and the request button", () => {
-    expect(html).toContain("Umkreis von etwa 40 km um Wendelfing");
-    expect(html).toMatch(/href="\/anfrage"[^>]*>Projekt anfragen</);
+    expect(html).toContain("im Umkreis von etwa 40 km um Wendelfing");
+    expect(html).toMatch(/<a href="\/anfrage"[^>]*>.*?Projekt anfragen/);
+  });
+});
+
+describe("the photographs of the home page", () => {
+  const html = [
+    render(<Hero {...hero} />),
+    render(<Services services={services} />),
+    render(<Projects projects={featuredProjects} />),
+    render(<Process steps={processSteps} />),
+    render(<Jobs title="Wir suchen Verstärkung" paragraphs={[]} jobs={jobs} />),
+    render(<AboutTeaser title="Familienbetrieb" paragraphs={[]} />),
+  ].join("");
+
+  it("shows no photo twice", () => {
+    const shown = photos(html);
+
+    expect(shown).toHaveLength(11);
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
+  it("gives every photo an alt text and a list of widths, from our own domain", () => {
+    expect(images(html)).toHaveLength(11);
+    for (const image of images(html)) {
+      expect(altOf(image)).not.toBe("");
+      expect(image).toContain("sizes=");
+      expect(image).toMatch(/srcSet="\/_next\/image\?url=/);
+      expect(image).not.toMatch(/https?:/);
+    }
+  });
+
+  it("draws no picture in code any more", () => {
+    for (const name of [
+      "AboutTeaser",
+      "Hero",
+      "Jobs",
+      "Process",
+      "Projects",
+      "Services",
+    ]) {
+      const source = readFileSync(`src/components/home/${name}.tsx`, "utf8");
+
+      expect(source, name).not.toContain("CodeVisual");
+      expect(source, name).not.toContain("TiltVisual");
+    }
   });
 });
 
@@ -901,9 +1060,12 @@ describe("texts and files of the home sections", () => {
     for (const messages of [de, en]) {
       expect(messages.HomePage.skipAnimation).toBeTruthy();
       expect(messages.HomePage.servicesTitle).toBeTruthy();
-      expect(messages.HomePage.servicesIntro).toBeTruthy();
+      expect(messages.HomePage.statement).toContain("<em>");
+      expect(messages.HomePage.statementLabel).toBeTruthy();
       expect(messages.HomePage.sceneTitle).toBeTruthy();
       expect(messages.HomePage.sceneIntro).toBeTruthy();
+      expect(messages.HomePage.sceneStep).toContain("{current}");
+      expect(messages.HomePage.sceneImageAlt).toBeTruthy();
       expect(messages.HomePage.projectsTitle).toBeTruthy();
       expect(messages.HomePage.projectMeta).toContain("{duration}");
       expect(messages.HomePage.processNote).toBeTruthy();
@@ -918,15 +1080,11 @@ describe("texts and files of the home sections", () => {
     }
   });
 
-  it("has no picture file of the wardrobe left: it is drawn in code", () => {
+  it("keeps the frames of the scene with the scene's code, and no image code in the client section", () => {
     expect(existsSync("public/images/3d")).toBe(false);
-    expect(
-      [de, en].map((messages) => "sceneImageAlt" in messages.HomePage),
-    ).toEqual([false, false]);
     for (const file of ["WardrobeSection.tsx", "WardrobeStill.tsx"]) {
       const source = readFileSync(`src/components/wardrobe/${file}`, "utf8");
       expect(source, file).not.toContain("next/image");
-      expect(source, file).not.toContain("schrank-fertig");
     }
   });
 

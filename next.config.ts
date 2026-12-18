@@ -9,21 +9,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const __filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(__filename);
 
-/*
- * The style page /dev/stil in a production build, on the owner's own
- * machine only (session 74: the scroll is measured on the production build
- * too). `STIL_PAGE=true npm run build` builds it in; without the variable,
- * and always on Vercel (which sets VERCEL), the page is a 404 and neither
- * its code nor its fonts and photographs are part of the build. The value
- * is written into the code at build time, so `next start` cannot switch
- * the page on in a build that was made without it.
- */
-const stilPage =
-  process.env.STIL_PAGE?.trim() === "true" && !process.env.VERCEL ? "true" : "";
-
 const nextConfig: NextConfig = {
   agentRules: false,
-  env: { STIL_PAGE: stilPage },
   experimental: {
     /*
      * Off: Next.js guesses the route of a link it has not asked the
@@ -42,12 +29,25 @@ const nextConfig: NextConfig = {
     optimisticRouting: false,
   },
   images: {
-    // BRIEF.md section 3: AVIF first (smaller), WebP for browsers without it.
+    // AVIF first (smaller), WebP for browsers without it.
     formats: ["image/avif", "image/webp"],
-    // No photos: the pictures are drawn in code (AGENTS.md rule 5) and the
-    // logo mark is an SVG next/image does not optimize. An empty list keeps
-    // /_next/image closed to every path; add one here if photos come back.
+    /*
+     * The photographs (AGENTS.md rule 5) are static imports of
+     * src/assets/photos, which Next.js always lets /_next/image resize.
+     * The empty list keeps it closed to every other path of the site.
+     */
     localPatterns: [],
+    /*
+     * The widths a photo is served at: from a card on a phone (384) to the
+     * first screen on a large display (2560, the width of the masters). A
+     * short list keeps the srcset in the HTML short and the number of
+     * resized files small.
+     */
+    deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
+    imageSizes: [384, 512],
+    qualities: [60, 75],
+    // The masters only change with a build, which gives them a new name.
+    minimumCacheTTL: 2_678_400,
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

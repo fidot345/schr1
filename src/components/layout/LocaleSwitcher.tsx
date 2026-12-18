@@ -40,8 +40,9 @@ type LocaleSwitcherProps = {
 };
 
 /**
- * DE | EN as in the mockup (01a): 16px, the current language bold and
- * Graphit, the other one a Schiefer link, a Linie bar between them.
+ * DE | EN in the colours of the bar it stands in (--bar-*, HeaderBar): the
+ * current language in its ink and medium, the other one a quieter link, a
+ * thin bar between them.
  * The current language is plain text, the other one a link. The link's name
  * starts with what it shows ("EN – English"), so voice control finds it by
  * "EN" too (WCAG 2.5.3).
@@ -73,12 +74,12 @@ export function LocaleSwitcher({
   return (
     <nav
       aria-label={label ?? t("label")}
-      className={cn("flex items-center gap-2 text-small", className)}
+      className={cn("flex items-center gap-2 text-label", className)}
     >
       {routing.locales.map((code, index) => (
         <Fragment key={code}>
           {index > 0 ? (
-            <span aria-hidden="true" className="text-linie">
+            <span aria-hidden="true" className="text-(--bar-muted)">
               |
             </span>
           ) : null}
@@ -86,7 +87,7 @@ export function LocaleSwitcher({
             <span
               lang={code}
               aria-current="true"
-              className="py-3 font-bold text-graphit"
+              className="py-3 text-(--bar-ink)"
             >
               <span aria-hidden="true">{t(`short.${code}`)}</span>
               <span className="sr-only">{t(`name.${code}`)}</span>
@@ -101,7 +102,7 @@ export function LocaleSwitcher({
                 short: t(`short.${code}`),
                 name: t(`name.${code}`),
               })}
-              className="py-3 text-schiefer no-underline hover:text-tannengruen-dunkel hover:underline"
+              className="py-3 font-normal text-(--bar-muted) no-underline hover:text-(--bar-ink) hover:underline"
             >
               {t(`short.${code}`)}
             </NextLink>

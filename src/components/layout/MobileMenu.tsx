@@ -44,10 +44,11 @@ type MobileMenuProps = {
 /**
  * The phone menu below xl, docs/REDESIGN.md, session 3. Not in the mockup.
  *
- * A modal <dialog> over the whole screen on Papier. Its top row is the
- * header's row: the logo and a "Schließen" button in the place of "Menü".
- * Below come the menu items in h3, the language switcher and the request
- * button.
+ * A modal <dialog> over the whole screen on Papier, in the colours of the
+ * paper bar whatever the header behind it looks like (bar-solid). Its top
+ * row is the header's row: the logo and a "Schließen" button in the place
+ * of "Menü". Below come the menu items, large and light, the language
+ * switcher and the request button.
  *
  * showModal() makes the page behind inert and puts the dialog in the top
  * layer. Esc closes it. Tab cycles inside it. The page does not scroll:
@@ -160,7 +161,7 @@ export function MobileMenu({ home, children }: MobileMenuProps) {
         onClose={onClose}
         onKeyDown={onKeyDown}
         onClick={closeOnLink}
-        className="m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain border-0 bg-papier p-0 text-graphit xl:hidden"
+        className="bar-solid m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain border-0 bg-papier p-0 text-graphit [--focus-ring-color:var(--color-tannengruen)] xl:hidden"
       >
         <div className="flex min-h-(--header-height) items-center border-b border-linie">
           <Container className="flex w-full items-center justify-between gap-8 max-md:pr-4">

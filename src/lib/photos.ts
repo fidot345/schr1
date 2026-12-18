@@ -12,8 +12,8 @@ import type { VisualMotif } from "./visuals";
  * and height here are those of the master; tests/unit/photos.test.ts keeps
  * them in step with the files.
  *
- * The site does not use the registry yet: the pages are connected in B2
- * and B3. Until then only /dev/stil reads it.
+ * The home page takes its photos from here (B2); the other pages follow
+ * in B3.
  */
 
 export const PHOTO_NUMBERS = [

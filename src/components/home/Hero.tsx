@@ -1,61 +1,68 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
-import { TiltVisual } from "@/components/ui/TiltVisual";
+import { Photo } from "@/components/ui/Photo";
+import { TextLink } from "@/components/ui/TextLink";
+import { Words } from "@/components/ui/Words";
 import type { HomeContent } from "@/lib/content";
+import { blockPhoto } from "@/lib/photos";
 
-type HeroProps = HomeContent["hero"];
+type HeroProps = Pick<HomeContent["hero"], "title" | "text" | "facts">;
 
 /**
- * The first screen, mockup 01b and 04. From lg the text is on the left and
- * the picture on the right, bottom edges level. Below lg everything is one
- * column with the picture first; on the phone it runs edge to edge without
- * rounding and without side borders, right under the header. The picture
- * is drawn in code and tilts a little under the mouse (TiltVisual); the
- * motif comes from the admin panel. It stands alone, so it is an image
- * with its caption. Without facts in the
- * admin panel the line of facts under it falls away.
+ * The first screen (Fedor's decision 11): a dark field under the header,
+ * which lies clear over it (HeaderBar). From lg the title stands on the
+ * left, on the dark, and photo 1 fills the right; on a phone and a tablet
+ * the photo is on top and the text under it. The geometry and the shade
+ * are hero-field, hero-photo and hero-shade in globals.css. The photo is
+ * the page's largest picture: fetched first, never lazily.
+ *
+ * Under the field, on paper again, the line of facts; the first words of
+ * each fact are one of the two places of the serif italic. Without facts
+ * in the admin panel the line falls away.
  */
-export function Hero({ title, text, visual, facts }: HeroProps) {
+export function Hero({ title, text, facts }: HeroProps) {
   const t = useTranslations("HomePage");
 
   return (
-    <Section labelledBy="hero-titel" topSpace="none" className="md:pt-14">
-      <Container
-        data-motion="enter-stagger"
-        className="flex flex-col gap-6 lg:flex-row lg:items-end lg:gap-12"
-      >
-        <div className="min-w-0 max-w-135 lg:flex-[1_1_400px] lg:pb-2">
-          <h1 id="hero-titel" className="font-display text-display">
-            {title}
-          </h1>
-          <p className="mt-3.5 text-lead md:mt-6">{text}</p>
-          <div className="mt-5.5 flex flex-col gap-3 md:mt-9 md:flex-row md:gap-4">
-            <ButtonLink href="/anfrage" className="w-full md:w-auto">
-              {t("requestCta")}
-            </ButtonLink>
-            <ButtonLink
-              href="/karriere"
-              variant="secondary"
-              className="w-full md:w-auto"
-            >
-              {t("jobsCta")}
-            </ButtonLink>
-          </div>
-        </div>
-        <TiltVisual
-          motif={visual}
-          frameClassName="-mx-gutter order-first h-67.5 min-w-0 max-md:rounded-none max-md:border-x-0 md:mx-0 lg:order-none lg:h-140 lg:flex-[1.4_1_520px]"
+    <section aria-labelledby="hero-titel" className="-mt-(--header-height)">
+      <div className="hero-field focus-ring-light bg-nacht text-papier [--link-rest:var(--color-stein)] [--photo-ground:var(--color-nacht)]">
+        <Photo
+          photo={blockPhoto("homeHero")}
+          sizes="(min-width: 64rem) 66vw, 100vw"
+          className="hero-photo"
+          first
         />
-      </Container>
+        <div aria-hidden="true" className="hero-shade" />
+        <Container className="row-start-2 grid w-full gap-6 pt-7 pb-11 lg:row-start-1 lg:gap-9 lg:self-end lg:pt-[calc(var(--header-height)+2rem)] lg:pb-16">
+          <h1
+            id="hero-titel"
+            data-motion="enter-words"
+            className="text-display lg:max-w-[7.5em]"
+          >
+            <Words text={title} />
+          </h1>
+          <div
+            data-motion="enter"
+            className="grid max-w-124 gap-6 [--motion-index:2] lg:gap-9"
+          >
+            <p className="text-lead">{text}</p>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+              <ButtonLink href="/anfrage" variant="light" arrow>
+                {t("requestCta")}
+              </ButtonLink>
+              <TextLink href="/karriere">{t("jobsCta")}</TextLink>
+            </div>
+          </div>
+        </Container>
+      </div>
 
       {facts.length > 0 ? (
-        <Container data-motion="enter" className="mt-10">
-          <ul className="flex flex-wrap gap-x-14 gap-y-4 border-t border-linie pt-6 text-ui text-schiefer">
+        <Container data-motion="enter" className="[--motion-index:3]">
+          <ul className="grid gap-x-12 gap-y-1.5 border-b border-linie py-7 text-small text-schiefer md:min-h-24 md:grid-cols-[repeat(3,auto)] md:items-center md:justify-between md:py-6 md:text-ui">
             {facts.map((fact) => (
               <li key={fact.id}>
-                <strong className="font-bold text-graphit">
+                <strong className="serif-italic text-[1.32em] leading-none text-graphit">
                   {fact.highlight}
                 </strong>{" "}
                 {fact.text}
@@ -64,6 +71,6 @@ export function Hero({ title, text, visual, facts }: HeroProps) {
           </ul>
         </Container>
       ) : null}
-    </Section>
+    </section>
   );
 }

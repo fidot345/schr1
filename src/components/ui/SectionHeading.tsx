@@ -1,38 +1,91 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import type { AppHref } from "./AppLink";
 import { TextLink } from "./TextLink";
+import { Words } from "./Words";
 
 type SectionHeadingProps = {
   /** The id the Section points at with aria-labelledby. */
   id: string;
   title: string;
-  /** A sentence under the title, in Schiefer. */
+  /** A sentence with the title: under it, or beside it with `introBeside`. */
   intro?: string;
-  /** A link at the right edge of the title row, "Alle Referenzen ansehen" (01e). */
-  link?: { href: AppHref; label: string };
+  /** The intro stands in the right column, at the foot of the title. */
+  introBeside?: boolean;
+  /** A link at the right end of the head, "Alle Referenzen ansehen". */
+  link?: { href: AppHref; label: string; arrow?: boolean | "down" };
+  /** On a dark band the intro is Stein, not Schiefer. */
+  dark?: boolean;
   className?: string;
-  /** Appears as it scrolls into view; at rest without it (src/lib/motion.ts). */
+  /**
+   * The lines of the title rise in as it scrolls into view and the rest
+   * follows; at rest without it (src/lib/motion.ts).
+   */
   reveal?: boolean;
+  /** More under the title and the intro, in the title's column. */
+  children?: ReactNode;
 };
 
-/** The h2 of a section with its introduction and a link (01c, 01e). */
+/**
+ * The head of a section: its h2, large and light, with an introduction and
+ * a link. From 896px the head has two columns, the title on the left and
+ * the link (or the intro) at the right end, at the foot of the title.
+ */
 export function SectionHeading({
   id,
   title,
   intro,
+  introBeside = false,
   link,
+  dark = false,
   className,
   reveal = false,
+  children,
 }: SectionHeadingProps) {
+  const introText = intro ? (
+    <p
+      data-motion={reveal ? "reveal" : undefined}
+      className={cn(
+        "max-w-[32em] text-lead",
+        dark ? "text-stein" : "text-schiefer",
+        !introBeside && "mt-4",
+      )}
+    >
+      {intro}
+    </p>
+  ) : null;
+  const beside = link ?? (introBeside ? intro : undefined);
+
   return (
-    <div className={className} data-motion={reveal ? "reveal" : undefined}>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 id={id} className="font-display text-h2">
-          {title}
+    <div
+      className={cn(
+        "grid gap-x-12 gap-y-5",
+        beside && "min-[56rem]:grid-cols-[7fr_5fr] min-[56rem]:items-end",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        <h2
+          id={id}
+          data-motion={reveal ? "lines" : undefined}
+          className="text-h2"
+        >
+          <Words text={title} />
         </h2>
-        {link ? <TextLink href={link.href}>{link.label}</TextLink> : null}
+        {introBeside ? null : introText}
+        {children}
       </div>
-      {intro ? (
-        <p className="mt-4 max-w-[36em] text-pretty text-schiefer">{intro}</p>
+      {link ? (
+        <div
+          data-motion={reveal ? "reveal" : undefined}
+          className="min-[56rem]:justify-self-end"
+        >
+          <TextLink href={link.href} arrow={link.arrow ?? true}>
+            {link.label}
+          </TextLink>
+        </div>
+      ) : introBeside ? (
+        introText
       ) : null}
     </div>
   );
