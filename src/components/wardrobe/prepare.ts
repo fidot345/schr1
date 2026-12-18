@@ -266,6 +266,9 @@ export async function filteredLight(
     await builtOrLate(Promise.allSettled(building));
     // What the filter asks the graphics process is answered at once.
     await graphicsDone(gl.getContext());
+    // The real run draws the cube and blurs it: not into a scroll that
+    // began while the shaders were built.
+    await atRest();
   }
   try {
     return filter.fromCubemap(cube, dry);

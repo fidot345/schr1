@@ -1,13 +1,13 @@
 import gsap from "gsap";
 import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { placePart } from "@/components/wardrobe/flight";
 import {
   CAMERA,
   type CanvasShape,
   cameraAt,
   fovFor,
   PARTS,
-  placePart,
   type Vec3,
 } from "@/components/wardrobe/parts";
 import { buildTimeline, createMotion } from "@/components/wardrobe/storyboard";

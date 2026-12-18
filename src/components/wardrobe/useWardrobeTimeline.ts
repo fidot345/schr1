@@ -1,11 +1,11 @@
 import { useGSAP } from "@gsap/react";
-import { invalidate } from "@react-three/fiber";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -17,8 +17,9 @@ import { buildTimeline, createMotion, type WardrobeMotion } from "./storyboard";
 /*
  * The scroll side of the only GSAP code of the site, BRIEF.md section 4
  * "Как это устроено технически"; the storyboard itself is storyboard.ts.
- * It comes with the 3D scene, so GSAP is not part of the first load of the
- * home page.
+ * It comes when the visitor heads for the scene (ScenePin), so GSAP is not
+ * part of the first load of the home page; and it comes without three and
+ * fiber, so the pin is there long before the scene (session 76).
  */
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 // The scene does not jump when the phone hides its address bar.
@@ -66,14 +67,21 @@ export type WardrobeTimeline = {
    * moves again in the next frame of the page. Stays the same function.
    */
   moving: () => boolean;
+  /**
+   * Tells `changed` whenever the timeline has moved `motion`, until the
+   * returned function is called. The scene asks its canvas for a frame
+   * then. Stays the same function.
+   */
+  onChange: (changed: () => void) => () => void;
 };
 
 /**
  * The scroll drives the scene: one of `pins` stays on screen while one GSAP
  * timeline, scrubbed by ScrollTrigger, moves the returned `motion`. Every
- * update of the timeline asks the canvas for a frame (frameloop "demand"),
- * and `moving` tells the scene that the next frame of the page brings
- * another one (ScrollPace in WardrobeScene.tsx).
+ * update of the timeline is told to who listens (`onChange`: the scene asks
+ * its canvas for a frame, frameloop "demand"), and `moving` tells the scene
+ * that the next frame of the page brings another one (ScrollPace in
+ * WardrobeScene.tsx). The returned object stays the same.
  * `onStep` hears the step under way when it changes; it has to stay the
  * same function (a state setter), and `pins` the same object, or the
  * timeline is built anew.
@@ -101,6 +109,15 @@ export function useWardrobeTimeline(
     () => trigger.current?.getTween()?.isActive() ?? false,
     [],
   );
+  // Who hears that the timeline has moved: the scene, once it is there.
+  const listeners = useRef(new Set<() => void>());
+  const onChange = useCallback((changed: () => void) => {
+    const heard = listeners.current;
+    heard.add(changed);
+    return () => {
+      heard.delete(changed);
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -186,8 +203,11 @@ export function useWardrobeTimeline(
             onStep(step);
           }
         };
+        const tell = () => {
+          for (const changed of listeners.current) changed();
+        };
         timeline.eventCallback("onUpdate", () => {
-          invalidate();
+          tell();
           report();
         });
         report();
@@ -196,7 +216,7 @@ export function useWardrobeTimeline(
         return () => {
           ScrollTrigger.removeEventListener("refresh", keepView);
           trigger.current = null;
-          invalidate();
+          tell();
         };
       });
 
@@ -216,5 +236,8 @@ export function useWardrobeTimeline(
     };
   }, [lenis]);
 
-  return { motion, moving };
+  return useMemo(
+    () => ({ motion, moving, onChange }),
+    [motion, moving, onChange],
+  );
 }

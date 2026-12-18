@@ -76,7 +76,7 @@ export function readLab(search: string): LabChoice {
     const cut = part.indexOf("-");
     const name = part.slice(0, cut);
     const to = part.slice(cut + 1);
-    if (name === "lenis" && (to === "off" || to in LENIS_FEEL)) {
+    if (name === "lenis" && (to === "off" || Object.hasOwn(LENIS_FEEL, to))) {
       choice.lenis = to as LabChoice["lenis"];
     } else if (name === "scene" && ["rest", "once", "off"].includes(to)) {
       choice.scene = to as LabChoice["scene"];

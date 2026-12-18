@@ -31,6 +31,7 @@ test("no file of the build carries the panel of the lab", () => {
 test("an address with a choice of the lab leaves the site as it is", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.goto("/?lab=lenis-off.reveal-off.hover-off.scene-off");
 
   await expect(page.locator(`[${PANEL}]`)).toHaveCount(0);
@@ -40,4 +41,8 @@ test("an address with a choice of the lab leaves the site as it is", async ({
   await expect(
     page.locator('[data-motion-state="waiting"]').first(),
   ).toBeAttached();
+  // The 3D scene comes to its section.
+  const section = page.locator('section[aria-labelledby="szene-titel"]');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator("canvas")).toBeAttached({ timeout: 20_000 });
 });

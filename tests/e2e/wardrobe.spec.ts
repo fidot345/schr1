@@ -770,8 +770,63 @@ test.describe("opened below the section", () => {
   }
 });
 
+test.describe("scrolled into the section without a pause", () => {
+  /*
+   * The pin comes as the visitor heads for the section; the 3D code, the
+   * canvas and all that is heavy wait until the page stands (session 76).
+   * With the pin left to that pause too, the window was past the start of
+   * the pin when it came, and the story began at its last step.
+   */
+  test("finds the panel pinned with the picture, and gets the scene at the first pause, at the step the scroll has reached", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const scripts = watchScripts(page);
+    await page.goto("/");
+    await expect(page.locator("html.lenis")).toBeAttached();
+    await page.mouse.move(720, 450);
+
+    // On and on, 600 px a second, until the second step is under way.
+    const read = () =>
+      page.locator(SECTION).evaluate((section) => {
+        const panel = section.querySelector(".pin-spacer > div");
+        const items = [...section.querySelectorAll("ol > li")];
+        return {
+          pinned:
+            panel !== null && getComputedStyle(panel).position === "fixed",
+          step:
+            items.findIndex((item) => item.hasAttribute("aria-current")) + 1,
+          canvases: section.querySelectorAll("canvas").length,
+        };
+      });
+    let seen = await read();
+    for (let notch = 0; notch < 400 && seen.step < 2; notch += 1) {
+      await page.mouse.wheel(0, 30);
+      await page.waitForTimeout(50);
+      seen = await read();
+      // Not one frame of the scene's work while the page moves.
+      expect(seen.canvases, "no canvas while the page moves").toBe(0);
+    }
+    expect(seen.pinned, "the panel is pinned").toBe(true);
+    expect(seen.step, "the captions follow the scroll").toBe(2);
+    await expect(page.locator(PICTURE)).toBeAttached();
+    expect((await scripts()).scene, "no 3D code while the page moves").toEqual(
+      [],
+    );
+
+    // The hand rests: the scene takes the place of the picture, inside the
+    // pin, where the scroll has come to. Not at the finished wardrobe.
+    await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    const rested = await read();
+    expect(rested.pinned).toBe(true);
+    expect(rested.step).toBeGreaterThanOrEqual(2);
+    expect(rested.step).toBeLessThan(6);
+  });
+});
+
 test.describe("wheeled past the section", () => {
-  test("keeps what the visitor reads when the scene arrives while the page still glides", async ({
+  test("keeps what the visitor reads when the pin arrives while the page still glides", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -780,8 +835,9 @@ test.describe("wheeled past the section", () => {
     // Lenis has taken the wheel.
     await expect(page.locator("html.lenis")).toBeAttached();
     await page.mouse.move(720, 450);
-    // The 3D code is asked for with the first scroll. A slow network brings
-    // it when the visitor is long past the section: hold it back until then.
+    // The code of the pin is asked for with the first scroll. A slow network
+    // brings it when the visitor is long past the section: hold it back
+    // until then.
     let bring: () => void = () => {};
     const past = new Promise<void>((resolve) => {
       bring = resolve;
@@ -791,8 +847,11 @@ test.describe("wheeled past the section", () => {
       await route.continue();
     });
 
-    // Fast past the section: 2400 px of wheel in a fifth of a second. Lenis
-    // glides there for a second and more.
+    // Fast past the start of the pin: 2400 px of wheel in a fifth of a
+    // second. Lenis glides there for a second and more. The code is let go
+    // once the top of the panel is above the window: the pin is small and
+    // comes at once (session 76), and one that comes before the panel has
+    // reached the top of the window simply pins it there.
     for (let notch = 0; notch < 8; notch += 1) {
       await page.mouse.wheel(0, 300);
       await page.waitForTimeout(20);
@@ -800,17 +859,17 @@ test.describe("wheeled past the section", () => {
     await expect
       .poll(() =>
         page
-          .locator(SECTION)
-          .evaluate((section) => section.getBoundingClientRect().top),
+          .locator(`${SECTION} > div`)
+          .evaluate((panel) => panel.getBoundingClientRect().top),
       )
-      .toBeLessThan(-100);
+      .toBeLessThan(-20);
     expect(
       await page.locator(".pin-spacer").count(),
-      "the window is past the section before the scene is there",
+      "the window is past the start of the pin before the pin is there",
     ).toBe(0);
     bring();
 
-    // Gently on, so the page is still gliding when the scene arrives. Lenis
+    // Gently on, so the page is still gliding when the pin arrives. Lenis
     // keeps its own place of the window then: left alone, it put the window
     // back into the pin with its next frame (session 72).
     let arrived = false;
@@ -819,8 +878,10 @@ test.describe("wheeled past the section", () => {
       await page.waitForTimeout(100);
       arrived = (await page.locator(".pin-spacer").count()) > 0;
     }
-    expect(arrived, "the scene arrived within 20 seconds").toBe(true);
+    expect(arrived, "the pin arrived within 20 seconds").toBe(true);
     await wheelOn(page, 5);
+    // The pin, not the scene: that waits until the page stands (session 76).
+    await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
 
     // No frame had the panel held on screen, and the window is where it
     // was: past the pin, which now ends above the bottom of the window.
@@ -836,6 +897,38 @@ test.describe("wheeled past the section", () => {
           (spacer) => spacer.getBoundingClientRect().bottom <= innerHeight,
         ),
     ).toBe(true);
+  });
+});
+
+test.describe("the spacer of the pin", () => {
+  /*
+   * ScrollTrigger gives the spacer a width in whole pixels. In a window of
+   * a fractional width (1264.67 px: 1920 px of screen at a scale of 150 %,
+   * less the scrollbar) that was a third of a pixel more than the page,
+   * and the page got a horizontal scrollbar (session 76). No headless
+   * window has such a width, scripts/measure-width.mjs looks in the
+   * installed Chrome; here the section is given one.
+   */
+  test("is never wider than its section", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.locator(SECTION).scrollIntoViewIfNeeded();
+    const spacer = page.locator(`${SECTION} .pin-spacer`);
+    await expect(spacer).toBeAttached(SCENE_ARRIVES);
+
+    const widths = await page.locator(SECTION).evaluate((section) => {
+      section.style.width = "1000.4px";
+      const pinSpacer = section.querySelector<HTMLElement>(".pin-spacer");
+      return {
+        given: pinSpacer?.style.width,
+        spacer: pinSpacer?.getBoundingClientRect().width ?? 0,
+        section: section.getBoundingClientRect().width,
+      };
+    });
+    // The width ScrollTrigger wrote is the old one, of the whole window.
+    expect(widths.given).toBe("1440px");
+    expect(widths.spacer).toBeLessThanOrEqual(widths.section);
+    expect(widths.section).toBeCloseTo(1000.4, 1);
   });
 });
 

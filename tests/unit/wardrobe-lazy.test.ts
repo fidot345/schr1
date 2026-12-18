@@ -9,6 +9,11 @@ import { describe, expect, it } from "vitest";
  * alone: nothing it imports at once may import that code (session 40:
  * STEP_RANGES from parts.ts brought 100 KB of three into the home page and,
  * by the prefetch of its link, into every other page).
+ *
+ * The lazy scene is two pieces (session 76): the pin with its timeline
+ * (GSAP, ScenePin) comes as the visitor heads for the section, in the
+ * middle of a scroll, so it has to stay small; three and fiber come with
+ * the scene itself, once the page stands.
  */
 
 const SCENE_CODE = /^(three|@react-three\/.+|gsap|@gsap\/react)(\/.*)?$/;
@@ -63,12 +68,24 @@ describe("the 3D scene on the first load", () => {
   });
 
   it("finds the scene code where it is imported", () => {
-    const packages = packagesImportedAtOnce(
+    const scene = packagesImportedAtOnce(
       "src/components/wardrobe/WardrobeScene.tsx",
     );
+    const pin = packagesImportedAtOnce("src/components/wardrobe/ScenePin.tsx");
 
-    expect([...packages].filter((name) => SCENE_CODE.test(name))).toEqual(
-      expect.arrayContaining(["three", "@react-three/fiber", "gsap"]),
+    expect([...scene].filter((name) => SCENE_CODE.test(name))).toEqual(
+      expect.arrayContaining(["three", "@react-three/fiber"]),
     );
+    expect([...pin].filter((name) => SCENE_CODE.test(name))).toEqual(
+      expect.arrayContaining(["gsap", "@gsap/react"]),
+    );
+  });
+
+  it("keeps three and fiber out of the pin, which comes while the page moves", () => {
+    const pin = packagesImportedAtOnce("src/components/wardrobe/ScenePin.tsx");
+
+    expect(
+      [...pin].filter((name) => /^(three|@react-three\/.+)(\/.*)?$/.test(name)),
+    ).toEqual([]);
   });
 });

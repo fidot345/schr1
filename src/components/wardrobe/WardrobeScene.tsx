@@ -75,15 +75,12 @@ import {
   type SceneFailure,
   type SceneSetback,
 } from "./scene-failure";
-import type { SceneStep } from "./steps";
 import type { WardrobeMotion } from "./storyboard";
-import { useWardrobeTimeline, type WardrobePins } from "./useWardrobeTimeline";
+import type { WardrobeTimeline } from "./useWardrobeTimeline";
 
 type WardrobeSceneProps = {
-  /** What stays on screen while the wardrobe is built: the panel, or on a phone the scene with its caption. */
-  pins: WardrobePins;
-  /** Hears the step under way when it changes; a state setter. */
-  onStep: (step: SceneStep) => void;
+  /** The pin and the timeline the scroll drives, there before the scene (ScenePin). */
+  timeline: WardrobeTimeline;
   /** Called once the wardrobe with its textures is ready to draw, and again after each new build. */
   onReady: () => void;
   /** Called when the browser takes the WebGL context away: the scene waits to be built anew. */
@@ -600,13 +597,24 @@ function FrameWatch({
  * before it. Once the timeline has arrived, nothing asks any more: no frame
  * is drawn twice.
  *
- * Only for the scene that is shown. While its wood is still loading, the
- * canvas is not seen, and frames one after the other would be measured
- * (FrameWatch) with the hitches of the loading in them: a graphics card
- * would lose detail to a slow network.
+ * Only for the scene that is shown, and so is listening to the timeline.
+ * While its wood is still loading, the canvas is not seen, and frames one
+ * after the other would be measured (FrameWatch) with the hitches of the
+ * loading in them: a graphics card would lose detail to a slow network.
+ * And a visitor who scrolls on while the scene gets ready would have a
+ * canvas nobody sees drawn in full with every frame of the glide (session
+ * 76: the last steps wait until the page stands, however long that takes).
  */
-function ScrollPace({ moving }: { moving: () => boolean }) {
+function ScrollPace({ timeline }: { timeline: WardrobeTimeline }) {
   const invalidate = useThree((state) => state.invalidate);
+  const { moving, onChange } = timeline;
+
+  // Every move of the timeline asks for a frame, and so does coming here:
+  // the timeline may have moved since the frame the scene is shown with.
+  useEffect(() => {
+    invalidate();
+    return onChange(invalidate);
+  }, [onChange, invalidate]);
 
   useFrame(() => {
     if (moving()) invalidate();
@@ -874,13 +882,12 @@ function Wardrobe({
  * REBUILDS new builds the next setback is the end: the still picture.
  */
 export default function WardrobeScene({
-  pins,
-  onStep,
+  timeline,
   onReady,
   onLost,
   onFailure,
 }: WardrobeSceneProps) {
-  const { motion, moving } = useWardrobeTimeline(pins, onStep);
+  const { motion } = timeline;
   const [colors] = useState(readColors);
   // Only a phone or tablet starts lighter: a computer of 4 cores still
   // draws the brief's scene, real shadows included.
@@ -1066,7 +1073,7 @@ export default function WardrobeScene({
         style={STYLE}
       >
         <ContextWatch onLost={onContextLost} onRestored={buildAgain} />
-        {woodThere ? <ScrollPace moving={moving} /> : null}
+        {woodThere ? <ScrollPace timeline={timeline} /> : null}
         {measuring ? (
           <FrameWatch
             step={step}

@@ -65,6 +65,11 @@ describe("the choice in the address", () => {
       LAB_DEFAULTS,
     );
     expect(readLab("?lab=toString-off.constructor-on")).toEqual(LAB_DEFAULTS);
+    // Not a feel of Lenis, though every object has one of that name: the
+    // softness of the scroll would be a function.
+    expect(
+      readLab("?lab=lenis-toString.lenis-constructor.lenis-__proto__"),
+    ).toEqual(LAB_DEFAULTS);
   });
 });
 

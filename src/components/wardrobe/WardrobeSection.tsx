@@ -40,10 +40,14 @@ import {
   type SceneFailure,
 } from "./scene-failure";
 import { type SceneStep, STEP_RANGES } from "./steps";
+import type { WardrobeTimeline } from "./useWardrobeTimeline";
 import { SCENE_HEADING, WardrobeStill } from "./WardrobeStill";
 
-/** three, fiber, drei and GSAP: loaded only when the visitor heads for the section. */
-const WardrobeScene = dynamic(() => import("./WardrobeScene"), { ssr: false });
+/** GSAP and ScrollTrigger, the pin and the timeline: loaded when the visitor heads for the section. */
+const ScenePin = dynamic(() => import("./ScenePin"), { ssr: false });
+/** three, fiber and drei: fetched and run only once the page stands (useStart). */
+const sceneCode = () => import("./WardrobeScene");
+const WardrobeScene = dynamic(sceneCode, { ssr: false });
 
 /** The step of the finished wardrobe, where the button comes. */
 const LAST_STEP = STEP_RANGES.length;
@@ -130,12 +134,17 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
 
 /**
  * Whether the scene may start: the visitor heads for it (`heading`) and
- * the page stands (src/lib/standing.ts). Fetching the 3D code is nothing,
- * but running it for the first time, asking the browser for WebGL and
- * putting the canvas with its pin into the page are 50 to 70 ms each, and
- * in the middle of a glide each was a frame shown twice (session 76). So
- * they wait for the first pause of the scroll; until then the picture of
- * the scene stands in its place. Stays true.
+ * the page stands (src/lib/standing.ts). Running the 3D code for the first
+ * time and putting the canvas with its WebGL context into the page are 50
+ * to 70 ms each, and in the middle of a glide each was a frame shown twice
+ * (session 76). So the code is asked for at the first pause of the scroll,
+ * where it is run as it comes, and the scene starts at a pause too: the
+ * same one, or the next if the visitor has scrolled on while the code was
+ * on its way. Until then the picture of the scene stands in its place,
+ * pinned like the scene (ScenePin). Stays true.
+ *
+ * Code that did not come starts the scene all the same: the lazy
+ * component asks again and tells the boundary what it got.
  */
 function useStart(heading: boolean): boolean {
   const [started, setStarted] = useState(false);
@@ -146,8 +155,13 @@ function useStart(heading: boolean): boolean {
     const { scene } = labChoice();
     if (scene === "off") return;
     let gone = false;
-    const wait = scene === "once" ? Promise.resolve() : standing();
-    wait.then(() => {
+    const wait = async () => {
+      if (scene === "once") return;
+      await standing();
+      await sceneCode().catch(() => {});
+      await standing();
+    };
+    wait().then(() => {
       if (!gone) setStarted(true);
     });
     return () => {
@@ -181,8 +195,8 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The scene loads only once the visitor heads for it (useApproach)
- * and the page stands (useStart).
+ * only. The pin comes once the visitor heads for the section (useApproach,
+ * ScenePin), the scene itself once the page stands (useStart).
  * The first frame of the scene as a picture (WardrobePicture) stands in
  * for the scene until it has drawn that frame itself, and while a lost
  * WebGL context waits for the scene to be built anew.
@@ -218,7 +232,9 @@ export function WardrobeSection({
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
-  const near = useStart(useApproach(panel));
+  const heading = useApproach(panel);
+  const near = useStart(heading);
+  const [timeline, setTimeline] = useState<WardrobeTimeline | null>(null);
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -229,9 +245,12 @@ export function WardrobeSection({
     motionAllowed,
     expected,
   );
+  // Asked as soon as the visitor heads for the section, a screen before
+  // it: the still picture is another layout, and takes the place of the
+  // panel while that is still below the window. And before the pin.
   const graphics = useSyncExternalStore(
     noSubscription,
-    near ? graphicsNow : cardExpected,
+    heading ? graphicsNow : cardExpected,
     cardExpected,
   );
 
@@ -360,7 +379,16 @@ export function WardrobeSection({
                       canvas it shows back to the page and waits for it, and
                       the first frames are the heaviest (prepare.ts).
                     */}
-                    {near ? (
+                    {heading ? (
+                      <SceneBoundary onError={onSceneError}>
+                        <ScenePin
+                          pins={pins}
+                          onStep={setActiveStep}
+                          onTimeline={setTimeline}
+                        />
+                      </SceneBoundary>
+                    ) : null}
+                    {near && timeline ? (
                       <div
                         className={cn(
                           "absolute inset-0",
@@ -369,8 +397,7 @@ export function WardrobeSection({
                       >
                         <SceneBoundary onError={onSceneError}>
                           <WardrobeScene
-                            pins={pins}
-                            onStep={setActiveStep}
+                            timeline={timeline}
                             onReady={onReady}
                             onLost={onLost}
                             onFailure={fail}

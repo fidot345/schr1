@@ -81,7 +81,10 @@ export function PerfLab() {
     if (!choice) return;
     const address = addressOf(choice);
     if (address !== window.location.href) {
-      window.history.replaceState(window.history.state, "", address);
+      // No state of our own: Next then keeps its own and tells its router
+      // the new address. Given Next's state back, the router would not
+      // hear of it and would write the address without the choice again.
+      window.history.replaceState(null, "", address);
     }
   }, [choice, pathname]);
 
