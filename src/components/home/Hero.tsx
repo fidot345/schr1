@@ -32,6 +32,7 @@ export function Hero({ title, text, facts }: HeroProps) {
           sizes="(min-width: 64rem) 66vw, 100vw"
           className="hero-photo"
           first
+          drift
         />
         <div aria-hidden="true" className="hero-shade" />
         <Container className="row-start-2 grid w-full gap-6 pt-7 pb-11 lg:row-start-1 lg:gap-9 lg:self-end lg:pt-[calc(var(--header-height)+2rem)] lg:pb-16">

@@ -46,7 +46,8 @@ type PageIntroProps = {
  * the right, top edges level — and below lg the photo on top, as on the
  * home page. The title comes in word by word, the rest rises in after it
  * (AGENTS.md rule 13: by CSS alone, from the first frame); the photo
- * stands, as the home page's does. Without a photo the text takes the
+ * lags a little behind the page as it is scrolled away, as the home
+ * page's does (Photo drift, decision 13). Without a photo the text takes the
  * width it reads well at.
  */
 export function PageIntro({
@@ -88,6 +89,7 @@ export function PageIntro({
               photoClassName,
             )}
             first
+            drift
           />
         ) : null}
         <div

@@ -50,6 +50,14 @@ describe("the choice in the address", () => {
     expect(readLab(`?lab=${value}`)).toEqual(choice);
   });
 
+  it("turns the drift of the photos off (decision 13, session 78)", () => {
+    expect(readLab("?lab=parallax-off")).toEqual({
+      ...LAB_DEFAULTS,
+      parallax: false,
+    });
+    expect(writeLab({ ...LAB_DEFAULTS, parallax: false })).toBe("parallax-off");
+  });
+
   it("reads every way of the scene", () => {
     for (const scene of ["rest", "once", "off"] as const) {
       expect(readLab(`?lab=scene-${scene}`).scene).toBe(scene);

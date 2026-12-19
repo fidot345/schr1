@@ -193,6 +193,13 @@
   --motion-arrive: 0.18em;
   --motion-word-delay: 25ms;
   --motion-answer: 450ms;
+  /*
+   * The drift of a photo (decision 13): the share of its frame's height
+   * the photo has to spare above and below. It lags by twice that, 8 % of
+   * the frame, from the moment the frame comes into the window until it
+   * has left it.
+   */
+  --motion-drift: 0.04;
   --motion-enter-opacity: 0.2;
   /* 24px */
   --motion-shift: 1.5rem;
@@ -466,6 +473,12 @@
   display: grid;
   grid-template-rows: var(--hero-photo) auto;
   overflow: hidden;
+  /*
+   * Clip, where the browser knows it: hidden would make the field a
+   * scroller of its own, and the drift of its photo (data-drift) would
+   * follow the field, which never scrolls, instead of the page.
+   */
+  overflow: clip;
 
   @variant lg {
     --hero-title-end: calc(
@@ -561,6 +574,17 @@
 
   .photo-inner {
     background-color: var(--photo-ground, var(--color-linie));
+  }
+
+  /*
+   * The layer of a photo that drifts (Photo drift): the photo's own size
+   * while it stands; with motion it is a little taller than the frame and
+   * lags behind the page ("Motion on a page").
+   */
+  .photo-drift {
+    position: absolute;
+    inset: 0;
+    display: block;
   }
 
   .photo img {
@@ -812,6 +836,13 @@
  *           with a slight settle in scale; what is marked data-follows in
  *           the block (the text of a card) follows it, appearing.
  *
+ * And with the scroll, not as an appearance: a photo marked data-drift
+ * (Photo drift: the first screens, the dark bands of the workshop, the
+ * large photo of a project) lags behind the page by --motion-drift while
+ * its frame crosses the window; the frame stands and cuts it, the text
+ * does not move. Only there CSS ties an animation to the scroll
+ * (animation-timeline), in the compositor, without a script.
+ *
  * The first screen is only CSS. A block further down appears once and then
  * stays as it is: a script (src/lib/reveal.ts) says where it stands with
  * data-motion-state, "waiting" below the window and "appearing" as it
@@ -876,6 +907,24 @@
 @keyframes motion-settle {
   from {
     transform: scale(var(--motion-settle));
+  }
+}
+
+/*
+ * Up by the photo's spare share of its frame as the frame comes into the
+ * window, down by as much as it leaves: the photo moves slower than the
+ * page. The layer is 1 + 2 x --motion-drift frames high, and translate
+ * takes its share of the layer's own height.
+ */
+@keyframes motion-drift {
+  from {
+    translate: 0
+      calc(var(--motion-drift) / (1 + 2 * var(--motion-drift)) * -100%);
+  }
+
+  to {
+    translate: 0
+      calc(var(--motion-drift) / (1 + 2 * var(--motion-drift)) * 100%);
   }
 }
 
@@ -1093,6 +1142,24 @@
       opacity: 1;
       transform: none;
       animation: none;
+    }
+
+    /*
+     * The drift of a photo (decision 13), where the browser ties an
+     * animation to the scroll: the frame names its own pass through the
+     * window, and the layer of the photo in it follows that pass. Without
+     * it, or with reduced motion, the layer is the frame's size and stands.
+     */
+    @supports (animation-timeline: view()) {
+      .photo[data-drift] {
+        view-timeline: --photo-drift block;
+      }
+
+      .photo[data-drift] .photo-drift {
+        inset: calc(var(--motion-drift) * -100%) 0;
+        animation: motion-drift linear both;
+        animation-timeline: --photo-drift;
+      }
     }
   }
 }

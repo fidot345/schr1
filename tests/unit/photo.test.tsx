@@ -152,6 +152,24 @@ describe("Photo", () => {
     );
   });
 
+  it("drifts only where a page asks for it, in a layer of its own inside the frame", () => {
+    const still = render(<Photo photo={photoOf(19)} sizes="100vw" opens />);
+    const drifting = render(
+      <Photo photo={photoOf(19)} sizes="100vw" opens dark drift />,
+    );
+
+    expect(still).not.toContain("data-drift");
+    expect(still).not.toContain("photo-drift");
+    // The frame says so; the photo lies in a layer between the ground and
+    // the image, so the opening (photo-inner) and the drift never share
+    // an element (decision 13, session 78).
+    expect(drifting).toMatch(/^<span [^>]*data-drift=""[^>]*class="photo"/);
+    expect(drifting).toMatch(
+      /<span class="photo-inner"><span class="photo-drift"><img /,
+    );
+    expect(altsOf(drifting)).toEqual([de.Photos["19"]]);
+  });
+
   it("has a dark ground on a dark band, until the file is there", () => {
     expect(render(<Photo photo={photoOf(19)} sizes="100vw" dark />)).toContain(
       "--photo-ground:var(--color-linie-nacht)",

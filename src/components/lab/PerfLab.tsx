@@ -14,12 +14,14 @@ import { LAB_PARAM, type LabChoice, labChoice, writeLab } from "@/lib/perf-lab";
 
 /** What the switches without code of their own do: rules for the page. */
 const RULES = {
+  // The photos stand: no drift with the scroll.
+  parallax: ".photo-drift { animation: none !important; inset: 0 !important; }",
   // No layer kept ready for a block that waits to appear.
   layers: "[data-motion], [data-motion] * { will-change: auto !important; }",
 } as const;
 
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
-const FLAGS = ["reveal", "layers"] as const;
+const FLAGS = ["reveal", "layers", "parallax"] as const;
 
 /** The address of this page with `choice` in it. */
 function addressOf(choice: LabChoice): string {
@@ -81,7 +83,10 @@ export function PerfLab() {
 
   useEffect(() => {
     if (!choice) return;
-    const rules = choice.layers ? "" : RULES.layers;
+    const rules = [
+      choice.layers ? "" : RULES.layers,
+      choice.parallax ? "" : RULES.parallax,
+    ].join("\n");
     if (!rules.trim()) return;
     const style = document.createElement("style");
     style.textContent = rules;
