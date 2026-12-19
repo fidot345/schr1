@@ -148,7 +148,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 ## Where the texts and pictures live
 
 - Content is edited in the admin panel at `/admin` (Payload), in both languages: services, projects, jobs, team, testimonials, company details, opening hours, Impressum and privacy policy, the home page texts and the captions of the 3D scene's steps. After a save the site refreshes by itself.
-- Since session 77 every page shows photographs (docs/photos.md; registry `src/lib/photos.ts`); the admin panel's `visual` field picks a service's or a project's photo by its key, the home page's blocks and the other pages get theirs by place. Alt texts are in `messages/` (`Photos.*`), credits in docs/credits.md and in the Impressum (Bildnachweis). The drawings in code are only on `/dev/ui` until B4 removes them.
+- Since session 77 every page shows photographs (docs/photos.md; registry `src/lib/photos.ts`); the admin panel's `visual` field picks a service's or a project's photo by its key, the home page's blocks and the other pages get theirs by place. Alt texts are in `messages/` (`Photos.*`), credits in docs/credits.md and in the Impressum (Bildnachweis). The drawings in code that stood in their place until then were removed in session 78.
 - Interface texts (menu, buttons, field labels, the "Konzeptprojekt" note, the holiday banner) are in [`messages/de.json`](messages/de.json) and [`messages/en.json`](messages/en.json).
 - `npm run seed` ([`seed/content.ts`](seed/content.ts), texts in [`seed/data.ts`](seed/data.ts)) is only for the first fill of an empty database. **Never run it on production:** seed resets the demo documents to their original values and overwrites edits made in the admin panel.
 
@@ -161,7 +161,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 | `src/collections/`, `src/globals/` | the Payload data schema |
 | `src/hooks/` | Payload hooks: refresh the pages after a save |
 | `src/migrations/` | database migrations |
-| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `visuals/` the old drawings in code (until B4), `wardrobe/` the 3D scene |
+| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `wardrobe/` the 3D scene |
 | `src/lib/` | data access, Server Actions and Zod schemas of the forms, mail, SEO, Google markup |
 | `src/i18n/` | next-intl settings and the translated page addresses |
 | `src/proxy.ts` | picks the language from the address |
@@ -172,7 +172,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 | `docs/` | the project brief and the sources |
 | `design/` | HTML mock-up of the site |
 
-## Sources of textures and fonts
+## Sources of photos and fonts
 
 Authors, links and licenses are in [`docs/credits.md`](docs/credits.md).
 
@@ -186,4 +186,4 @@ Authors, links and licenses are in [`docs/credits.md`](docs/credits.md).
 
 ## License
 
-The project's own code and files are under the [MIT License](LICENSE). Textures and fonts keep their own licenses (CC0, SIL OFL 1.1), listed in [`docs/credits.md`](docs/credits.md).
+The project's own code and files are under the [MIT License](LICENSE). The photographs (Unsplash License) and the fonts (SIL OFL 1.1) keep their own licenses, listed in [`docs/credits.md`](docs/credits.md) and, for the photos, in the Impressum (Bildnachweis).
