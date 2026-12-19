@@ -293,13 +293,17 @@ test.describe("a project page", () => {
   }) => {
     await page.goto("/referenzen/wohnkueche-in-eiche");
 
-    for (const label of ["Objekt", "Jahr", "Dauer", "Material", "Leistung"]) {
+    // The facts after the story, over dimension lines (session 77).
+    for (const label of ["Objekt", "Jahr", "Dauer", "Material"]) {
       await expect(
         page.getByRole("term").filter({ hasText: label }),
       ).toHaveCount(1);
     }
+    // The way to the service at the top, under the title.
     await expect(
-      page.locator("dd").getByRole("link", { name: "Küchen" }),
+      page
+        .locator('section[aria-labelledby="referenz-titel"]')
+        .getByRole("link", { name: "Küchen" }),
     ).toHaveAttribute("href", "/leistungen/kuechen");
     const story = page.getByRole("region", {
       name: "Die Aufgabe Unsere Lösung",

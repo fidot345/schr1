@@ -25,49 +25,57 @@ export function ServiceList({ services }: ServiceListProps) {
   const t = useTranslations("ServicesPage");
 
   return (
-    <>
-      <PageIntro id="leistungen-titel" title={t("title")} lead={t("intro")} />
-      <Container>
-        <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
-          {services.map((service, index) => {
-            const photo = photoFor("service", service.visual);
+    <PageIntro
+      id="leistungen-titel"
+      title={t("title")}
+      lead={t("intro")}
+      after={
+        <Container>
+          <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
+            {services.map((service, index) => {
+              const photo = photoFor("service", service.visual);
 
-            return (
-              <li key={service.id} data-motion="open" className="md:even:mt-40">
-                <AppLink
-                  href={{
-                    pathname: "/leistungen/[slug]",
-                    params: { slug: service.slug },
-                  }}
-                  className="grid content-start gap-6 text-graphit no-underline hover:text-graphit"
+              return (
+                <li
+                  key={service.id}
+                  data-motion="open"
+                  className="md:even:mt-40"
                 >
-                  {photo ? (
-                    <Photo
-                      photo={photo}
-                      sizes="(min-width: 48rem) 45vw, 100vw"
-                      className="aspect-4/5"
-                    />
-                  ) : null}
-                  <div data-follows="">
-                    <p className="mb-4 flex items-center gap-4 text-label text-schiefer tabular-nums">
-                      {String(index + 1).padStart(2, "0")}
-                      <Mass className="max-w-24 flex-1" />
-                    </p>
-                    <h2 className="text-h3">
-                      <span className="link-line [--link-rest:transparent]">
-                        {service.title}
-                      </span>
-                    </h2>
-                    <p className="mt-3 max-w-[34ch] text-schiefer">
-                      {service.summary}
-                    </p>
-                  </div>
-                </AppLink>
-              </li>
-            );
-          })}
-        </ul>
-      </Container>
-    </>
+                  <AppLink
+                    href={{
+                      pathname: "/leistungen/[slug]",
+                      params: { slug: service.slug },
+                    }}
+                    className="grid content-start gap-6 text-graphit no-underline hover:text-graphit"
+                  >
+                    {photo ? (
+                      <Photo
+                        photo={photo}
+                        sizes="(min-width: 48rem) 45vw, 100vw"
+                        className="aspect-4/5"
+                      />
+                    ) : null}
+                    <div data-follows="">
+                      <p className="mb-4 flex items-center gap-4 text-label text-schiefer tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                        <Mass className="max-w-24 flex-1" />
+                      </p>
+                      <h2 className="text-h3">
+                        <span className="link-line [--link-rest:transparent]">
+                          {service.title}
+                        </span>
+                      </h2>
+                      <p className="mt-3 max-w-[34ch] text-schiefer">
+                        {service.summary}
+                      </p>
+                    </div>
+                  </AppLink>
+                </li>
+              );
+            })}
+          </ul>
+        </Container>
+      }
+    />
   );
 }

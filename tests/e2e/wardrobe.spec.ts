@@ -453,9 +453,10 @@ const PRELOAD_NOTICE = "was preloaded using link preload but not used";
 async function expectStill(page: Page) {
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
   await expect(page.locator(RUN)).toHaveCount(0);
+  // The still picture is the scene's last frame: the finished wardrobe.
   await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
     "alt",
-    de.HomePage.sceneImageAlt,
+    de.HomePage.sceneStillAlt,
   );
   await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
   for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -976,7 +977,7 @@ test.describe("the still picture instead of the scene", () => {
     await expect(page.locator(RUN)).toHaveCount(0);
     await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
       "alt",
-      de.HomePage.sceneImageAlt,
+      de.HomePage.sceneStillAlt,
     );
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
     for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -1672,7 +1673,7 @@ test.describe("without JavaScript", () => {
     ).toBeVisible();
     await expect(
       still.locator("[data-scene-picture] img >> visible=true"),
-    ).toHaveAttribute("alt", de.HomePage.sceneImageAlt);
+    ).toHaveAttribute("alt", de.HomePage.sceneStillAlt);
     await expect(still.locator("ol > li")).toHaveCount(6);
     for (const item of await still.locator("ol > li").all()) {
       await expect(item).toBeVisible();

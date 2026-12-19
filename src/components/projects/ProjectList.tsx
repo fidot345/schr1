@@ -51,49 +51,53 @@ export function ProjectList({
   ];
 
   return (
-    <>
-      <PageIntro id="referenzen-titel" title={t("title")} lead={t("intro")}>
-        <nav aria-label={t("filterLabel")}>
-          <ul className="flex flex-wrap gap-2">
-            {options.map((option) => {
-              const current = option.slug === selected;
-              return (
-                <li key={option.key}>
-                  <ButtonLink
-                    href={option.href}
-                    variant={current ? "primary" : "secondary"}
-                    aria-current={current ? "page" : undefined}
-                  >
-                    {option.label}
-                  </ButtonLink>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </PageIntro>
-      <Container>
-        {projects.length > 0 ? (
-          <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
-            {projects.map((project) => {
-              const photo = photoFor("project", project.visual);
-              const upright = photo !== null && photo.height > photo.width;
-              return (
-                <li key={project.id} className="md:even:mt-40">
-                  <ProjectCard
-                    project={project}
-                    headingLevel="h2"
-                    shape={upright ? "aspect-4/5" : "aspect-3/2"}
-                    sizes="(min-width: 48rem) 45vw, 100vw"
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-12">{t("empty")}</p>
-        )}
-      </Container>
-    </>
+    <PageIntro
+      id="referenzen-titel"
+      title={t("title")}
+      lead={t("intro")}
+      after={
+        <Container>
+          {projects.length > 0 ? (
+            <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
+              {projects.map((project) => {
+                const photo = photoFor("project", project.visual);
+                const upright = photo !== null && photo.height > photo.width;
+                return (
+                  <li key={project.id} className="md:even:mt-40">
+                    <ProjectCard
+                      project={project}
+                      headingLevel="h2"
+                      shape={upright ? "aspect-4/5" : "aspect-3/2"}
+                      sizes="(min-width: 48rem) 45vw, 100vw"
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-12">{t("empty")}</p>
+          )}
+        </Container>
+      }
+    >
+      <nav aria-label={t("filterLabel")}>
+        <ul className="flex flex-wrap gap-2">
+          {options.map((option) => {
+            const current = option.slug === selected;
+            return (
+              <li key={option.key}>
+                <ButtonLink
+                  href={option.href}
+                  variant={current ? "primary" : "secondary"}
+                  aria-current={current ? "page" : undefined}
+                >
+                  {option.label}
+                </ButtonLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </PageIntro>
   );
 }

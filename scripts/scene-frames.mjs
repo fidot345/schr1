@@ -151,10 +151,9 @@ for (const { name, frame, end } of FRAMES.filter(
   const file = join(OUT, `${name}.${end ? "jpg" : "png"}`);
   // The screenshot may round the frame up by a pixel.
   const cut = sharp(shot).extract({ left: 0, top: 0, ...frame });
-  const info = await (
-    end
-      ? cut.jpeg({ quality: 90, mozjpeg: true })
-      : cut.png({ compressionLevel: 9, palette: false })
+  const info = await (end
+    ? cut.jpeg({ quality: 90, mozjpeg: true })
+    : cut.png({ compressionLevel: 9, palette: false })
   ).toFile(file);
   console.log(
     `${file}: ${info.width}x${info.height}, ${Math.round(info.size / 1024)} KB, drawn by ${renderer}`,

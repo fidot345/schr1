@@ -76,14 +76,18 @@ test.describe("the rhythm at 1440 px", () => {
   test.use({ viewport: DESKTOP });
 
   for (const path of INNER_PAGES) {
-    test(`${path} has its h1 at the height of the others`, async ({ page }) => {
+    test(`${path} starts its first screen at the height of the others`, async ({
+      page,
+    }) => {
       await openAtRest(page, path);
+      // The text of the first screen (PageIntro, session 77): the h1, or
+      // the line above it on a project page.
       const top = await page
-        .locator("h1")
-        .evaluate((heading) => heading.getBoundingClientRect().top);
+        .locator("[data-intro-text]")
+        .evaluate((text) => text.getBoundingClientRect().top);
 
-      // The header of 77 px and 56 px of space.
-      expect(Math.abs(top - 133)).toBeLessThan(1);
+      // The header of 77 px and 80 px of space.
+      expect(Math.abs(top - 157)).toBeLessThan(1);
     });
   }
 
@@ -121,8 +125,10 @@ test.describe("the rhythm at 1440 px", () => {
     }
   });
 
-  for (const path of ["/karriere", "/karriere/schreiner"] as const) {
-    test(`${path} puts the form's band right after the Moos band`, async ({
+  // Session 77: the trial day is a band under a line, as the form is: two
+  // bands meet without a strip of paper between them.
+  for (const path of ["/karriere"] as const) {
+    test(`${path} puts the form's band right after the trial day's band`, async ({
       page,
     }) => {
       await openAtRest(page, path);

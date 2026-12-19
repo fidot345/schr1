@@ -8,7 +8,7 @@ import { ArrowIcon } from "@/components/ui/icons";
 import { Photo } from "@/components/ui/Photo";
 import { Section } from "@/components/ui/Section";
 import { SlashWords } from "@/components/ui/SlashWords";
-import { Words } from "@/components/ui/Words";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import type { CareersBlock, JobListItem } from "@/lib/content";
 import { blockPhoto } from "@/lib/photos";
 
@@ -39,7 +39,12 @@ export function Jobs({ title, paragraphs, jobs }: JobsProps) {
           opens
         />
         <div className="min-w-0 lg:col-span-6 lg:col-start-7">
-          <h2 id="jobs-titel" data-motion="lines" className="text-h2">
+          <h2
+            id="jobs-titel"
+            data-motion="lines"
+            className="text-h2"
+            {...wordsLabel(title)}
+          >
             <Words text={title} />
           </h2>
           <div data-motion="reveal">

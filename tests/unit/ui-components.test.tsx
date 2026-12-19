@@ -505,6 +505,26 @@ describe("Words", () => {
     // The text on the page stays as it was: one phrase, read and copied.
     expect(headingOf(heading, "a")).toBe("Was wir bauen");
   });
+
+  it("is named by its heading wherever it stands: no heading is left mute", () => {
+    // Every source that sets <Words> in a heading gives it wordsLabel; a
+    // heading of hidden words without it has no name at all.
+    const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".tsx"))
+      .map((name) => `src/${name.replaceAll("\\", "/")}`)
+      .filter((path) => path !== "src/components/ui/Words.tsx");
+    const setting = files.filter((path) =>
+      readFileSync(path, "utf8").includes("<Words "),
+    );
+    expect(setting.length).toBeGreaterThan(5);
+    for (const path of setting) {
+      const code = readFileSync(path, "utf8");
+      expect(
+        code.split("<Words ").length,
+        `${path}: one wordsLabel per <Words>`,
+      ).toBe(code.split("wordsLabel(").length);
+    }
+  });
 });
 
 describe("SlashWords", () => {

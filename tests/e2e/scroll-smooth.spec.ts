@@ -231,27 +231,34 @@ test("a press while the page moves still reaches the link under the mouse", asyn
   const NOTCH = 100;
 
   // A link of <main> that stays under the mouse while the page moves by
-  // one notch of the wheel: the page is brought to where one does.
-  const href = await page.evaluate(
-    ({ x, y, notch }) => {
+  // one notch of the wheel: the page is brought to where one does, and the
+  // mouse goes to the middle of it (the cards of /referenzen stand in two
+  // columns since session 77, none under the middle of the window).
+  const found = await page.evaluate(
+    ({ y, notch }) => {
       const links = [
         ...document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
       ];
       const margin = 24;
       for (const link of links) {
         const box = link.getBoundingClientRect();
-        if (box.width === 0 || box.left > x || box.right < x) continue;
+        if (box.width === 0) continue;
         if (box.height < notch + 2 * margin) continue;
         // Its top goes just above the mouse; after the notch its bottom
         // is still below it.
         window.scrollBy(0, box.top - (y - margin));
-        return link.getAttribute("href");
+        return {
+          href: link.getAttribute("href"),
+          x: Math.round(box.left + box.width / 2),
+        };
       }
       return null;
     },
-    { ...mouse, notch: NOTCH },
+    { y: mouse.y, notch: NOTCH },
   );
-  expect(href, "a link tall enough to stay under the mouse").not.toBeNull();
+  expect(found, "a link tall enough to stay under the mouse").not.toBeNull();
+  const href = found?.href ?? null;
+  mouse.x = found?.x ?? mouse.x;
   await page.mouse.move(mouse.x, mouse.y);
   await page.waitForTimeout(600);
   const under = () =>
@@ -362,6 +369,12 @@ test("the 3D scene keeps no frame loop once it is out of the window", async ({
     window.scrollTo(0, document.documentElement.scrollHeight),
   );
   await expect(scene.locator("canvas")).toBeAttached();
+  // The timeline catches up with the jump for a second (scrub) and the
+  // scene draws until it has; then nothing of the scene runs.
+  await page.waitForTimeout(2000);
   const away = await machinesAtRest(page);
-  expect(away.frameLoops).toBe(0);
+  // ScrollTrigger keeps one empty loop of its own while it is there (its
+  // fix for a bug of Chrome's scroll events, _rafBugFix in gsap); the
+  // scene adds none.
+  expect(away.frameLoops).toBe(1);
 });

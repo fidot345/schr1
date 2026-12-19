@@ -32,6 +32,11 @@ type PageIntroProps = {
   children?: ReactNode;
   /** The space under the first screen: none, when a band follows at once. */
   bottom?: "default" | "none";
+  /**
+   * What belongs to the section the h1 names, after the first screen: the
+   * cards of a list page (/leistungen, /referenzen).
+   */
+  after?: ReactNode;
 };
 
 /**
@@ -55,6 +60,7 @@ export function PageIntro({
   photoSizes = "(min-width: 64rem) 42vw, 100vw",
   children,
   bottom = "default",
+  after,
 }: PageIntroProps) {
   const paragraphs = lead === undefined ? [] : [lead].flat();
 
@@ -85,6 +91,7 @@ export function PageIntro({
           />
         ) : null}
         <div
+          data-intro-text=""
           className={cn(
             "min-w-0",
             photo ? "lg:col-span-6 lg:row-start-1" : "max-w-232",
@@ -134,6 +141,7 @@ export function PageIntro({
           ) : null}
         </div>
       </Container>
+      {after}
     </Section>
   );
 }
