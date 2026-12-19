@@ -47,7 +47,9 @@ const PAIR = [
  * crops and detail photographs side by side, a step apart, as a magazine
  * closes a story. Each opens once as it comes into the window. Not a
  * section: it has nothing to name; a crop says nothing to a screen reader,
- * a detail photo says what it shows.
+ * a detail photo says what it shows. Marked data-detail-strip: the crops
+ * of a project's own photo in it are the one exception to "one photo, one
+ * place on a page" (decision 13, tests/e2e/photos.spec.ts).
  */
 export function DetailStrip({
   items,
@@ -58,7 +60,10 @@ export function DetailStrip({
 }) {
   return (
     <Container className={cn("mt-section", className)}>
-      <div className="grid grid-cols-2 gap-gap md:grid-cols-12">
+      <div
+        data-detail-strip=""
+        className="grid grid-cols-2 gap-gap md:grid-cols-12"
+      >
         {items.slice(0, PLACES.length).map(({ photo, crop }, index) => {
           const { place, shape, sizes } =
             items.length === 2 ? PAIR[index] : PLACES[index];

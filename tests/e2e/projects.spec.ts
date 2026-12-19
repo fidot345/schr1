@@ -261,7 +261,11 @@ test.describe("photographs", () => {
       const numbers = await photoNumbers(main);
       expect(numbers.slice(0, 2)).toEqual([own, detail]);
       await expectPhotos(main, numbers, de.Photos);
-      await expectNoPhotoTwice(main);
+      // Its crops stand in the strip of details, the one exception.
+      await expect(
+        main.locator(`[data-detail-strip] [data-photo="${own}"][data-crop]`),
+      ).toHaveCount(2);
+      await expectNoPhotoTwice(main, own);
       // The neighbours are cards with their own photos.
       const more = page.locator('section[aria-labelledby="weitere-titel"]');
       expect(await photoNumbers(more)).toHaveLength(2);

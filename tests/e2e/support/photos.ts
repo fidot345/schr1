@@ -52,9 +52,36 @@ export async function expectPhotos(
   }
 }
 
-/** No photo twice in scope (crops apart). */
-export async function expectNoPhotoTwice(scope: Locator) {
-  const numbers = await photoNumbers(scope);
-  expect(numbers.length).toBeGreaterThan(0);
+/** A place of a photo in scope: the photo whole, or a crop of it. */
+export type PhotoPlace = {
+  photo: number;
+  crop: boolean;
+  /** In a strip of details (DetailStrip, data-detail-strip). */
+  strip: boolean;
+};
+
+/** Every place of a photo in scope, crops included, in order. */
+export const photoPlaces = (scope: Locator): Promise<PhotoPlace[]> =>
+  scope.locator("[data-photo]").evaluateAll((frames) =>
+    frames.map((frame) => ({
+      photo: Number(frame.getAttribute("data-photo")),
+      crop: frame.hasAttribute("data-crop"),
+      strip: frame.closest("[data-detail-strip]") !== null,
+    })),
+  );
+
+/**
+ * One source photo, one place in scope: a crop of a photo counts as the
+ * photo itself (decision 13, session 78). The one exception is the strip
+ * of details of a project page, which shows crops of the project's own
+ * photo (B3, step 2): pass that photo's number as `ownCrops`.
+ */
+export async function expectNoPhotoTwice(scope: Locator, ownCrops?: number) {
+  const places = await photoPlaces(scope);
+  expect(places.length).toBeGreaterThan(0);
+  const counted = places.filter(
+    (place) => !(place.crop && place.strip && place.photo === ownCrops),
+  );
+  const numbers = counted.map((place) => place.photo);
   expect(new Set(numbers).size, numbers.join(", ")).toBe(numbers.length);
 }

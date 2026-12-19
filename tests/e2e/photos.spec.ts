@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { watchConsole } from "./support/page-checks";
+import { expectNoPhotoTwice, photoPlaces } from "./support/photos";
 import { expect, type Page, test } from "./support/test";
 
 /*
@@ -104,6 +105,36 @@ for (const path of PAGES) {
       expect(photo.priority).toBeNull();
     }
     expect(problems).toEqual([]);
+  });
+}
+
+for (const path of PAGES) {
+  test(`${path}: one photo, one place — crops count as their photo`, async ({
+    page,
+  }) => {
+    // Decision 13 (session 78): no source photo twice on a page, as a
+    // whole or as a crop. The one exception is the strip of details of a
+    // project page, made of crops of the project's own photo (B3, step 2);
+    // the own photo is the one at the top.
+    await page.goto(path);
+    const places = await photoPlaces(page.locator("body"));
+    const project = /^\/(en\/projects|referenzen)\/[^/]+$/.test(path);
+    const own = project
+      ? places.find((place) => !place.crop)?.photo
+      : undefined;
+
+    for (const place of places.filter((place) => place.crop)) {
+      expect(project, `a crop of ${place.photo} outside a project page`).toBe(
+        true,
+      );
+      expect(place.strip, `a crop of ${place.photo} outside the strip`).toBe(
+        true,
+      );
+      expect(place.photo, "a crop of another photo than the project's").toBe(
+        own,
+      );
+    }
+    if (places.length > 0) await expectNoPhotoTwice(page.locator("body"), own);
   });
 }
 
