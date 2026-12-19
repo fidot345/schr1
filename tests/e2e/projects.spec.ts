@@ -229,6 +229,13 @@ test.describe("photographs", () => {
         8, 9, 10, 11, 12, 13,
       ]);
       await expectPhotos(main, numbers, messages.Photos);
+      // The first card's photo is the page's largest picture (rule 5).
+      await expect(
+        main.locator(`[data-photo="${numbers[0]}"] img`),
+      ).toHaveAttribute("fetchpriority", "high");
+      await expect(
+        main.locator(`[data-photo="${numbers[1]}"] img`),
+      ).toHaveAttribute("loading", "lazy");
     });
   }
 

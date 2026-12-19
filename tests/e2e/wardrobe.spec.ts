@@ -910,7 +910,9 @@ test.describe("the held panel", () => {
    * headless window has such a width, scripts/measure-width.mjs looks in
    * the installed Chrome; here the section is given one.
    */
-  test("is never wider than its section", async ({ page }) => {
+  test("gets no width from a script, and is never wider than its section", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.locator(SECTION).scrollIntoViewIfNeeded();

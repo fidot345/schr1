@@ -53,6 +53,9 @@ export function ServiceList({ services }: ServiceListProps) {
                         photo={photo}
                         sizes="(min-width: 48rem) 45vw, 100vw"
                         className="aspect-4/5"
+                        // No photo in the first screen above it: the first
+                        // card's is the page's largest picture (rule 5).
+                        first={index === 0}
                       />
                     ) : null}
                     <div data-follows="">

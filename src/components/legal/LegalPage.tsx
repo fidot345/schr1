@@ -50,9 +50,19 @@ export function LegalPage({
         heading={<span className="wrap-break-word hyphens-auto">{title}</span>}
       />
       <Container className="pb-16 md:pb-24">
-        <div data-motion="enter" className="max-w-[44rem] [--motion-index:2]">
+        <div className="max-w-[44rem]">
+          {/*
+            Only the note rises in with the first screen; the text stands, so
+            the browser can hold a reader's place in it (scroll anchoring,
+            which the blocks of the first screen are kept out of).
+          */}
           {conceptNote ? (
-            <p className="mt-4 bg-moos p-6 font-medium">{tDemo("notice")}</p>
+            <p
+              data-motion="enter"
+              className="mt-4 bg-moos p-6 font-medium [--motion-index:2]"
+            >
+              {tDemo("notice")}
+            </p>
           ) : null}
           <LegalText data={body} className="mt-10" />
         </div>

@@ -723,6 +723,22 @@
   }
 
   /*
+   * With reduced motion the still picture takes the panel's place once the
+   * page runs (WardrobeSection); the server cannot know the setting and
+   * sends the panel. Until then nothing is held and nothing runs, so the
+   * page is as long as it will be (review of session 77).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    [data-scene-run] {
+      display: none;
+    }
+
+    [data-scene-pin] {
+      position: static;
+    }
+  }
+
+  /*
    * The dimension line of the 3D scene (SceneScale): --parts parts, as many
    * as the scene has steps, ticks between them, and a thicker line over the
    * part that is done (--done, 0 to 1). The thicker line only scales.

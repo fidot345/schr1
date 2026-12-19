@@ -79,7 +79,8 @@
     "moreTitle": "Weitere Referenzen",
     "previous": "Vorherige Referenz",
     "next": "Nächste Referenz",
-    "allProjects": "Alle Referenzen ansehen"
+    "allProjects": "Alle Referenzen ansehen",
+    "kicker": "{objectType} · {year}"
   },
   "AboutPage": {
     "title": "Über uns",

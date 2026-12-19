@@ -79,7 +79,8 @@
     "moreTitle": "More projects",
     "previous": "Previous project",
     "next": "Next project",
-    "allProjects": "See all projects"
+    "allProjects": "See all projects",
+    "kicker": "{objectType} · {year}"
   },
   "RequestCta": {
     "title": "Tell us about your project",

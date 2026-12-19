@@ -96,8 +96,8 @@ describe("ServiceList", () => {
     expect(photosOf(html)).toEqual([4]);
     expect(altsOf(html)).toEqual([de.Photos["04"]]);
     expect(html).toMatch(/data-photo="4" class="photo aspect-4\/5"/);
-    // Below the first screen: fetched lazily, and the card opens.
-    expect(html).toContain('loading="lazy"');
+    // No photo above the cards: the first card's is fetched first (rule 5).
+    expect(html).toContain('fetchPriority="high"');
     expect(count(html, /<li data-motion="open"/g)).toBe(2);
   });
 

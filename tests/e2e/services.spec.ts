@@ -104,6 +104,16 @@ test.describe("photographs", () => {
         [4, 5, 6, 7, 18],
         messages.Photos,
       );
+      // No photo in the first screen above the cards: the first card's is
+      // the page's largest picture, fetched first (rule 5).
+      await expect(page.locator('[data-photo="4"] img')).toHaveAttribute(
+        "fetchpriority",
+        "high",
+      );
+      await expect(page.locator('[data-photo="5"] img')).toHaveAttribute(
+        "loading",
+        "lazy",
+      );
     });
   }
 

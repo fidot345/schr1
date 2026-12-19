@@ -18,6 +18,8 @@ type ProjectCardProps = {
   shape?: string;
   /** The widths the photo takes. */
   sizes?: string;
+  /** The page's first photo: fetched at once, never lazily (rule 5). */
+  first?: boolean;
 };
 
 /**
@@ -36,6 +38,7 @@ export function ProjectCard({
   wide = false,
   shape = "aspect-3/2",
   sizes = "(min-width: 64rem) 33vw, (min-width: 48rem) 50vw, 100vw",
+  first = false,
 }: ProjectCardProps) {
   const t = useTranslations("ProjectCard");
   const photo = photoFor("project", project.visual);
@@ -57,6 +60,7 @@ export function ProjectCard({
           photo={photo}
           sizes={wide ? "(min-width: 48rem) 50vw, 100vw" : sizes}
           className={shape}
+          first={first}
         />
       ) : null}
       <div data-follows="">

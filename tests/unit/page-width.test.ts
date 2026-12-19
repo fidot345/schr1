@@ -26,6 +26,19 @@ describe("the width of the page", () => {
     expect(rule('[data-scene-pin="desktop"]')).toMatch(/position:\s*sticky;/);
   });
 
+  it("holds nothing and runs nothing with reduced motion, from the first paint", () => {
+    // The server sends the panel; with reduced motion the still picture
+    // takes its place once the page runs, and until then the page must not
+    // be three screens longer (review of session 77).
+    const reduced = css.slice(
+      css.indexOf(
+        "@media (prefers-reduced-motion: reduce) {\n    [data-scene-run]",
+      ),
+    );
+    expect(reduced).toMatch(/\[data-scene-run\] \{\s*display: none;/);
+    expect(reduced).toMatch(/\[data-scene-pin\] \{\s*position: static;/);
+  });
+
   it("gives no box round the scene a width of its own", () => {
     expect(css).not.toContain(".pin-spacer");
     for (const selector of [

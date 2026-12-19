@@ -30,7 +30,10 @@ export function ProjectIntro({
     <PageIntro
       id="referenz-titel"
       title={title}
-      kicker={`${facts.objectType} · ${facts.year}`}
+      kicker={t("kicker", {
+        objectType: facts.objectType,
+        year: String(facts.year),
+      })}
       photo={photo}
       photoClassName={upright ? "aspect-4/5" : "aspect-3/2 lg:aspect-4/5"}
     >

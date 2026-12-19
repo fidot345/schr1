@@ -232,7 +232,7 @@ describe("LegalPage", () => {
 
     expect(plain).not.toContain("Konzeptprojekt – ");
     expect(withNote).toMatch(
-      /<p class="[^"]*bg-moos[^"]*font-medium[^"]*">Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.<\/p>/,
+      /<p [^>]*class="[^"]*bg-moos[^"]*font-medium[^"]*">Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.<\/p>/,
     );
     expect(withNote.indexOf("bg-moos")).toBeLessThan(
       withNote.indexOf(">Konzeptprojekt</h2>"),

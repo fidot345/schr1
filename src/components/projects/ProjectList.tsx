@@ -59,7 +59,7 @@ export function ProjectList({
         <Container>
           {projects.length > 0 ? (
             <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
-              {projects.map((project) => {
+              {projects.map((project, index) => {
                 const photo = photoFor("project", project.visual);
                 const upright = photo !== null && photo.height > photo.width;
                 return (
@@ -69,6 +69,8 @@ export function ProjectList({
                       headingLevel="h2"
                       shape={upright ? "aspect-4/5" : "aspect-3/2"}
                       sizes="(min-width: 48rem) 45vw, 100vw"
+                      // No photo in the first screen above it (rule 5).
+                      first={index === 0}
                     />
                   </li>
                 );

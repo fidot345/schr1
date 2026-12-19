@@ -14,7 +14,7 @@ const PLACES = [
   {
     place: "md:col-span-4",
     shape: "aspect-4/5",
-    sizes: "(min-width: 48rem) 33vw, 100vw",
+    sizes: "(min-width: 48rem) 33vw, 50vw",
   },
   {
     place: "md:col-span-3 md:mt-24",
