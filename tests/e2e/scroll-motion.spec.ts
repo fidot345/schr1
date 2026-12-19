@@ -38,12 +38,8 @@ const MOTION_PAGES = [
 /** --motion-enter-opacity and --motion-shift, 24px. */
 const ENTER = { opacity: 0.2, shift: 24 };
 
-/**
- * How far a block may stand off its place at rest: not at all. Since
- * session 78 nothing drifts as a block; only the layer of a photo inside
- * its frame does (Photo drift, decision 13).
- */
-const PARALLAX = 0;
+/** --motion-parallax, 14px. */
+const PARALLAX = 14;
 
 /** --motion-shift, 24px: where a block waits and appears from. */
 const SHIFT = 24;
@@ -133,12 +129,11 @@ function readBlocks(page: Page): Promise<Block[]> {
             shift: Number.parseFloat(translate.split(" ")[1] ?? "0"),
             animations: element
               .getAnimations({ subtree: true })
-              // The appearances; the drift of a photo with the scroll
-              // (motion-drift) is no appearance and never ends.
-              .filter((animation) => {
-                const name = (animation as CSSAnimation).animationName ?? "";
-                return name.startsWith("motion-") && name !== "motion-drift";
-              }).length,
+              .filter((animation) =>
+                (animation as CSSAnimation).animationName?.startsWith(
+                  "motion-",
+                ),
+              ).length,
             state: element.getAttribute("data-motion-state"),
             parts: parts.length,
             hiddenParts: parts.filter((part) => {
@@ -606,123 +601,24 @@ test.describe("with motion", () => {
     expect(await faded()).toBe(0);
   });
 
-  test("only the photos of the first screens, the dark bands and a project drift, behind their frames", async ({
+  test("no picture of a page drifts with the scroll: the drawings that did are photographs", async ({
     page,
   }) => {
-    // Decision 13 (session 78): the photo of a first screen, of a dark
-    // band of the workshop and the large photo of a project lag a little
-    // behind the page; nothing else drifts (the drawings in code did,
-    // until B3). The frame stands and cuts the photo; the text stands.
-    const DRIFTING: Record<string, number> = {
-      "/": 2,
-      "/en": 2,
-      "/leistungen": 1,
-      "/leistungen/kuechen": 1,
-      "/referenzen": 0,
-      "/referenzen/wohnkueche-in-eiche": 1,
-      "/ueber-uns": 2,
-      "/en/about": 2,
-      "/en/request": 0,
-      "/karriere": 2,
-      "/karriere/monteur": 1,
-      "/karriere/danke": 1,
-      "/anfrage": 0,
-      "/anfrage/danke": 1,
-      "/kontakt": 1,
-      "/impressum": 0,
-      "/datenschutz": 0,
-      [NOT_FOUND]: 0,
-    };
+    // Since session 77 the inner pages show photographs too: nothing of
+    // any page drifts (the drawings in code did, until B3).
     for (const path of MOTION_PAGES) {
       await page.goto(path);
       await expect(page.locator('[data-motion="parallax"]'), path).toHaveCount(
         0,
       );
-      const frames = page.locator(".photo[data-drift]");
-      await expect(frames, path).toHaveCount(DRIFTING[path] ?? -1);
-      // Each is the page's first photo or stands on a dark band.
-      for (const frame of await frames.all()) {
-        const place = await frame.evaluate((element) => ({
-          first:
-            element.querySelector("img")?.getAttribute("fetchpriority") ===
-            "high",
-          dark: element.closest(".bg-nacht") !== null,
-        }));
-        expect(place.first || place.dark, path).toBe(true);
-      }
     }
-  });
-
-  test("a drifting photo lags behind the page by 8 % of its frame at most, and never shows an edge", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ["/", "/ueber-uns", "/referenzen/wohnkueche-in-eiche"]) {
-      await page.goto(path);
-      await page.waitForLoadState("networkidle");
-      const count = await page.locator(".photo[data-drift]").count();
-      expect(count, path).toBeGreaterThan(0);
-      for (let index = 0; index < count; index += 1) {
-        const frame = page.locator(".photo[data-drift]").nth(index);
-        // Its pass through the window, in places of the page.
-        const pass = await frame.evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          const top = box.top + window.scrollY;
-          const end =
-            document.documentElement.scrollHeight - window.innerHeight;
-          return {
-            from: Math.max(0, top - window.innerHeight),
-            to: Math.min(end, top + box.height),
-          };
-        });
-        const places: { above: number; below: number; height: number }[] = [];
-        const steps = 10;
-        for (let step = 0; step <= steps; step += 1) {
-          const y = Math.round(
-            pass.from + ((pass.to - pass.from) * step) / steps,
-          );
-          await page.evaluate((top) => window.scrollTo(0, top), y);
-          await page.evaluate(
-            () =>
-              new Promise((resolve) =>
-                requestAnimationFrame(() => requestAnimationFrame(resolve)),
-              ),
-          );
-          places.push(
-            await frame.evaluate((element) => {
-              const box = element.getBoundingClientRect();
-              const layer = element
-                .querySelector(".photo-drift")
-                ?.getBoundingClientRect();
-              return {
-                above: layer ? box.top - layer.top : 0,
-                below: layer ? layer.bottom - box.bottom : 0,
-                height: box.height,
-              };
-            }),
-          );
-        }
-        // No edge: the layer reaches past the frame above and below.
-        for (const place of places) {
-          expect(place.above, path).toBeGreaterThanOrEqual(-0.5);
-          expect(place.below, path).toBeGreaterThanOrEqual(-0.5);
-        }
-        // It moves against its frame, by 8 % of the frame's height over
-        // the whole pass at most.
-        const tops = places.map((place) => place.above);
-        const travel = Math.max(...tops) - Math.min(...tops);
-        expect(travel, `${path}: drift of photo ${index}`).toBeGreaterThan(2);
-        expect(travel).toBeLessThanOrEqual(places[0].height * 0.08 + 1);
-      }
-    }
-  });
-
-  test("each photo that opens has its photo in a frame that hides what it cuts", async ({
-    page,
-  }) => {
     await page.goto("/");
+    // The two drawings that drifted (careers and about) are photographs
+    // now; a photo is cut by its frame and does not move with the page.
+    await expect(page.locator('[data-motion="parallax"]')).toHaveCount(0);
     const opening = page.locator('main [data-motion="open"]');
     await expect(opening).toHaveCount(10);
+    // Each has a photo in its frame, and the frame hides what it cuts.
     await expect(opening.locator(".photo-clip img")).toHaveCount(10);
     for (const clip of await page.locator(".photo-clip").all()) {
       await expect(clip).toHaveCSS("overflow", "hidden");
@@ -825,7 +721,7 @@ test.describe("the first screen", () => {
     });
   }
 
-  test("the title of the home page arrives word by word, never from nothing, and its photo is there from the first frame", async ({
+  test("the title of the home page arrives word by word, never from nothing, and its photo stands from the first frame", async ({
     page,
   }) => {
     for (const viewport of [
@@ -886,22 +782,17 @@ test.describe("the first screen", () => {
         expect(word?.delay).toBeLessThan(500);
       }
 
-      // The photo of the first screen does not appear: it is the largest
-      // picture of the page and is painted as soon as it arrives. Its one
-      // animation is the drift with the scroll (decision 13), tied to its
-      // frame's pass through the window, not to the clock.
+      // The photo of the first screen has no motion of its own: it is the
+      // largest picture of the page and is painted as soon as it arrives.
       const photo = page.locator(
         'section[aria-labelledby="hero-titel"] [data-photo]',
       );
       await expect(photo).not.toHaveAttribute("data-motion");
       expect(
-        await photo.evaluate((frame) =>
-          frame.getAnimations({ subtree: true }).map((animation) => ({
-            name: (animation as CSSAnimation).animationName,
-            byScroll: animation.timeline?.constructor.name === "ViewTimeline",
-          })),
+        await photo.evaluate(
+          (frame) => frame.getAnimations({ subtree: true }).length,
         ),
-      ).toEqual([{ name: "motion-drift", byScroll: true }]);
+      ).toBe(0);
     }
   });
 
@@ -1074,34 +965,6 @@ test.describe("with reduced motion", () => {
       }
     });
   }
-
-  test("the photos that drift with motion stand: their layer is the frame, and nothing runs", async ({
-    page,
-  }) => {
-    for (const path of ["/", "/ueber-uns", "/referenzen/wohnkueche-in-eiche"]) {
-      await page.goto(path);
-      const frames = page.locator(".photo[data-drift]");
-      expect(await frames.count(), path).toBeGreaterThan(0);
-      for (const y of [0, 600, 1800]) {
-        await page.evaluate((top) => window.scrollTo(0, top), y);
-        const layers = await frames.evaluateAll((all) =>
-          all.map((frame) => {
-            const box = frame.getBoundingClientRect();
-            const layer = frame.querySelector<HTMLElement>(".photo-drift");
-            const inner = layer?.getBoundingClientRect();
-            return {
-              top: Math.abs((inner?.top ?? 0) - box.top),
-              height: Math.abs((inner?.height ?? 0) - box.height),
-              running: layer?.getAnimations().length ?? -1,
-            };
-          }),
-        );
-        for (const layer of layers) {
-          expect(layer).toEqual({ top: 0, height: 0, running: 0 });
-        }
-      }
-    }
-  });
 });
 
 test.describe("without JavaScript", () => {

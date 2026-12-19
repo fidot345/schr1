@@ -38,7 +38,6 @@ export function CareersBenefits({ benefits }: CareersBenefitsProps) {
         className="mt-10 h-80 sm:h-112 md:mt-16 lg:h-160 xl:mt-20 2xl:h-184"
         opens
         dark
-        drift
       />
       {benefits.length > 0 ? (
         <Container>

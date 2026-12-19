@@ -37,14 +37,6 @@ type PhotoProps = {
   /** On a dark band: the ground of the frame is dark, too. */
   dark?: boolean;
   /**
-   * The photo lags a little behind the page while its frame crosses the
-   * window (decision 13, session 78): only the photo of a first screen,
-   * of a dark band of the workshop and the large photo of a project. The
-   * frame stands, the text does not move; CSS ties it to the scroll
-   * ("Motion on a page" in globals.css), no script runs for it.
-   */
-  drift?: boolean;
-  /**
    * A crop that only repeats what its neighbour shows: an empty alt.
    * Every other photo says what it shows, from the messages (Photos).
    */
@@ -81,7 +73,6 @@ export function Photo({
   first = false,
   opens = false,
   dark = false,
-  drift = false,
   decorative = false,
   crop,
 }: PhotoProps) {
@@ -89,40 +80,36 @@ export function Photo({
   const { src, width, height } = photoFile(photo);
   const focus = crop?.focus ?? photo.focus;
   const place = `${focus[0]}% ${focus[1]}%`;
-  const image = (
-    <Image
-      src={{ src, width, height }}
-      alt={decorative || crop ? "" : t(photoAltKey(photo))}
-      fill
-      sizes={sizes}
-      preload={first}
-      loading={first ? "eager" : "lazy"}
-      fetchPriority={first ? "high" : undefined}
-      decoding="async"
-      style={
-        crop
-          ? {
-              objectPosition: place,
-              scale: String(crop.zoom),
-              transformOrigin: place,
-            }
-          : { objectPosition: place }
-      }
-    />
-  );
 
   return (
     <span
       data-motion={opens ? "open" : undefined}
       data-photo={photo.number}
       data-crop={crop ? "" : undefined}
-      data-drift={drift ? "" : undefined}
       className={cn("photo", className)}
       style={dark ? DARK_GROUND : undefined}
     >
       <span className="photo-clip">
         <span className="photo-inner">
-          {drift ? <span className="photo-drift">{image}</span> : image}
+          <Image
+            src={{ src, width, height }}
+            alt={decorative || crop ? "" : t(photoAltKey(photo))}
+            fill
+            sizes={sizes}
+            preload={first}
+            loading={first ? "eager" : "lazy"}
+            fetchPriority={first ? "high" : undefined}
+            decoding="async"
+            style={
+              crop
+                ? {
+                    objectPosition: place,
+                    scale: String(crop.zoom),
+                    transformOrigin: place,
+                  }
+                : { objectPosition: place }
+            }
+          />
         </span>
       </span>
     </span>

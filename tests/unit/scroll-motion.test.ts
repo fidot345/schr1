@@ -48,37 +48,19 @@ describe("motion on a page", () => {
     }
   });
 
-  it("moves only on a screen and without reduced motion; with the scroll only the drift of a photo, where CSS ties it", () => {
+  it("moves only on a screen and without reduced motion, by the clock and not with the scroll", () => {
     const gate = motionCss.indexOf(
       "@media screen and (prefers-reduced-motion: no-preference)",
-    );
-    const supports = motionCss.indexOf(
-      "@supports (animation-timeline: view())",
     );
     const firstRule = motionCss.indexOf("[data-motion=");
 
     expect(gate).toBeGreaterThan(0);
     expect(firstRule).toBeGreaterThan(gate);
-    expect(supports).toBeGreaterThan(gate);
-    // A block appears by the clock, once. Only the layer of a photo that
-    // drifts follows the scroll (decision 13, session 78), on a timeline
-    // of its own frame; the drift of the drawings in code went with them.
+    // A block appears by the clock, once; the drift of the drawings in
+    // code, which followed the scroll, went with them in session 78.
+    expect(motionCss).not.toMatch(/animation-timeline/);
     expect(motionCss).not.toContain('[data-motion="parallax"]');
-    expect(motionCss.match(/^\s*animation-timeline:/gm)).toHaveLength(1);
-    const drift = motionCss.slice(supports);
-    expect(drift).toMatch(
-      /\.photo\[data-drift\] \{\s*view-timeline: --photo-drift block;/,
-    );
-    expect(drift).toMatch(
-      /\.photo\[data-drift\] \.photo-drift \{[^}]*animation: motion-drift linear both;\s*animation-timeline: --photo-drift;/,
-    );
-    // The drift moves translate only.
-    const keyframes =
-      motionCss.match(/@keyframes motion-drift \{[\s\S]*?\n\}/)?.[0] ?? "";
-    expect(
-      keyframes.match(/^\s+(\w[\w-]*):/gm)?.map((line) => line.trim()),
-    ).toEqual(["translate:", "translate:"]);
-    expect(motionCss.slice(gate, supports)).toMatch(
+    expect(motionCss.slice(gate)).toMatch(
       /\[data-motion="(reveal|stagger|each)"\]/,
     );
     // Outside the gate nothing hides a block.
@@ -214,7 +196,6 @@ describe("motion on a page", () => {
       "--motion-word-delay",
       "--motion-enter-opacity",
       "--motion-shift",
-      "--motion-drift",
       "--motion-ease",
     ]) {
       expect(theme.slice(0, theme.indexOf("\n}"))).toMatch(
@@ -234,7 +215,7 @@ describe("motion on a page", () => {
     expect(rules).not.toMatch(/cubic-bezier/);
   });
 
-  it("keeps the motion soft: 500 to 700ms, at most 24px, a photo's drift at most 8 % of its frame", () => {
+  it("keeps the motion soft: 500 to 700ms, at most 24px", () => {
     const token = (name: string) =>
       css.match(new RegExp(`^\\s*${name}: ([^;]+);`, "m"))?.[1] ?? "";
     const px = (name: string) => Number.parseFloat(token(name)) * 16;
@@ -254,10 +235,6 @@ describe("motion on a page", () => {
     expect(token("--motion-shift")).toMatch(/rem$/);
     expect(px("--motion-shift")).toBeGreaterThanOrEqual(16);
     expect(px("--motion-shift")).toBeLessThanOrEqual(24);
-    // A share of the frame above and below: it lags by twice that.
-    const drift = Number(token("--motion-drift"));
-    expect(drift).toBeGreaterThan(0);
-    expect(2 * drift).toBeLessThanOrEqual(0.08);
 
     // Ease-out without a bounce: both handles within 0 and 1.
     const [x1 = -1, y1 = -1, x2 = -1, y2 = -1] = (

@@ -44,7 +44,6 @@ export function Process({ steps, note }: ProcessContent) {
         className="mt-10 h-80 sm:h-112 md:mt-16 lg:h-160 xl:mt-20 2xl:h-184"
         opens
         dark
-        drift
       />
       <Container>
         <ol
