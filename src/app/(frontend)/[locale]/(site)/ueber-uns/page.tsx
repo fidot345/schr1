@@ -12,7 +12,7 @@ import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import { getHomePage, getTeam } from "@/lib/content";
-import { blockPhoto, type Crop } from "@/lib/photos";
+import { blockPhoto } from "@/lib/photos";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -48,9 +48,12 @@ export async function generateMetadata({
  * and a picture of the workshop, the principles of the work, then the team.
  * Story, picture and principles are the "Über uns" block of the home page in
  * Payload, the team is the Team collection.
+ *
+ * Before the team, a pair of details: oak close (15) and hands oiling an
+ * oak board (16). Until session 78 the second was a crop of photo 2, which
+ * already stands in the first screen: no photo twice on a page, crops
+ * included (decision 13).
  */
-/** The tools on the workbench at the window, close: a detail of photo 2. */
-const WORKBENCH_CLOSE: Crop = { zoom: 2.2, focus: [42, 68] };
 
 export default async function AboutPage({ params }: PageProps) {
   const { locale } = await params;
@@ -74,7 +77,7 @@ export default async function AboutPage({ params }: PageProps) {
       <DetailStrip
         items={[
           { photo: blockPhoto("aboutDetail") },
-          { photo: blockPhoto("aboutIntro"), crop: WORKBENCH_CLOSE },
+          { photo: blockPhoto("aboutHands") },
         ]}
       />
       <TeamList team={team} />

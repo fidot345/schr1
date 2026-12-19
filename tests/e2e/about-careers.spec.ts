@@ -205,12 +205,11 @@ test.describe("the about page", () => {
     await expect(team.locator("img")).toHaveCount(0);
 
     // The workbench at the window at the top (2), the workshop as the dark
-    // band (19), oak close in the strip of details (15) with a crop of 2.
-    await expectPhotos(page.locator("main"), [2, 19, 15], de.Photos);
+    // band (19), oak close and hands oiling oak in the pair of details (15,
+    // 16). No crop: until session 78 the pair repeated photo 2 as a crop.
+    await expectPhotos(page.locator("main"), [2, 19, 15, 16], de.Photos);
     await expectNoPhotoTwice(page.locator("main"));
-    await expect(page.locator('main [data-photo="2"][data-crop]')).toHaveCount(
-      1,
-    );
+    await expect(page.locator("main [data-crop]")).toHaveCount(0);
   });
 
   test("is in English on /en/about", async ({ page }) => {

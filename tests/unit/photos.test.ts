@@ -111,6 +111,7 @@ describe("the registry of photos", () => {
       aboutIntro: 2,
       aboutWorkshop: 19,
       aboutDetail: 15,
+      aboutHands: 16,
       careersIntro: 17,
       careersWorkshop: 18,
       job: 3,
