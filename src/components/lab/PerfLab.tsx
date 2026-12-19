@@ -10,13 +10,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  LAB_PARAM,
-  type LabChoice,
-  LENIS_FEEL,
-  labChoice,
-  writeLab,
-} from "@/lib/perf-lab";
+import { LAB_PARAM, type LabChoice, labChoice, writeLab } from "@/lib/perf-lab";
 
 /** What the switches without code of their own do: rules for the page. */
 const RULES = {
@@ -26,7 +20,6 @@ const RULES = {
   layers: "[data-motion], [data-motion] * { will-change: auto !important; }",
 } as const;
 
-const LENIS = ["off", ...Object.keys(LENIS_FEEL)] as LabChoice["lenis"][];
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
 const FLAGS = ["reveal", "hover", "drawings", "layers"] as const;
 
@@ -123,17 +116,6 @@ export function PerfLab() {
       </button>
       {open ? (
         <div className="mt-2 flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="w-16">Lenis</span>
-            {LENIS.map((feel) => (
-              <Option
-                key={feel}
-                label={feel}
-                chosen={choice.lenis === feel}
-                onChoose={() => choose({ lenis: feel })}
-              />
-            ))}
-          </div>
           <div className="flex flex-wrap items-center gap-1">
             <span className="w-16">3D scene</span>
             {SCENE.map((scene) => (

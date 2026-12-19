@@ -4,11 +4,12 @@ import { expect, type Page, test } from "./support/test";
  * The smoothness of the scroll (session 74). What made the site jerk, and
  * what could make it jerk again:
  *
- * - more than one smooth scroll, frame loop or scroll listener after a few
- *   pages (each page transition would add work to every frame);
- * - hover under a mouse at rest while the wheel carries the page: under
- *   Lenis the browser asks on every frame what lies under the mouse, and
- *   every link that slides past costs frames (src/lib/glide.ts);
+ * - a script that moves the page (Lenis, until session 77: decision 12),
+ *   a frame loop that runs at rest, or scroll listeners that pile up after
+ *   a few pages (each page transition would add work to every frame);
+ * - hover under a mouse at rest while the wheel moves the page: the
+ *   browser asks again what lies under the mouse, and every link that
+ *   slides past costs frames (src/lib/glide.ts);
  * - frames the page itself misses while the home page scrolls.
  *
  * The frames on the display need a real window and the graphics card:
@@ -21,9 +22,9 @@ test.describe.configure({ mode: "serial" });
 
 /** What a page keeps running for its scroll. */
 type Machines = {
-  /** Wheel listeners that may cancel the wheel: one per Lenis. */
+  /** Wheel listeners that may cancel the wheel: a script that scrolls. */
   smoothScrolls: number;
-  /** Listeners for "scroll": Lenis, ScrollTrigger, the header. */
+  /** Listeners for "scroll". */
   scrollListeners: number;
   /** Observers that watch something. */
   observers: number;
@@ -150,14 +151,14 @@ async function machinesAtRest(page: Page): Promise<Machines> {
 const isGliding = (page: Page) =>
   page.evaluate(() => document.documentElement.hasAttribute("data-gliding"));
 
-test("one smooth scroll and one frame loop, also after five pages", async ({
+test("no script scrolls the page and no frame loop runs at rest, also after five pages", async ({
   page,
 }) => {
   await page.addInitScript(countMachines);
   await page.goto("/");
   const fresh = await machinesAtRest(page);
-  expect(fresh.smoothScrolls).toBe(1);
-  expect(fresh.frameLoops).toBe(1);
+  expect(fresh.smoothScrolls).toBe(0);
+  expect(fresh.frameLoops).toBe(0);
 
   const nav = page.getByRole("banner").getByRole("navigation").first();
   for (const [name, path] of [
@@ -169,8 +170,8 @@ test("one smooth scroll and one frame loop, also after five pages", async ({
     await nav.getByRole("link", { name, exact: true }).click();
     await page.waitForURL(`**${path}`);
     const there = await machinesAtRest(page);
-    expect(there.smoothScrolls, path).toBe(1);
-    expect(there.frameLoops, path).toBe(1);
+    expect(there.smoothScrolls, path).toBe(0);
+    expect(there.frameLoops, path).toBe(0);
   }
 
   // Back to the home page through the router, the fifth transition.
@@ -179,7 +180,15 @@ test("one smooth scroll and one frame loop, also after five pages", async ({
   expect(await machinesAtRest(page)).toEqual(fresh);
 });
 
-test("a mouse at rest hovers nothing while the wheel carries the page", async ({
+/** Waits, frame by frame, until the hold is on: it lasts while the page moves. */
+const heldSoon = (page: Page) =>
+  page.waitForFunction(
+    () => document.documentElement.hasAttribute("data-gliding"),
+    null,
+    { polling: "raf", timeout: 2000 },
+  );
+
+test("a mouse at rest hovers nothing while the wheel moves the page", async ({
   page,
 }) => {
   await page.goto("/referenzen");
@@ -191,7 +200,7 @@ test("a mouse at rest hovers nothing while the wheel carries the page", async ({
   expect(await isGliding(page)).toBe(false);
 
   await page.mouse.wheel(0, 300);
-  await expect.poll(() => isGliding(page)).toBe(true);
+  await heldSoon(page);
   // Out of the mouse's reach: what the mouse meets is not in <main>.
   expect(
     await page.evaluate(
@@ -205,13 +214,14 @@ test("a mouse at rest hovers nothing while the wheel carries the page", async ({
   await page.mouse.move(mouse.x + 3, mouse.y);
   expect(await isGliding(page)).toBe(false);
 
-  // And the end of the glide does, without the mouse.
+  // And the end of the scroll does, without the mouse.
+  await page.waitForTimeout(300);
   await page.mouse.wheel(0, 300);
-  await expect.poll(() => isGliding(page)).toBe(true);
+  await heldSoon(page);
   await expect.poll(() => isGliding(page), { timeout: 5000 }).toBe(false);
 });
 
-test("a press during the glide still reaches the link under the mouse", async ({
+test("a press while the page moves still reaches the link under the mouse", async ({
   page,
 }) => {
   await page.goto("/referenzen");
@@ -271,7 +281,7 @@ test("a press during the glide still reaches the link under the mouse", async ({
   });
 
   await page.mouse.wheel(0, NOTCH);
-  await expect.poll(() => isGliding(page)).toBe(true);
+  await heldSoon(page);
   await page.mouse.down();
   const landed = await page.evaluate(
     () => document.documentElement.dataset.pressLanded,

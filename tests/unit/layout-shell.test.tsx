@@ -238,10 +238,12 @@ describe("Header", () => {
     expect(dialog).toMatch(/^<dialog /);
     expect(dialog).not.toMatch(/\sopen[\s=>]/);
     expect(dialog).toContain('aria-label="Menü"');
-    expect(dialog).toContain("data-lenis-prevent");
     expect(classesOf(dialog)).toEqual(
-      // Always on paper, also when the bar behind it lies over the dark.
+      // Always on paper, also when the bar behind it lies over the dark;
+      // it scrolls on its own and hands no scroll on to the page.
       expect.arrayContaining([
+        "overflow-y-auto",
+        "overscroll-contain",
         "bg-papier",
         "bar-solid",
         "size-full",

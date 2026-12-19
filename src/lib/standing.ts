@@ -7,11 +7,10 @@
  * frame the display shows twice, and the eye sees it; the same step while
  * nothing moves is seen by nobody.
  *
- * Under Lenis and under the browser's own scroll alike a moving page sends
- * scroll events, with every frame or, at the slow end of a glide, every
- * few frames. So the page stands once none has come for STAND
- * milliseconds: after one notch of the wheel Lenis glides for about a
- * second, and the page stands a moment after that.
+ * A moving page sends scroll events, with every frame or, at the slow end
+ * of the browser's smooth scroll, every few frames. So the page stands
+ * once none has come for STAND milliseconds: a moment after the last
+ * notch of the wheel has played out.
  */
 
 /** Without a scroll event for this long, the page stands. In ms. */

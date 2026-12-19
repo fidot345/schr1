@@ -107,7 +107,7 @@ const STYLE = { pointerEvents: "none" } as const;
  * How fiber measures the canvas. Its own settings wait until the page has
  * not scrolled for 50 ms before they take the first size, and without a
  * size there is no scene: while the visitor scrolled towards it without a
- * pause (Lenis scrolls on every frame), nothing was built at all. The
+ * pause (the page scrolls on every frame), nothing was built at all. The
  * scene needs the size of the canvas only, not its place in the window (no
  * pointer events), so it does not follow the scroll and takes a new size
  * at once.

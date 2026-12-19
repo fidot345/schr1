@@ -5,27 +5,10 @@ import {
   type GlideParts,
   holdHoverWhileGliding,
   MOUSE_REST,
+  STILL,
 } from "@/lib/glide";
 
 type Listener = (event: unknown) => void;
-
-/** Lenis as the hold sees it: a state and its "scroll" event. */
-const fakeLenis = () => {
-  const handlers = new Set<() => void>();
-  return {
-    isScrolling: false as boolean | "smooth" | "native",
-    handlers,
-    on: (_event: "scroll", handler: () => void) => {
-      handlers.add(handler);
-      return () => handlers.delete(handler);
-    },
-    /** One "scroll" of Lenis in the given state. */
-    frame(state: boolean | "smooth" | "native") {
-      this.isScrolling = state;
-      for (const handler of handlers) handler();
-    },
-  };
-};
 
 /** An element that knows what it holds. */
 const fakeElement = (...inside: object[]) => ({
@@ -38,7 +21,8 @@ const setUp = () => {
   let time = 1000;
   let under: object | null = null;
   const passOn = vi.fn();
-  const lenis = fakeLenis();
+  /** Timers of the hold, run as the test's clock passes them. */
+  let timers: { at: number; run: () => void }[] = [];
 
   const parts = {
     root: {
@@ -59,25 +43,45 @@ const setUp = () => {
       },
     },
     now: () => time,
+    later: (run: () => void, ms: number) => {
+      const timer = { at: time + ms, run };
+      timers.push(timer);
+      return () => {
+        timers = timers.filter((other) => other !== timer);
+      };
+    },
     elementAt: () => under,
     passOn,
   } as unknown as GlideParts;
 
   const send = (type: string, event: object = {}) => {
-    // A press of the main button, unless the test says otherwise.
-    const whole = type === "pointerdown" ? { button: 0, ...event } : event;
-    for (const listener of listeners.get(type) ?? []) listener(whole);
+    // A mouse, and a press of its main button, unless the test says otherwise.
+    const pointer = type.startsWith("pointer") ? { pointerType: "mouse" } : {};
+    const press = type === "pointerdown" ? { button: 0 } : {};
+    const whole = { ...pointer, ...press, ...event };
+    for (const listener of [...(listeners.get(type) ?? [])]) listener(whole);
   };
 
   return {
-    lenis,
     passOn,
     send,
     listeners,
-    start: () => holdHoverWhileGliding(lenis, parts),
+    start: () => holdHoverWhileGliding(parts),
     held: () => attributes.has(GLIDING),
+    /** One scroll event of the page: the browser moved it. */
+    scroll: () => send("scroll"),
     wait: (ms: number) => {
-      time += ms;
+      const end = time + ms;
+      for (;;) {
+        const due = timers
+          .filter((timer) => timer.at <= end)
+          .sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        timers = timers.filter((timer) => timer !== due);
+        time = due.at;
+        due.run();
+      }
+      time = end;
     },
     putUnder: (element: object | null) => {
       under = element;
@@ -93,37 +97,48 @@ const setUp = () => {
   };
 };
 
-describe("no hover while the wheel carries the page", () => {
+describe("no hover while the wheel moves the page", () => {
   let page: ReturnType<typeof setUp>;
 
   beforeEach(() => {
     page = setUp();
   });
 
-  it("holds while Lenis carries the page, to the end of the glide", () => {
+  it("holds while the page moves, until it stands", () => {
     page.start();
     expect(page.held()).toBe(false);
 
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
-    page.lenis.frame("smooth");
-    expect(page.held()).toBe(true);
+    page.wait(STILL - 1);
+    page.scroll();
+    page.wait(STILL - 1);
+    expect(page.held(), "the slow end of the scroll").toBe(true);
 
-    page.lenis.frame(false);
-    expect(page.held()).toBe(false);
+    page.wait(1);
+    expect(page.held(), "the page stands").toBe(false);
   });
 
-  it("leaves the browser's own scroll alone: keyboard, scrollbar, touch", () => {
+  it("leaves a finger and a pen alone: they move the page themselves", () => {
     page.start();
-    page.lenis.frame("native");
+    page.send("pointerdown", { pointerType: "touch" });
+    page.send("pointercancel", { pointerType: "touch" });
+    page.wait(MOUSE_REST);
+    page.scroll();
     expect(page.held()).toBe(false);
+
+    // A mouse again, at rest: the hold is back.
+    page.send("pointermove", { screenX: 5, screenY: 5 });
+    page.wait(MOUSE_REST);
+    page.scroll();
+    expect(page.held()).toBe(true);
   });
 
   it("lets go at once when the mouse really moves", () => {
     page.start();
     page.send("pointermove", { screenX: 500, screenY: 300 });
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
 
     page.send("pointermove", { screenX: 501, screenY: 300 });
@@ -133,15 +148,15 @@ describe("no hover while the wheel carries the page", () => {
   it("keeps hover with a moving mouse, and holds again once it rests", () => {
     page.start();
     page.send("pointermove", { screenX: 500, screenY: 300 });
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
 
     page.wait(MOUSE_REST - 1);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
 
     page.wait(1);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
   });
 
@@ -149,7 +164,7 @@ describe("no hover while the wheel carries the page", () => {
     page.start();
     page.send("pointermove", { screenX: 500, screenY: 300 });
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
 
     // The browser reports the mouse again, where it was.
     page.send("pointermove", { screenX: 500, screenY: 300 });
@@ -160,7 +175,7 @@ describe("no hover while the wheel carries the page", () => {
     const link = fakeElement();
     const body = fakeElement(link);
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(link);
     page.send("pointerdown");
@@ -183,7 +198,7 @@ describe("no hover while the wheel carries the page", () => {
   it("leaves a click alone that hit its mark", () => {
     const link = fakeElement();
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     // The header does not move with the page: the press landed on its link.
     page.putUnder(link);
@@ -198,14 +213,14 @@ describe("no hover while the wheel carries the page", () => {
     const body = fakeElement();
     const elsewhere = fakeElement();
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(null);
     page.send("pointerdown");
     page.send("pointerup");
     page.send("click", page.click(body));
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
     // What lies there is not inside the element the click landed on.
     page.putUnder(elsewhere);
@@ -220,7 +235,7 @@ describe("no hover while the wheel carries the page", () => {
     const next = fakeElement();
     const body = fakeElement(link, next);
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(link);
     page.send("pointerdown");
@@ -243,7 +258,7 @@ describe("no hover while the wheel carries the page", () => {
     const link = fakeElement();
     const body = fakeElement(link);
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(link);
     page.send("pointerdown", { button: 1 });
@@ -256,12 +271,12 @@ describe("no hover while the wheel carries the page", () => {
     const link = fakeElement();
     const body = fakeElement(link);
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(link);
     page.send("pointerdown");
     page.wait(MOUSE_REST * 3);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
 
     // The slow click still reaches the link.
@@ -269,7 +284,7 @@ describe("no hover while the wheel carries the page", () => {
     page.send("click", page.click(body));
     expect(page.passOn).toHaveBeenCalledOnce();
 
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
   });
 
@@ -277,13 +292,13 @@ describe("no hover while the wheel carries the page", () => {
     page.start();
     page.send("pointerdown");
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
 
     // The mouse comes back with no button down.
     page.send("pointermove", { screenX: 10, screenY: 10, buttons: 0 });
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
   });
 
@@ -291,7 +306,7 @@ describe("no hover while the wheel carries the page", () => {
     const link = fakeElement();
     const body = fakeElement(link);
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
 
     page.putUnder(link);
     page.send("pointerdown");
@@ -300,7 +315,7 @@ describe("no hover while the wheel carries the page", () => {
     expect(page.passOn).not.toHaveBeenCalled();
 
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
   });
 
@@ -317,28 +332,27 @@ describe("no hover while the wheel carries the page", () => {
 
   it("holds hover with the mouse for a moment after a press", () => {
     page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
     page.send("pointerdown");
     page.send("pointerup");
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
 
     page.wait(MOUSE_REST);
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
   });
 
   it("stops listening and lifts the hold when it is taken away", () => {
     const stop = page.start();
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(true);
 
     stop();
     expect(page.held()).toBe(false);
-    expect(page.lenis.handlers.size).toBe(0);
     for (const [, set] of page.listeners) expect(set.size).toBe(0);
 
-    page.lenis.frame("smooth");
+    page.scroll();
     expect(page.held()).toBe(false);
   });
 });

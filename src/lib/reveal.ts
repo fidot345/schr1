@@ -1,4 +1,4 @@
-import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
+import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
 
 /*
  * Blocks that appear as they scroll into view, AGENTS.md rule 13 and
@@ -17,9 +17,9 @@ import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
  *   the visitor scrolls back, without appearing.
  * - With the keyboard in it, it is seen in full at once.
  *
- * Under a scroll that a script moves (Lenis), one frame a few milliseconds
- * longer than its neighbours upsets the delivery of frames (session 74).
- * So the blocks that come into the window together do not all start in one
+ * One frame a few milliseconds longer than its neighbours can upset the
+ * delivery of frames (session 74, under the scroll of a script; the
+ * browser's own scroll since session 77 is less touchy). So the blocks that come into the window together do not all start in one
  * frame: a few per frame, and one photograph at most (STARTS, OPENINGS).
  * What an opening needs is there before: the layers of a waiting block are
  * made when it is marked, far below the window (globals.css, will-change),

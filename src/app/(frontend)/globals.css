@@ -673,15 +673,44 @@
   }
 
   /*
-   * The box ScrollTrigger puts round the pinned panel of the 3D scene gets
-   * its width from a script, in whole pixels. A window at a display scale
-   * of 150 % is 1264.67 px wide: the box of 1265 px stuck out by a third of
-   * a pixel, and the browser gave the page a horizontal scrollbar for it,
-   * which took 15 px of the window's height and laid the page out anew
-   * (session 76). The box is never wider than its place.
+   * The pin of the 3D scene (session 77): the browser holds the panel at
+   * the top of the window (position: sticky) while the page runs on over
+   * the empty run after it, three screens on a computer and two and a half
+   * on a phone. On a computer the whole panel is held, on a phone the scene
+   * with its caption (WardrobeSection). The browser moves the held panel in
+   * the same frame as the page, on its own thread: a pin set by a script on
+   * the scroll event came a frame late without Lenis, and the panel jumped
+   * by 20 to 27 px on its way in and out (scripts/measure-pin.mjs). The run
+   * is there from the first paint, so the page never grows when the pin
+   * comes, and the timeline (useWardrobeTimeline) only follows the scroll.
    */
-  .pin-spacer {
-    max-width: 100%;
+  [data-scene-pin="phone"] {
+    position: sticky;
+    top: 0;
+  }
+
+  [data-scene-run="phone"] {
+    height: 250svh;
+
+    @variant md {
+      display: none;
+    }
+  }
+
+  [data-scene-pin="desktop"] {
+    @variant md {
+      position: sticky;
+      top: 0;
+    }
+  }
+
+  [data-scene-run="desktop"] {
+    display: none;
+
+    @variant md {
+      display: block;
+      height: 300svh;
+    }
   }
 
   /*

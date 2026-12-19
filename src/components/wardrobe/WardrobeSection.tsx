@@ -28,7 +28,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
 import type { SceneStepItem } from "@/lib/content";
 import { labChoice } from "@/lib/perf-lab";
-import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
+import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
 import { standing } from "@/lib/standing";
 import { type Graphics, graphicsOf, hasWebGL1 } from "./graphics";
 import { SceneCaptions, type SceneLabels, SceneScale } from "./SceneCaptions";
@@ -43,7 +43,7 @@ import { type SceneStep, STEP_RANGES } from "./steps";
 import type { WardrobeTimeline } from "./useWardrobeTimeline";
 import { SCENE_HEADING, WardrobeStill } from "./WardrobeStill";
 
-/** GSAP and ScrollTrigger, the pin and the timeline: loaded when the visitor heads for the section. */
+/** GSAP and ScrollTrigger, the timeline: loaded when the visitor heads for the section. The pin is CSS. */
 const ScenePin = dynamic(() => import("./ScenePin"), { ssr: false });
 /** three, fiber and drei: fetched and run only once the page stands (useStart). */
 const sceneCode = () => import("./WardrobeScene");
@@ -141,7 +141,7 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
  * where it is run as it comes, and the scene starts at a pause too: the
  * same one, or the next if the visitor has scrolled on while the code was
  * on its way. Until then the picture of the scene stands in its place,
- * pinned like the scene (ScenePin). Stays true.
+ * held by the pin like the scene. Stays true.
  *
  * Code that did not come starts the scene all the same: the lazy
  * component asks again and tells the boundary what it got.
@@ -195,7 +195,8 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The pin comes once the visitor heads for the section (useApproach,
+ * only. The pin is CSS, there from the first paint (session 77); the
+ * timeline comes once the visitor heads for the section (useApproach,
  * ScenePin), the scene itself once the page stands (useStart).
  * The first frame of the scene as a picture (WardrobePicture) stands in
  * for the scene until it has drawn that frame itself, and while a lost
@@ -231,7 +232,15 @@ export function WardrobeSection({
 }: WardrobeSectionProps) {
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
+  const deskRun = useRef<HTMLDivElement>(null);
+  const phoneRun = useRef<HTMLDivElement>(null);
+  const pins = useMemo(
+    () => ({
+      desktop: { pin: panel, run: deskRun },
+      phone: { pin: stage, run: phoneRun },
+    }),
+    [],
+  );
   const heading = useApproach(panel);
   const [timeline, setTimeline] = useState<WardrobeTimeline | null>(null);
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
@@ -246,7 +255,7 @@ export function WardrobeSection({
   );
   // Asked as soon as the visitor heads for the section, a screen before
   // it: the still picture is another layout, and takes the place of the
-  // panel while that is still below the window. And before the pin.
+  // panel while that is still below the window. And before the timeline.
   const graphics = useSyncExternalStore(
     noSubscription,
     heading ? graphicsNow : cardExpected,
@@ -330,10 +339,15 @@ export function WardrobeSection({
       </noscript>
       <Section labelledBy={SCENE_HEADING} className="noscript:hidden">
         {/*
-          On a computer this panel stays at the top of the window (pinned), the
-          space of the sticky header kept empty.
+          On a computer this panel stays at the top of the window (pinned:
+          sticky, over the run after it), the space of the sticky header kept
+          empty.
         */}
-        <div ref={panel} className="md:h-svh md:pt-(--header-height)">
+        <div
+          ref={panel}
+          data-scene-pin="desktop"
+          className="md:h-svh md:pt-(--header-height)"
+        >
           {/*
             On a computer the captions take the height they need and the heading
             the rest, so the last step stays on screen. The skip link and the
@@ -363,6 +377,7 @@ export function WardrobeSection({
             */}
             <div
               ref={stage}
+              data-scene-pin="phone"
               className="h-svh pt-(--header-height) pb-(--action-bar-height) md:contents"
             >
               <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-3 py-3 md:contents">
@@ -436,8 +451,12 @@ export function WardrobeSection({
                 </ButtonLink>
               </div>
             </div>
+            {/* On a phone the page runs on under the held scene. */}
+            <div ref={phoneRun} data-scene-run="phone" aria-hidden="true" />
           </Container>
         </div>
+        {/* On a computer the page runs on under the held panel. */}
+        <div ref={deskRun} data-scene-run="desktop" aria-hidden="true" />
       </Section>
     </>
   );

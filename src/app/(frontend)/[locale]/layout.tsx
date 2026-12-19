@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { PageScroll } from "@/components/layout/PageScroll";
 import { ScrollReveal } from "@/components/layout/ScrollReveal";
 import { SkipLink } from "@/components/layout/SkipLink";
-import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { ClientMessages, SHELL_MESSAGES } from "@/i18n/ClientMessages";
 import { routing } from "@/i18n/routing";
 import { robotsMetadata, siteUrl } from "@/lib/seo";
@@ -112,7 +112,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
         <SkipLink />
         {/* Only what the shell's client components read; a form adds its own. */}
         <ClientMessages namespaces={SHELL_MESSAGES}>
-          <SmoothScroll>{children}</SmoothScroll>
+          <PageScroll>{children}</PageScroll>
         </ClientMessages>
         <ScrollReveal />
         {lab}

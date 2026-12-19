@@ -1,24 +1,27 @@
 /*
- * No hover while the wheel carries the page (session 74).
+ * No hover while the wheel moves the page under a mouse at rest (session
+ * 74; since session 77 for the browser's own scroll).
  *
- * Lenis moves the page from script, frame by frame. After each such move
- * the browser asks again what lies under the mouse, also under a mouse
- * that stands still; with its own scroll it asks once, when the scroll has
- * ended. So under Lenis every link that slides under the mouse is hovered
- * for a few frames: its hover look starts and stops, and the browser tells
- * its own window which address to show for the link. On the laptop of the
- * measurement that alone costs frames: a page of nothing but links, scrolled
- * with Lenis, showed 90 % of its frames on time, the same page without the
- * links 99 % (scripts/measure-scroll.mjs).
+ * As the page moves, the browser asks again what lies under the mouse, also
+ * under a mouse that stands still. So every link that slides under it is
+ * hovered for a moment: its hover look starts and stops, and the browser
+ * tells its own window which address to show for the link. On the laptop of
+ * the measurement that costs frames. Under Lenis (until session 76) a page
+ * of nothing but links showed 90 % of its frames on time, the same page
+ * without the links 99 % (scripts/measure-scroll.mjs); under the browser's
+ * own scroll `/referenzen` gave 30 and 35 jerks in two passes with hover,
+ * 22 and 11 with the content out of the mouse's reach
+ * (scripts/measure-wheel.mjs, session 77).
  *
- * While Lenis carries the page under a mouse at rest, <html> carries
- * data-gliding, and globals.css takes the moving content (main, footer) out
- * of the mouse's reach: nothing there is hovered, as during the browser's
- * own scroll. The hold lasts until the page stands, also through the slow
- * end of the glide and the pauses of the wheel: a hover that comes back
- * while the page still moves costs the same frames. A real move of the
- * mouse or a press lifts it at once. The header and the bars do not move
- * with the page and stay as they are.
+ * While the page moves under a mouse at rest, <html> carries data-gliding,
+ * and globals.css takes the moving content (main, footer) out of the
+ * mouse's reach: nothing there is hovered. The hold lasts until the page
+ * stands (STILL), also through the slow end of the browser's smooth scroll
+ * and the pauses of the wheel: a hover that comes back while the page
+ * still moves costs the same frames. A real move of the mouse or a press
+ * lifts it at once. The header and the bars do not move with the page and
+ * stay as they are. A finger or a pen moves the page by itself and is
+ * left alone.
  *
  * A press during the hold lands behind the content, so the click that
  * follows it would miss the link or button under the mouse. It is passed
@@ -28,32 +31,29 @@
  * the browser. While a button is down, the hold stays off.
  */
 
-import type Lenis from "lenis";
-
 /** On <html> while the hold is on. */
 export const GLIDING = "data-gliding";
 
 /** For this long after a real move, hover follows the mouse. In ms. */
 export const MOUSE_REST = 200;
 
+/** Without a scroll event for this long, the page stands. In ms. */
+export const STILL = 150;
+
 /** What a press focuses; the click passed on focuses it as well. */
 const FOCUSABLE =
   "a[href], button, input, select, textarea, summary, [tabindex]";
-
-/** The part of Lenis the hold reads. */
-type Glide = {
-  isScrolling: Lenis["isScrolling"];
-  on: (event: "scroll", handler: () => void) => () => void;
-};
 
 /** What the hold works with; tests pass stand-ins. */
 export type GlideParts = {
   /** <html>: carries data-gliding. */
   root: Pick<HTMLElement, "setAttribute" | "removeAttribute">;
-  /** The window: it hears the mouse before the page does. */
+  /** The window: it hears the mouse before the page does, and the scroll. */
   target: Pick<Window, "addEventListener" | "removeEventListener">;
   /** The clock, in ms. */
   now: () => number;
+  /** Runs `run` after `ms` milliseconds; the returned function cancels it. */
+  later: (run: () => void, ms: number) => () => void;
   /** The element at a point of the window. */
   elementAt: (x: number, y: number) => Element | null;
   /** Gives a click to the element it was meant for (clickAgain). */
@@ -61,39 +61,43 @@ export type GlideParts = {
 };
 
 /**
- * Holds hover back while `lenis` carries the page under a mouse at rest.
- * Returns the clean-up, which also lifts a hold that is on.
+ * Holds hover back while the page moves under a mouse at rest. Returns the
+ * clean-up, which also lifts a hold that is on.
  */
-export function holdHoverWhileGliding(
-  lenis: Glide,
-  parts: GlideParts,
-): () => void {
-  const { root, target, now, elementAt, passOn } = parts;
+export function holdHoverWhileGliding(parts: GlideParts): () => void {
+  const { root, target, now, later, elementAt, passOn } = parts;
   let held = false;
   let down = false;
+  /** The last pointer was a mouse (or none was seen yet). */
+  let mouse = true;
+  let cancelStill = () => {};
   /** What lay under the mouse at a press of the main button in the hold. */
   let pressed: Element | null = null;
   let lastMove = Number.NEGATIVE_INFINITY;
   let place: { x: number; y: number } | null = null;
 
   const release = () => {
+    cancelStill();
+    cancelStill = () => {};
     if (!held) return;
     held = false;
     root.removeAttribute(GLIDING);
   };
 
   const onScroll = () => {
-    // "smooth": Lenis carries the page after the wheel. The browser's own
-    // scroll (keyboard, scrollbar, touch) is "native" and needs no hold.
-    if (lenis.isScrolling !== "smooth") {
-      release();
-    } else if (!held && !down && now() - lastMove >= MOUSE_REST) {
+    if (held) {
+      // Still moving: the page stands STILL ms after the last scroll.
+      cancelStill();
+      cancelStill = later(release, STILL);
+    } else if (mouse && !down && now() - lastMove >= MOUSE_REST) {
       held = true;
       root.setAttribute(GLIDING, "");
+      cancelStill = later(release, STILL);
     }
   };
 
   const onMove = (event: PointerEvent) => {
+    mouse = event.pointerType === "mouse";
     // A button let go where the window did not hear of it.
     if (event.buttons === 0) down = false;
     // After a scroll the browser may report the mouse again, at the same
@@ -105,6 +109,7 @@ export function holdHoverWhileGliding(
   };
 
   const onPress = (event: PointerEvent) => {
+    mouse = event.pointerType === "mouse";
     const inHold = held;
     down = true;
     lastMove = now();
@@ -142,7 +147,7 @@ export function holdHoverWhileGliding(
     passOn(event, meant);
   };
 
-  const stopListening = lenis.on("scroll", onScroll);
+  target.addEventListener("scroll", onScroll, { passive: true });
   target.addEventListener("pointermove", onMove, {
     capture: true,
     passive: true,
@@ -162,7 +167,7 @@ export function holdHoverWhileGliding(
   target.addEventListener("click", onClick, { capture: true });
 
   return () => {
-    stopListening();
+    target.removeEventListener("scroll", onScroll);
     target.removeEventListener("pointermove", onMove, { capture: true });
     target.removeEventListener("pointerdown", onPress, { capture: true });
     target.removeEventListener("pointerup", onLift, { capture: true });

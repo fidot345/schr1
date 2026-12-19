@@ -6,14 +6,35 @@ import { describe, expect, it } from "vitest";
  * scripts/sweep.mjs look at windows of whole CSS pixels; a real window at a
  * display scale of 150 % is 1264.67 px wide, and there a box that a script
  * made 1265 px wide gave the home page a horizontal scrollbar (session 76,
- * scripts/measure-width.mjs shows it in the installed Chrome). Here: the
- * rule that keeps that box inside its place stands.
+ * scripts/measure-width.mjs shows it in the installed Chrome). Since
+ * session 77 the 3D scene is held by the browser (position: sticky), and
+ * no script sets a width in pixels round it: that box is gone for good.
  */
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 
+/** The body of the rule that starts with `selector`. */
+const rule = (selector: string) => {
+  const start = css.indexOf(`${selector} {`);
+  if (start < 0) return "";
+  return css.slice(start, css.indexOf("\n  }\n", start));
+};
+
 describe("the width of the page", () => {
-  it("keeps the box round the pinned 3D scene inside its place", () => {
-    expect(css).toMatch(/\.pin-spacer\s*\{\s*max-width:\s*100%;\s*\}/);
+  it("holds the 3D scene with the browser's sticky, on a phone and on a computer", () => {
+    expect(rule('[data-scene-pin="phone"]')).toMatch(/position:\s*sticky;/);
+    expect(rule('[data-scene-pin="desktop"]')).toMatch(/position:\s*sticky;/);
+  });
+
+  it("gives no box round the scene a width of its own", () => {
+    expect(css).not.toContain(".pin-spacer");
+    for (const selector of [
+      '[data-scene-pin="phone"]',
+      '[data-scene-pin="desktop"]',
+      '[data-scene-run="phone"]',
+      '[data-scene-run="desktop"]',
+    ]) {
+      expect(rule(selector), selector).not.toMatch(/\bwidth:/);
+    }
   });
 });

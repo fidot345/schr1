@@ -2,7 +2,8 @@
  * The switches of the smoothness lab (session 76): a local build made with
  * PERF_LAB=true shows a small panel that turns parts of the site off, one by
  * one, so an eye can judge what a measurement cannot. The choice lives in
- * the address (?lab=lenis-off.hover-off), so a page can be opened with it.
+ * the address (?lab=reveal-off.hover-off), so a page can be opened with it.
+ * Lenis and its switches left with Lenis (decision 12, session 77).
  *
  * It is not part of the site. next.config.ts writes the variable into the
  * build as "true" only for a build made with PERF_LAB=true away from Vercel
@@ -19,21 +20,7 @@ export function labEnabled(env: Record<string, string | undefined>): boolean {
   return env.PERF_LAB?.trim() === "true" && !env.VERCEL;
 }
 
-/** How Lenis carries the page: its share of the way per frame at 60 Hz. */
-export const LENIS_FEEL = {
-  /** As the site has it: Lenis's own 0.1. */
-  now: 0.1,
-  /** Softer and longer. */
-  soft: 0.07,
-  /** Tighter. */
-  firm: 0.16,
-  /** Short: the page arrives in a third of a second. */
-  short: 0.25,
-} as const;
-
 export type LabChoice = {
-  /** "off": no Lenis, the browser scrolls itself. Otherwise the feel. */
-  lenis: "off" | keyof typeof LENIS_FEEL;
   /** Blocks appear as they scroll into view (src/lib/reveal.ts). */
   reveal: boolean;
   /** No hover while the wheel carries the page (src/lib/glide.ts). */
@@ -51,7 +38,6 @@ export type LabChoice = {
 };
 
 export const LAB_DEFAULTS: LabChoice = {
-  lenis: "now",
   reveal: true,
   hover: true,
   scene: "rest",
@@ -65,8 +51,9 @@ export const LAB_PARAM = "lab";
 const SWITCHES = ["reveal", "hover", "drawings", "layers"] as const;
 
 /**
- * The choice an address carries: ?lab=lenis-off.hover-off.scene-once. What
- * it does not name stays as the site has it; what it names wrongly, too.
+ * The choice an address carries: ?lab=reveal-off.hover-off.scene-once.
+ * What it does not name stays as the site has it; what it names wrongly,
+ * too.
  */
 export function readLab(search: string): LabChoice {
   const choice = { ...LAB_DEFAULTS };
@@ -76,9 +63,7 @@ export function readLab(search: string): LabChoice {
     const cut = part.indexOf("-");
     const name = part.slice(0, cut);
     const to = part.slice(cut + 1);
-    if (name === "lenis" && (to === "off" || Object.hasOwn(LENIS_FEEL, to))) {
-      choice.lenis = to as LabChoice["lenis"];
-    } else if (name === "scene" && ["rest", "once", "off"].includes(to)) {
+    if (name === "scene" && ["rest", "once", "off"].includes(to)) {
       choice.scene = to as LabChoice["scene"];
     } else {
       const flag = SWITCHES.find((key) => key === name);
@@ -91,7 +76,6 @@ export function readLab(search: string): LabChoice {
 /** The value of ?lab= for a choice: only what differs from the site. */
 export function writeLab(choice: LabChoice): string {
   const parts: string[] = [];
-  if (choice.lenis !== LAB_DEFAULTS.lenis) parts.push(`lenis-${choice.lenis}`);
   if (choice.scene !== LAB_DEFAULTS.scene) parts.push(`scene-${choice.scene}`);
   for (const flag of SWITCHES) {
     if (choice[flag] !== LAB_DEFAULTS[flag]) {

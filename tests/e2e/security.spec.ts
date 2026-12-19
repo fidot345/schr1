@@ -192,15 +192,20 @@ test.describe("the 3D scene under the Content-Security-Policy", () => {
     await page.goto("/");
     await page.locator(SECTION).scrollIntoViewIfNeeded();
     await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
-    await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
     // The still picture goes once the scene has drawn its wood.
     await expect(page.locator(`${SECTION} img`)).toHaveCount(0, SCENE_ARRIVES);
 
     const { start, length } = await page.evaluate(() => {
-      const spacer = document.querySelector(".pin-spacer");
-      if (!spacer) throw new Error("the panel is not pinned");
-      const box = spacer.getBoundingClientRect();
-      return { start: box.top + window.scrollY, length: box.height };
+      const run = document.querySelector('[data-scene-run="desktop"]');
+      const panel = run?.previousElementSibling;
+      if (!run || !(panel instanceof HTMLElement)) {
+        throw new Error("the panel is not on the page");
+      }
+      const box = run.getBoundingClientRect();
+      return {
+        start: box.top + window.scrollY - panel.offsetHeight,
+        length: box.height,
+      };
     });
     for (const progress of [0.25, 0.5, 0.75, 0.98]) {
       await page.evaluate(

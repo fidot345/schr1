@@ -7,17 +7,18 @@ import {
 } from "./useWardrobeTimeline";
 
 /*
- * The pin of the scene and its timeline, without the scene (session 76).
+ * The timeline of the scene, without the scene (session 76). The pin itself
+ * is CSS since session 77 (position: sticky, globals.css), there from the
+ * first paint.
  *
  * GSAP and ScrollTrigger are a small part of the scene's code, and making
- * the pin is a few milliseconds; three, the canvas and the shaders are
- * most of it and wait until the page stands (WardrobeSection). So the pin
- * comes as soon as the visitor heads for the section, as it always did:
- * whoever scrolls into the section without a pause finds it pinned, with
- * the picture of the scene and the captions of the steps, and the scene
- * takes the place of the picture at the first pause, at the step the
- * scroll has reached. With the pin left to that pause, the window was
- * already past its start by then, and the story began at its end.
+ * the timeline is a few milliseconds; three, the canvas and the shaders
+ * are most of it and wait until the page stands (WardrobeSection). So the
+ * timeline comes as soon as the visitor heads for the section: whoever
+ * scrolls into the section without a pause finds the panel held, with the
+ * picture of the scene and the captions following the steps, and the
+ * scene takes the place of the picture at the first pause, at the step the
+ * scroll has reached.
  */
 
 export type ScenePinProps = {
