@@ -4,6 +4,8 @@ import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/ui/Logo";
 import type { Href, SlugTranslations } from "@/i18n/locale-switch-href";
 import { Link } from "@/i18n/navigation";
+import type { OpeningHoursRow } from "@/lib/content";
+import { telHref } from "@/lib/phone";
 import { HeaderBar } from "./HeaderBar";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { MobileMenu } from "./MobileMenu";
@@ -15,6 +17,10 @@ type HeaderProps = {
   companyName: string;
   /** The logo word from SiteSettings: "Tannrieder". */
   brandName: string;
+  /** The phone number from SiteSettings, for the open phone menu. */
+  phone?: string | null;
+  /** The opening hours from SiteSettings, for the open phone menu. */
+  openingHours?: OpeningHoursRow[];
   /** Passed on to the language switcher, see LocaleSwitcher. */
   alternateHref?: Href;
   /** Passed on to the language switcher, see LocaleSwitcher. */
@@ -27,7 +33,10 @@ type HeaderProps = {
  * From xl: the full logo, the menu of five items, DE | EN and the request
  * button in one row, 77px with the line. Below xl: the compact logo and the
  * "Menü" button, 64px; the menu opens over the whole screen (MobileMenu).
- * Both menus mark the page the visitor is on (NavLink).
+ * Both menus mark the page the visitor is on (NavLink). Under the request
+ * button the open phone menu has the phone number and the opening hours:
+ * the bar with "Anrufen" lies under it, and the screen had room to spare
+ * (docs/design-audit.md, G10).
  *
  * Sticky, on paper with a Linie line underneath; over the dark first
  * screen of the home page it is clear with paper text until the visitor
@@ -40,10 +49,14 @@ type HeaderProps = {
 export function Header({
   companyName,
   brandName,
+  phone,
+  openingHours = [],
   alternateHref,
   translatedSlugs,
 }: HeaderProps) {
   const t = useTranslations("Header");
+  const tFooter = useTranslations("Footer");
+  const tel = phone ? telHref(phone) : null;
   const tNavigation = useTranslations("Navigation");
   const tLocaleSwitcher = useTranslations("LocaleSwitcher");
 
@@ -117,6 +130,27 @@ export function Header({
           <ButtonLink href="/anfrage" fullWidth arrow className="mt-6">
             {t("cta")}
           </ButtonLink>
+          {tel || openingHours.length > 0 ? (
+            <div className="mt-10 text-small text-schiefer">
+              {tel ? (
+                <a
+                  href={tel}
+                  className="inline-block font-display text-tel text-graphit no-underline"
+                >
+                  {phone}
+                </a>
+              ) : null}
+              {openingHours.length > 0 ? (
+                <ul className="mt-2 leading-[1.8]">
+                  {openingHours.map((row) => (
+                    <li key={row.id}>
+                      {tFooter("hours", { days: row.days, hours: row.hours })}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </MobileMenu>
       </Container>
     </HeaderBar>

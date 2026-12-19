@@ -200,15 +200,20 @@ describe("ProjectList", () => {
     expect(html).toContain(
       '<nav aria-label="Referenzen nach Leistung filtern"',
     );
+    // The label stands in the line of a light tab (session 78).
     expect(html).toMatch(
-      /href="\/referenzen"[^>]*aria-current="page"[^>]*>Alle</,
+      /href="\/referenzen"[^>]*aria-current="page"[^>]*>(?:<span [^>]*>)?Alle</,
     );
-    expect(html).toMatch(/href="\/referenzen\?leistung=kuechen"[^>]*>Küchen</);
-    expect(html).toMatch(/href="\/referenzen\?leistung=tueren"[^>]*>Türen</);
+    expect(html).toMatch(
+      /href="\/referenzen\?leistung=kuechen"[^>]*>(?:<span [^>]*>)?Küchen</,
+    );
+    expect(html).toMatch(
+      /href="\/referenzen\?leistung=tueren"[^>]*>(?:<span [^>]*>)?Türen</,
+    );
     expect(count(html, /aria-current="page"/g)).toBe(1);
   });
 
-  it("marks the chosen service as current and fills its button", () => {
+  it("marks the chosen service as current: a light tab that keeps its line", () => {
     const html = render(
       <ProjectList
         projects={projects.slice(0, 1)}
@@ -218,11 +223,19 @@ describe("ProjectList", () => {
       />,
     );
 
-    const current = html.match(/<a [^>]*aria-current="page"[^>]*>[^<]*</)?.[0];
+    const current = html.match(
+      /<a [^>]*aria-current="page"[^>]*><span class="link-line[^"]*">[^<]*</,
+    )?.[0];
     expect(current).toContain("?leistung=kuechen");
-    // Filled with ink; the others have the thin frame of a field.
-    expect(current).toMatch(/\sbg-graphit\s/);
-    expect(html).toMatch(/href="\/referenzen" class="[^"]*border-feldrand/);
+    // Until session 78 framed buttons, the chosen one filled with ink,
+    // as heavy as "Projekt anfragen" (docs/design-audit.md, G9). Now
+    // words on a 44px target; the chosen one keeps the line under it
+    // ([aria-current] > .link-line in globals.css).
+    expect(html).not.toMatch(/bg-graphit|border-feldrand/);
+    const tabs =
+      html.match(/<a [^>]*href="\/referenzen(\?[^"]*)?"[^>]*>/g) ?? [];
+    expect(tabs).toHaveLength(services.length + 1);
+    for (const tab of tabs) expect(tab).toContain("min-h-11");
     expect(count(html, /<h2[ >]/g)).toBe(1);
   });
 
@@ -254,7 +267,7 @@ describe("ProjectList", () => {
     );
 
     expect(headingOf(html, "referenzen-titel")).toBe("Projects");
-    expect(html).toMatch(/aria-current="page"[^>]*>All</);
+    expect(html).toMatch(/aria-current="page"[^>]*>(?:<span [^>]*>)?All</);
     expect(html).toContain('href="/referenzen?service=kuechen"');
   });
 });

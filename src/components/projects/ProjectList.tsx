@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { Link } from "@/i18n/navigation";
 import type {
   ProjectCard as ProjectCardData,
   ServiceCard,
@@ -27,8 +27,11 @@ type ProjectListProps = {
  * second a step lower, each in the shape of its photo (an upright photo
  * stands upright). The filter options are links to the same page with the
  * service in the address, so the list is filtered on the server, with or
- * without JavaScript. The chosen option is a filled button with
- * aria-current, the others are framed buttons.
+ * without JavaScript. They are light tabs, as the menu of the header: a
+ * word on a 44px target, the chosen one keeps its line and has
+ * aria-current, the others draw it under the mouse (docs/design-audit.md,
+ * G9, session 78: five framed buttons as heavy as "Projekt anfragen" took
+ * three rows on a phone).
  */
 export function ProjectList({
   projects,
@@ -83,18 +86,20 @@ export function ProjectList({
       }
     >
       <nav aria-label={t("filterLabel")}>
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-x-7 text-label">
           {options.map((option) => {
             const current = option.slug === selected;
             return (
               <li key={option.key}>
-                <ButtonLink
+                <Link
                   href={option.href}
-                  variant={current ? "primary" : "secondary"}
                   aria-current={current ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center text-graphit no-underline hover:text-graphit"
                 >
-                  {option.label}
-                </ButtonLink>
+                  <span className="link-line [--link-rest:transparent]">
+                    {option.label}
+                  </span>
+                </Link>
               </li>
             );
           })}

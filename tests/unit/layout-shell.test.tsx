@@ -274,6 +274,33 @@ describe("Header", () => {
     );
   });
 
+  it("puts the phone and the opening hours under the request button of the open menu", () => {
+    // docs/design-audit.md, G10 (session 78): the bar with "Anrufen" lies
+    // under the open menu, and the screen had room to spare under it.
+    const withContact = render(
+      <Header
+        companyName={site.company.name}
+        brandName={site.company.logoWord}
+        phone={site.company.phone}
+        openingHours={site.openingHours}
+      />,
+    );
+    const dialog = withContact.slice(withContact.indexOf("<dialog"));
+    const after = dialog.slice(dialog.indexOf(">Projekt anfragen<"));
+
+    expect(after).toMatch(/<a href="tel:\+?\d+" class="[^"]*text-tel[^"]*">/);
+    expect(after).toContain(`>${site.company.phone}</a>`);
+    for (const row of site.openingHours) {
+      expect(after).toContain(`${row.days} ${row.hours} Uhr`);
+    }
+    // Only in the phone menu: the header row from xl shows neither.
+    expect(withContact.slice(0, withContact.indexOf("<dialog"))).not.toContain(
+      "tel:",
+    );
+    // Without them in SiteSettings, nothing is left of the block.
+    expect(html.slice(html.indexOf("<dialog"))).not.toContain("tel:");
+  });
+
   it("marks the current page in both menus, with a line and aria-current", () => {
     expect(html).not.toMatch(/<a [^>]*aria-current/);
 
