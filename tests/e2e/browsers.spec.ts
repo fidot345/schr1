@@ -178,7 +178,8 @@ for (const path of STANDING) {
  * globals.css keeps the blocks of the first screen out of the anchoring
  * (session 77). Without that rule Firefox moves the window here.
  */
-const FIRST_SCREEN = ["/anfrage", "/kontakt", "/leistungen"] as const;
+/** Pages whose first screen has no photo: its shifted lead is what Firefox holds. */
+const FIRST_SCREEN = ["/anfrage", "/leistungen", "/referenzen"] as const;
 
 for (const path of FIRST_SCREEN) {
   test(`${path} stands after a scroll while its first screen still appears`, async ({
@@ -203,8 +204,15 @@ for (const path of FIRST_SCREEN) {
               : requestAnimationFrame(() => next(left - 1));
           next(count);
         });
-      // A short scroll while the block is still shifted, as a visitor's.
-      window.scrollTo({ top: 120, behavior: "instant" });
+      // A short scroll while the lead of the first screen is still on its
+      // way, just past the title: the lead is the first thing in the
+      // window, and Firefox holds the page by it. Without the rule this
+      // put /anfrage and /leistungen back by 24 px (259 -> 235 at 1280 px).
+      const lead = document.querySelector<HTMLElement>(
+        '[data-intro-text] [data-motion="enter"]',
+      );
+      if (!lead) throw new Error("no lead in the first screen");
+      window.scrollTo({ top: lead.offsetTop - 4, behavior: "instant" });
       await frames(2);
       // The first screen has come to its place.
       await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -220,7 +228,7 @@ for (const path of FIRST_SCREEN) {
       await frames(2);
       return [before, window.scrollY];
     });
-    expect(before).toBeGreaterThan(100);
+    expect(before).toBeGreaterThan(50);
     expect(Math.round(after)).toBe(Math.round(before));
   });
 }
