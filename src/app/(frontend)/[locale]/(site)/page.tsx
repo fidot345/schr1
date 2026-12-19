@@ -94,6 +94,7 @@ export default async function HomePage({ params }: PageProps) {
       <Services services={services} />
       <WardrobeSection
         picture={<WardrobePicture />}
+        still={<WardrobePicture frame="last" />}
         steps={home.sceneSteps}
         buttonLabel={home.sceneButton}
         labels={{

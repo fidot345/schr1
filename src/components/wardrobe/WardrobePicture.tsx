@@ -1,14 +1,21 @@
 import Image, { type StaticImageData } from "next/image";
 import { useTranslations } from "next-intl";
-import { SCENE_FRAMES } from "./scene-frames";
+import { SCENE_FRAMES, type SceneFrame } from "./scene-frames";
+
+type WardrobePictureProps = {
+  /**
+   * "first", the cut parts of the wardrobe lying in a stack: it stands in
+   * the frame of the scene until the scene has drawn that frame itself, so
+   * nothing jumps when the scene takes over. "last", the finished wardrobe:
+   * what a browser without a graphics card, with reduced motion or without
+   * JavaScript sees in place of the scene (decision 12, session 77).
+   */
+  frame?: SceneFrame;
+};
 
 /**
- * The first frame of the 3D scene as a picture, BRIEF.md section 4
- * "Загрузка" and "Запасной вариант": the cut parts of the wardrobe lying
- * in a stack. It stands in the frame of the scene until the scene has
- * drawn that frame itself, so nothing jumps when the scene takes over, and
- * it is what a browser without a graphics card, with reduced motion or
- * without JavaScript sees in place of the scene.
+ * A frame of the 3D scene as a picture, BRIEF.md section 4 "Загрузка" and
+ * "Запасной вариант".
  *
  * Two files, by the two ways the camera fits the scene into its canvas
  * (fovFor in parts.ts): `wide` for a frame of at least 3:4, shown as high
@@ -21,9 +28,10 @@ import { SCENE_FRAMES } from "./scene-frames";
  * A server component: the page hands it to WardrobeSection, so the files
  * add no JavaScript to the client section. It fills the box it is put in.
  */
-export function WardrobePicture() {
+export function WardrobePicture({ frame = "first" }: WardrobePictureProps) {
   const t = useTranslations("HomePage");
-  const alt = t("sceneImageAlt");
+  const alt = t(frame === "first" ? "sceneImageAlt" : "sceneStillAlt");
+  const files = SCENE_FRAMES[frame];
   // Without the blurred stand-in of the import: it would travel in the HTML.
   const file = ({ src, width, height }: StaticImageData) => ({
     src,
@@ -34,7 +42,7 @@ export function WardrobePicture() {
   return (
     <span className="scene-picture">
       <Image
-        src={file(SCENE_FRAMES.wide)}
+        src={file(files.wide)}
         alt={alt}
         fill
         sizes="(min-width: 48rem) 100vw, 150vw"
@@ -42,7 +50,7 @@ export function WardrobePicture() {
         className="scene-picture-wide"
       />
       <Image
-        src={file(SCENE_FRAMES.tall)}
+        src={file(files.tall)}
         alt={alt}
         fill
         sizes="(min-width: 48rem) 60vw, 100vw"

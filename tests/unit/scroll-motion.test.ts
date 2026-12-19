@@ -147,8 +147,26 @@ describe("motion on a page", () => {
       [...body.matchAll(/^\s*([a-z-]+):/gm)].map((match) => match[1]),
     );
     expect(new Set(waiting)).toEqual(
-      new Set(["opacity", "translate", "transform", "will-change"]),
+      new Set(["opacity", "translate", "transform"]),
     );
+  });
+
+  it("gives layers only to the waiting blocks within a screen of the window", () => {
+    // Session 77 (docs/review-s76.md П8): will-change for every waiting
+    // block of a page cost memory and bought no frame; the script marks
+    // the blocks that are about to come in (data-motion-soon).
+    const rules = [
+      ...motionCss
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(/([^{}]*)\{([^{}]*will-change[^{}]*)\}/g),
+    ];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, selector] of rules) {
+      // Commas inside :is() part no selectors.
+      for (const part of selector.replace(/\([^)]*\)/g, "()").split(",")) {
+        expect(part).toContain("[data-motion-soon]");
+      }
+    }
   });
 
   it("keeps a block on its way out of the browser's scroll anchoring", () => {
@@ -157,6 +175,15 @@ describe("motion on a page", () => {
     // tests/e2e/browsers.spec.ts shows it in the browser).
     expect(motionCss).toMatch(
       /\[data-motion-state\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
+    );
+  });
+
+  it("keeps the blocks of the first screen out of it too", () => {
+    // They appear by CSS alone, with no state to hang the rule on; in
+    // Firefox a scroll in the first 0.6 s and a new layout after it took
+    // the window back by their shift (session 77).
+    expect(motionCss).toMatch(
+      /\[data-motion="enter"\],\s*\[data-motion="enter-stagger"\] > \*,\s*\[data-motion="enter-words"\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
     );
   });
 
@@ -245,6 +272,11 @@ describe("motion on a page", () => {
     expect(readFileSync("src/components/home/Hero.tsx", "utf8")).toContain(
       'data-motion="enter-words"',
     );
+    // Every other page opens with PageIntro (session 77): its title word
+    // by word, or as a whole where it cannot be split, the rest after it.
+    const intro = readFileSync("src/components/ui/PageIntro.tsx", "utf8");
+    expect(intro).toContain('data-motion="enter-words"');
+    expect(intro).toContain('data-motion="enter"');
     for (const file of [
       "src/components/services/ServiceList.tsx",
       "src/components/services/ServiceIntro.tsx",
@@ -256,13 +288,16 @@ describe("motion on a page", () => {
       "src/components/contact/ContactDetails.tsx",
       "src/components/legal/LegalPage.tsx",
       "src/components/errors/PageNotFound.tsx",
+      "src/components/sections/ThanksPage.tsx",
       "src/app/(frontend)/[locale]/(site)/anfrage/page.tsx",
+    ]) {
+      expect(readFileSync(file, "utf8"), file).toContain("<PageIntro");
+    }
+    for (const file of [
       "src/app/(frontend)/[locale]/(site)/anfrage/danke/page.tsx",
       "src/app/(frontend)/[locale]/(site)/karriere/danke/page.tsx",
     ]) {
-      expect(readFileSync(file, "utf8"), file).toContain(
-        'data-motion="enter-stagger"',
-      );
+      expect(readFileSync(file, "utf8"), file).toContain("<ThanksPage");
     }
   });
 

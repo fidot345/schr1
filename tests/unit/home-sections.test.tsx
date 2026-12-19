@@ -64,8 +64,22 @@ vi.mock("@/lib/photo-files", () => ({
 }));
 vi.mock("@/components/wardrobe/scene-frames", () => ({
   SCENE_FRAMES: {
-    wide: { src: "/_next/static/media/wide.png", width: 1600, height: 1200 },
-    tall: { src: "/_next/static/media/tall.png", width: 780, height: 1100 },
+    first: {
+      wide: { src: "/_next/static/media/wide.png", width: 1600, height: 1200 },
+      tall: { src: "/_next/static/media/tall.png", width: 780, height: 1100 },
+    },
+    last: {
+      wide: {
+        src: "/_next/static/media/last-frame-wide.png",
+        width: 1600,
+        height: 1200,
+      },
+      tall: {
+        src: "/_next/static/media/last-frame-tall.png",
+        width: 780,
+        height: 1100,
+      },
+    },
   },
 }));
 
@@ -126,6 +140,8 @@ const CAPTIONS = [
 /** The button of the last step, as in the admin panel. */
 const BUTTON = "Projekt anfragen";
 const PICTURE = <WardrobePicture />;
+/** The last frame, the finished wardrobe: the still picture (decision 12). */
+const STILL = <WardrobePicture frame="last" />;
 /** The texts of the scene, as the page hands them over from messages. */
 const labels = (messages: typeof de | typeof en): SceneLabels => ({
   title: messages.HomePage.sceneTitle,
@@ -462,6 +478,20 @@ describe("WardrobePicture", () => {
       en.HomePage.sceneImageAlt,
     );
   });
+
+  it("shows the finished wardrobe as the last frame, in two shapes too", () => {
+    // Decision 12: the still picture is the scene's last frame.
+    const last = render(STILL);
+    expect(images(last)).toHaveLength(2);
+    expect(images(last)[0]).toContain("last-frame-wide");
+    expect(images(last)[1]).toContain("last-frame-tall");
+    for (const image of images(last)) {
+      expect(altOf(image)).toBe(de.HomePage.sceneStillAlt);
+    }
+    expect(altOf(images(render(STILL, "en"))[0] ?? "")).toBe(
+      en.HomePage.sceneStillAlt,
+    );
+  });
 });
 
 describe("WardrobeStill", () => {
@@ -582,6 +612,7 @@ describe("WardrobeSection", () => {
   const html = render(
     <WardrobeSection
       picture={PICTURE}
+      still={STILL}
       steps={sceneSteps}
       buttonLabel={BUTTON}
       labels={LABELS}
@@ -675,7 +706,10 @@ describe("WardrobeSection", () => {
     expect(fallback).not.toContain("aria-current");
     expect(fallback).toContain('href="#projekte"');
     expect(count(fallback, /data-scene-picture/g)).toBe(1);
-    expect(fallback).toContain(`alt="${de.HomePage.sceneImageAlt}"`);
+    // The finished wardrobe, not the stack of parts (decision 12).
+    expect(fallback).toContain(`alt="${de.HomePage.sceneStillAlt}"`);
+    expect(fallback).not.toContain(de.HomePage.sceneImageAlt);
+    expect(panel).toContain(`alt="${de.HomePage.sceneImageAlt}"`);
     expect(textOf(fallback)).toContain("Projekt anfragen");
     expect(fallback).toContain('aria-labelledby="szene-titel-bild"');
     expect(panel).toMatch(/^<section [^>]*class="[^"]*\bnoscript:hidden\b/);
@@ -687,6 +721,7 @@ describe("WardrobeSection", () => {
     const english = render(
       <WardrobeSection
         picture={PICTURE}
+        still={STILL}
         steps={sceneSteps}
         buttonLabel="Request a project"
         labels={labels(en)}

@@ -517,7 +517,10 @@ const SLOW_FRAME = 100;
  * `probe`, drawing frame after frame on its own until it is in view for
  * PROBE_TIME. Each new `step` of detail is measured afresh. It counts the
  * frames of the page meanwhile, to tell a pause in the scroll from a slow
- * frame.
+ * frame — only while the canvas is in the window: elsewhere the scene draws
+ * nothing, and a loop of frames would wake the page 60 times a second for
+ * nothing (docs/review-s76.md, П6; session 77). Coming back into view
+ * starts the measure afresh: the gap is no frame of the scene.
  */
 function FrameWatch({
   step,
@@ -538,17 +541,10 @@ function FrameWatch({
   const probeEnds = useRef<number | null>(null);
 
   useEffect(() => {
-    let frame = requestAnimationFrame(function count() {
-      pageFrames.current += 1;
-      frame = requestAnimationFrame(count);
-    });
     // A hidden page has no frames: the gap over it is no frame of the scene.
     const restart = () => meter.reset();
     document.addEventListener("visibilitychange", restart);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", restart);
-    };
+    return () => document.removeEventListener("visibilitychange", restart);
   }, [meter]);
 
   useEffect(() => {
@@ -558,6 +554,16 @@ function FrameWatch({
     observer.observe(gl.domElement);
     return () => observer.disconnect();
   }, [gl]);
+
+  useEffect(() => {
+    if (!inView) return;
+    meter.reset();
+    let frame = requestAnimationFrame(function count() {
+      pageFrames.current += 1;
+      frame = requestAnimationFrame(count);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inView, meter]);
 
   const probing = probe && inView;
   useEffect(() => {

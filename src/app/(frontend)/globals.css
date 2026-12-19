@@ -382,13 +382,22 @@
   }
 
   /*
-   * While the wheel carries the page under a mouse at rest
-   * (src/lib/glide.ts), the content that moves is out of the mouse's reach:
-   * nothing in it is hovered, as during the browser's own scroll. The
-   * header and the bars stand still and stay as they are.
+   * While the wheel moves the page under a mouse at rest (src/lib/glide.ts),
+   * the content that moves is out of the mouse's reach: a clear sheet lies
+   * over it, so nothing there is hovered. The header (z-index 40) and the
+   * phone bar (30) lie above the sheet and stay as they are. A press on the
+   * sheet lands on <body>, and the hold passes its click on. One element
+   * comes and goes: until session 77 the whole of main and footer took
+   * pointer-events: none, which the browser worked out anew for every
+   * element of the page at the start and the end of each turn of the
+   * wheel, and under the browser's own scroll that cost more jerks than
+   * the hover it saved (scripts/measure-wheel.mjs, /leistungen).
    */
-  html[data-gliding] :is(main, footer) {
-    pointer-events: none;
+  html[data-gliding] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 20;
   }
 }
 
@@ -1101,7 +1110,6 @@
      */
     [data-motion="lines"][data-motion-state="waiting"] .word > span {
       transform: translateY(115%);
-      will-change: transform;
     }
 
     [data-motion="lines"][data-motion-state="appearing"] .word > span {
@@ -1117,23 +1125,30 @@
 
     /*
      * A photograph waits closed: its window one height down, out of the
-     * frame, the photo up by as much. The layers are there before the
-     * block comes into the window (will-change), so the opening starts
-     * without new work in a frame of the scroll.
+     * frame, the photo up by as much.
      */
     [data-motion="open"][data-motion-state="waiting"] .photo-clip {
       transform: translateY(100%);
-      will-change: transform;
     }
 
     [data-motion="open"][data-motion-state="waiting"] .photo-inner {
       transform: translateY(-100%);
-      will-change: transform;
     }
 
     [data-motion="open"][data-motion-state="waiting"] [data-follows] {
       opacity: 0;
-      will-change: transform, opacity;
+    }
+
+    /*
+     * A waiting block within a screen of the window (data-motion-soon,
+     * src/lib/reveal.ts) has its layers before it comes in, so its
+     * appearance starts without new work in a frame of the scroll. The
+     * blocks further down have none (session 77, docs/review-s76.md П8).
+     */
+    [data-motion="lines"][data-motion-soon] .word > span,
+    [data-motion="open"][data-motion-soon]
+      :is(.photo-clip, .photo-inner, [data-follows]) {
+      will-change: transform;
     }
 
     [data-motion="open"][data-motion-state="appearing"] .photo-clip {
@@ -1221,6 +1236,21 @@
      * are covered too.
      */
     [data-motion-state] {
+      overflow-anchor: none;
+    }
+
+    /*
+     * The same for the first screen, which appears by CSS alone, without a
+     * state to hang the rule on (session 77; docs/review-s76.md, section
+     * 6): in Firefox a scroll in the first 0.6 s after the page opened,
+     * and a new layout after it, took the window back by the block's
+     * shift, up to 24 px. Its blocks are never what the browser holds the
+     * page by: at the top of the page there is nothing to hold, and once
+     * the visitor has scrolled on, the blocks below are there for it.
+     */
+    [data-motion="enter"],
+    [data-motion="enter-stagger"] > *,
+    [data-motion="enter-words"] {
       overflow-anchor: none;
     }
 

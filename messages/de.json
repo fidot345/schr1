@@ -26,6 +26,7 @@
     "skipAnimation": "Animation überspringen",
     "sceneStep": "Schritt {current} von {total}",
     "sceneImageAlt": "Die zugeschnittenen Teile des Einbauschranks aus Eiche liegen gestapelt bereit",
+    "sceneStillAlt": "Der fertige Einbauschrank aus Eiche",
     "projectsTitle": "Ausgewählte Projekte",
     "allProjects": "Alle Referenzen ansehen",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -129,7 +130,11 @@
     "requestCta": "Projekt anfragen"
   },
   "ImprintPage": {
-    "title": "Impressum"
+    "title": "Impressum",
+    "creditsTitle": "Bildnachweis",
+    "creditsIntro": "Die Fotos dieser Website stammen von Unsplash und stehen unter der <license>Unsplash-Lizenz</license>. Wir nennen trotzdem jede Fotografin und jeden Fotografen.",
+    "creditsBy": "Foto: {name}",
+    "creditsLink": "auf Unsplash"
   },
   "PrivacyPage": {
     "title": "Datenschutzerklärung",

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Photo } from "@/components/ui/Photo";
 import { TextLink } from "@/components/ui/TextLink";
-import { Words } from "@/components/ui/Words";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import type { HomeContent } from "@/lib/content";
 import { blockPhoto } from "@/lib/photos";
 
@@ -39,6 +39,7 @@ export function Hero({ title, text, facts }: HeroProps) {
             id="hero-titel"
             data-motion="enter-words"
             className="text-display lg:max-w-[7.5em]"
+            {...wordsLabel(title)}
           >
             <Words text={title} />
           </h1>

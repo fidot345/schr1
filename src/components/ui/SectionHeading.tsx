@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { AppHref } from "./AppLink";
 import { TextLink } from "./TextLink";
-import { Words } from "./Words";
+import { Words, wordsLabel } from "./Words";
 
 type SectionHeadingProps = {
   /** The id the Section points at with aria-labelledby. */
@@ -69,6 +69,7 @@ export function SectionHeading({
           id={id}
           data-motion={reveal ? "lines" : undefined}
           className="text-h2"
+          {...wordsLabel(title)}
         >
           <Words text={title} />
         </h2>

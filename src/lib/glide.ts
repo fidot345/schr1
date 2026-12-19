@@ -14,8 +14,11 @@
  * (scripts/measure-wheel.mjs, session 77).
  *
  * While the page moves under a mouse at rest, <html> carries data-gliding,
- * and globals.css takes the moving content (main, footer) out of the
- * mouse's reach: nothing there is hovered. The hold lasts until the page
+ * and globals.css lays a clear sheet over the moving content (main,
+ * footer): nothing there is hovered. One element comes and goes; taking
+ * pointer-events from main and footer, as until session 77, made the
+ * browser work out every element of the page anew at each turn of the
+ * wheel, and under its own scroll that cost more frames than it saved. The hold lasts until the page
  * stands (STILL), also through the slow end of the browser's smooth scroll
  * and the pauses of the wheel: a hover that comes back while the page
  * still moves costs the same frames. A real move of the mouse or a press

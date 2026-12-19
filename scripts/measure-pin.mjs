@@ -146,7 +146,8 @@ function marks(every) {
   Object.assign(window, { pinLog: log });
   addEventListener(
     "scroll",
-    () => log.push([performance.timeOrigin + performance.now(), window.scrollY]),
+    () =>
+      log.push([performance.timeOrigin + performance.now(), window.scrollY]),
     { passive: true },
   );
   addEventListener("DOMContentLoaded", () => {

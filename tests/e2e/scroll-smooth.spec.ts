@@ -341,3 +341,27 @@ test("the home page scrolls without missing its frames", async ({ page }) => {
   );
   expect(best.longest, "the longest frame, ms").toBeLessThan(LONGEST);
 });
+
+test("the 3D scene keeps no frame loop once it is out of the window", async ({
+  page,
+}) => {
+  // Its counter of the page's frames ran as long as the scene was on the
+  // page and woke it 60 times a second for nothing (docs/review-s76.md,
+  // П6); since session 77 only while the scene is in the window.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(countMachines);
+  await page.goto("/");
+  const scene = page.locator('section[aria-labelledby="szene-titel"]');
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene.locator("canvas")).toBeAttached({ timeout: 20_000 });
+  await expect(scene.locator("[data-scene-picture]")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(scene.locator("canvas")).toBeAttached();
+  const away = await machinesAtRest(page);
+  expect(away.frameLoops).toBe(0);
+});

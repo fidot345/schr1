@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
-import { Words } from "@/components/ui/Words";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import type { CompanyData, OpeningHoursRow } from "@/lib/content";
 import { telHref } from "@/lib/phone";
 import { addressLines } from "@/lib/text";
@@ -40,7 +40,11 @@ export function Contact({ company, openingHours, serviceArea }: ContactProps) {
         className="grid gap-x-gap gap-y-14 lg:grid-cols-12"
       >
         <div className="min-w-0 lg:col-span-6">
-          <h2 id="kontakt-titel" className="text-h2">
+          <h2
+            id="kontakt-titel"
+            className="text-h2"
+            {...wordsLabel(t("contactTitle"))}
+          >
             <Words text={t("contactTitle")} />
           </h2>
           <p className="mt-5 max-w-[32em] text-lead text-schiefer">

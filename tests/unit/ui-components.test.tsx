@@ -493,6 +493,18 @@ describe("Words", () => {
     ]);
     expect(textOf(html)).toBe("Seit 1989 in\u00a0Bayern, 30\u202fJahre");
   });
+
+  it("hides its masks from a screen reader, and the heading says the whole phrase", () => {
+    // Decision 12, session 77: the masks are boxes of their own, and some
+    // screen readers read such a heading word by word.
+    const words = render(<Words text="Vom Brett zum Schrank" />);
+    expect(words).toMatch(/^<span aria-hidden="true">/);
+
+    const heading = render(<SectionHeading id="a" title="Was wir bauen" />);
+    expect(heading).toMatch(/<h2 id="a"[^>]* aria-label="Was wir bauen"/);
+    // The text on the page stays as it was: one phrase, read and copied.
+    expect(headingOf(heading, "a")).toBe("Was wir bauen");
+  });
 });
 
 describe("SlashWords", () => {

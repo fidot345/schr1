@@ -11,7 +11,7 @@ import { SceneCaptions, type SceneLabels } from "./SceneCaptions";
 export const SCENE_HEADING = "szene-titel";
 
 export type WardrobeStillProps = {
-  /** The first frame of the scene as a picture (WardrobePicture), filling its box. */
+  /** The last frame of the scene as a picture (WardrobePicture frame="last"), filling its box. */
   picture: ReactNode;
   /** The six steps, from "Zuschnitt" to "Fertig", from the captions in the admin panel. */
   steps: SceneStepItem[];
@@ -26,8 +26,8 @@ export type WardrobeStillProps = {
 };
 
 /**
- * "Vom Brett zum Schrank" as a still picture: a frame of the scene itself
- * (WardrobePicture) in the scene's frame, all six captions as a list and
+ * "Vom Brett zum Schrank" as a still picture: the last frame of the scene
+ * itself, the finished wardrobe (WardrobePicture), in the scene's frame, all six captions as a list and
  * the button to the request form. This is the fallback of BRIEF.md section
  * 4 ("Запасной вариант"): WardrobeSection shows it instead of the 3D scene
  * while the system asks to reduce motion, where the browser has no WebGL 2

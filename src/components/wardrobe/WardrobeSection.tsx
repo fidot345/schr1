@@ -178,6 +178,11 @@ export type WardrobeSectionProps = {
    * on the server, so it adds no JavaScript here. It fills its box.
    */
   picture: ReactNode;
+  /**
+   * The last frame of the scene, the finished wardrobe (WardrobePicture
+   * frame="last"): the still picture where the scene is not shown.
+   */
+  still: ReactNode;
   /** The heading, the intro, the skip link and "Schritt 1 von 6", from messages. */
   labels: SceneLabels;
   /** The six steps, from "Zuschnitt" to "Fertig", from the captions in the admin panel. */
@@ -211,7 +216,8 @@ export type WardrobeSectionProps = {
  * A window too low for all six captions in full (low-screen in globals.css)
  * shows the text of the current step only, the others by their name.
  *
- * With reduced motion it is the still picture (WardrobeStill), and so it is
+ * With reduced motion it is the still picture (WardrobeStill) with the
+ * last frame of the scene, the finished wardrobe, and so it is
  * in a browser that draws WebGL without a graphics card (graphics.ts): a
  * few frames a second there, each holding up the page. Both are settings,
  * not failures: the console gets a note, no warning, and the 3D code is
@@ -226,6 +232,7 @@ export type WardrobeSectionProps = {
  */
 export function WardrobeSection({
   picture,
+  still,
   steps,
   buttonLabel,
   labels,
@@ -315,7 +322,7 @@ export function WardrobeSection({
   if (!motion || graphics !== "card" || failure) {
     return (
       <WardrobeStill
-        picture={picture}
+        picture={still}
         steps={steps}
         buttonLabel={buttonLabel}
         labels={labels}
@@ -330,7 +337,7 @@ export function WardrobeSection({
       {/* Only the server renders this; React leaves the inside of <noscript> alone. */}
       <noscript>
         <WardrobeStill
-          picture={picture}
+          picture={still}
           steps={steps}
           buttonLabel={buttonLabel}
           labels={labels}

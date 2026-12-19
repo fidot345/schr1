@@ -22,9 +22,10 @@ import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
  * browser's own scroll since session 77 is less touchy). So the blocks that come into the window together do not all start in one
  * frame: a few per frame, and one photograph at most (STARTS, OPENINGS).
  * What an opening needs is there before: the layers of a waiting block are
- * made when it is marked, far below the window (globals.css, will-change),
- * and the lines of a heading are counted then, not in a frame of the
- * scroll.
+ * made when it comes within a screen of the window (SOON, globals.css,
+ * will-change), not for every block of the page at once (session 77,
+ * docs/review-s76.md П8), and the lines of a heading are counted when the
+ * block is marked, not in a frame of the scroll.
  *
  * A browser that lacks any part of this (:focus-visible, the list of an
  * element's animations) gets no script at all: every block stands.
@@ -54,6 +55,16 @@ const LAST_INDEX = 3;
 const STATE = "data-motion-state";
 const WAITING = "waiting";
 const APPEARING = "appearing";
+
+/**
+ * On a waiting block within a screen below the window: it gets its layers
+ * now (globals.css), so its appearance starts without new work in a frame
+ * of the scroll. Further down a block has none: layers for every block of
+ * a page cost the graphics card memory and bought no frame (session 77).
+ */
+export const SOON = "data-motion-soon";
+/** One screen below the window. */
+const SOON_MARGIN = "0px 0px 100% 0px";
 
 /** The keyframes a block, or a part of it, appears with, globals.css. */
 const KEYFRAMES = new Set([
@@ -118,6 +129,8 @@ export function watchReveals(): () => void {
   const known = new WeakSet<Element>();
 
   const stand = (block: Element) => {
+    soon.unobserve(block);
+    block.removeAttribute(SOON);
     block.removeAttribute(STATE);
     if (block instanceof HTMLElement) block.style.removeProperty(INDEX);
   };
@@ -195,6 +208,18 @@ export function watchReveals(): () => void {
     if (queue.length > 0 && frame === 0) startSome();
   };
 
+  // Within a screen of the window, a waiting block gets its layers.
+  const soon = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || target.getAttribute(STATE) !== WAITING) continue;
+        soon.unobserve(target);
+        target.setAttribute(SOON, "");
+      }
+    },
+    { rootMargin: SOON_MARGIN },
+  );
+
   const reached = new IntersectionObserver(
     (entries) => {
       // The headings that start to wait: their lines are counted now,
@@ -214,7 +239,10 @@ export function watchReveals(): () => void {
       for (const { target, isIntersecting, boundingClientRect } of entries) {
         if (!isIntersecting) {
           // Below the window (or not shown at all) the first time it is seen.
-          if (!target.hasAttribute(STATE)) target.setAttribute(STATE, WAITING);
+          if (!target.hasAttribute(STATE)) {
+            target.setAttribute(STATE, WAITING);
+            soon.observe(target);
+          }
           continue;
         }
         reached.unobserve(target);
@@ -277,6 +305,7 @@ export function watchReveals(): () => void {
 
   return () => {
     reached.disconnect();
+    soon.disconnect();
     added.disconnect();
     document.removeEventListener("focusin", onFocus);
     window.removeEventListener("resize", onResize);

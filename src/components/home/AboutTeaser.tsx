@@ -3,7 +3,7 @@ import { Container } from "@/components/ui/Container";
 import { Photo } from "@/components/ui/Photo";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
-import { Words } from "@/components/ui/Words";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import type { AboutBlock } from "@/lib/content";
 import { blockPhoto } from "@/lib/photos";
 
@@ -22,7 +22,12 @@ export function AboutTeaser({ title, paragraphs }: AboutTeaserProps) {
     <Section labelledBy="familie-titel">
       <Container className="grid items-center gap-x-gap gap-y-12 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
-          <h2 id="familie-titel" data-motion="lines" className="text-h2">
+          <h2
+            id="familie-titel"
+            data-motion="lines"
+            className="text-h2"
+            {...wordsLabel(title)}
+          >
             <Words text={title} />
           </h2>
           <div data-motion="reveal">

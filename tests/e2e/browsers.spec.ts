@@ -110,8 +110,9 @@ for (const path of PAGES) {
  * Firefox moves the window on each of these pages; Chromium and WebKit
  * stand either way and run the test for the day they do as Firefox does.
  *
- * The first screen comes in by CSS alone right after the load and is not
- * covered by the rule, so the walk starts when that has ended.
+ * The first screen comes in by CSS alone right after the load: the walk
+ * starts when that has ended, and the first screen has a test of its own
+ * below.
  */
 const STANDING = ["/", "/leistungen", "/ueber-uns"] as const;
 
@@ -166,5 +167,60 @@ for (const path of STANDING) {
     }
 
     expect(moved).toEqual([]);
+  });
+}
+
+/*
+ * The first screen appears by CSS alone, with no state to hang the rule
+ * above on, and a visitor may scroll while it does: in Firefox a scroll in
+ * the first 0.6 s, and a new layout after it, took the window back by the
+ * block's shift (on /anfrage 720 -> 698, docs/review-s76.md section 6).
+ * globals.css keeps the blocks of the first screen out of the anchoring
+ * (session 77). Without that rule Firefox moves the window here.
+ */
+const FIRST_SCREEN = ["/anfrage", "/kontakt", "/leistungen"] as const;
+
+for (const path of FIRST_SCREEN) {
+  test(`${path} stands after a scroll while its first screen still appears`, async ({
+    page,
+  }) => {
+    await page.goto(path, { waitUntil: "commit" });
+    // The first block of the first screen is drawn and on its way.
+    await page.waitForFunction(() =>
+      document
+        .querySelector(
+          '[data-motion="enter"], [data-motion="enter-stagger"] > *',
+        )
+        ?.getAnimations()
+        .some((animation) => animation.playState === "running"),
+    );
+    const [before, after] = await page.evaluate(async () => {
+      const frames = (count: number) =>
+        new Promise<void>((resolve) => {
+          const next = (left: number) =>
+            left === 0
+              ? resolve()
+              : requestAnimationFrame(() => next(left - 1));
+          next(count);
+        });
+      // A short scroll while the block is still shifted, as a visitor's.
+      window.scrollTo({ top: 120, behavior: "instant" });
+      await frames(2);
+      // The first screen has come to its place.
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const before = window.scrollY;
+      // Laid out anew, as when a component renders again.
+      const mark = document.createElement("div");
+      mark.style.position = "absolute";
+      (document.querySelector("main") ?? document.body).prepend(mark);
+      void document.documentElement.offsetHeight;
+      await frames(2);
+      mark.remove();
+      void document.documentElement.offsetHeight;
+      await frames(2);
+      return [before, window.scrollY];
+    });
+    expect(before).toBeGreaterThan(100);
+    expect(Math.round(after)).toBe(Math.round(before));
   });
 }

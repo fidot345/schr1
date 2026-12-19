@@ -26,6 +26,7 @@
     "skipAnimation": "Skip animation",
     "sceneStep": "Step {current} of {total}",
     "sceneImageAlt": "The cut oak parts of the built-in wardrobe lie stacked and ready",
+    "sceneStillAlt": "The finished built-in wardrobe in oak",
     "projectsTitle": "Selected projects",
     "allProjects": "See all projects",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -134,7 +135,11 @@
     "requestCta": "Request a project"
   },
   "ImprintPage": {
-    "title": "Imprint"
+    "title": "Imprint",
+    "creditsTitle": "Photo credits",
+    "creditsIntro": "The photographs on this website come from Unsplash and are used under the <license>Unsplash License</license>. We name every photographer all the same.",
+    "creditsBy": "Photo: {name}",
+    "creditsLink": "on Unsplash"
   },
   "PrivacyPage": {
     "title": "Privacy policy",
