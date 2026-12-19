@@ -22,7 +22,7 @@
 
 ## Сессия 78, шаг 2: «стекло» ушло
 
-**Что ушло.** `src/lib/glide.ts` (удержание наведения и передача клика, нажатого во время удержания), его вызов в `PageScroll.tsx`, правило `html[data-gliding] body::after` в `globals.css`, выключатель `hover` в панели, ключ `--off=glide` в `scripts/measure-scroll.mjs`, `tests/unit/glide.test.ts` (26 тестов: удержание, передача клика, палец и перо). Наведение во время прокрутки теперь такое же, как на любой странице: браузер решает сам.
+**Что ушло.** `src/lib/glide.ts` (удержание наведения и передача клика, нажатого во время удержания), его вызов в `PageScroll.tsx`, правило `html[data-gliding] body::after` в `globals.css`, выключатель `hover` в панели, ключ `--off=glide` в `scripts/measure-scroll.mjs`, `tests/unit/glide.test.ts` (18 тестов: удержание, передача клика, палец и перо). Наведение во время прокрутки теперь такое же, как на любой странице: браузер решает сам.
 
 **Сначала — тесты нового поведения** (`tests/e2e/scroll-smooth.spec.ts`), вместо двух тестов удержания:
 - «nothing lies over the content while the wheel moves the page» — каждый кадр от первого щелчка колеса до 1,5 с после: под мышью `main` или подвал, ни у `main`, ни у подвала нет `pointer-events: none`.
