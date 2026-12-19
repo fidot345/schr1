@@ -68,8 +68,13 @@ const setUp = () => {
     listeners,
     start: () => holdHoverWhileGliding(parts),
     held: () => attributes.has(GLIDING),
-    /** One scroll event of the page: the browser moved it. */
-    scroll: () => send("scroll"),
+    /** One notch of the wheel, and the page moved by it. */
+    scroll: () => {
+      send("wheel");
+      send("scroll");
+    },
+    /** The page moved without the wheel: a jump, the keyboard, a script. */
+    moveOnly: () => send("scroll"),
     wait: (ms: number) => {
       const end = time + ms;
       for (;;) {
@@ -117,6 +122,15 @@ describe("no hover while the wheel moves the page", () => {
 
     page.wait(1);
     expect(page.held(), "the page stands").toBe(false);
+  });
+
+  it("holds nothing for a scroll without the wheel: a jump, the keyboard, a script", () => {
+    // A click made right after such a scroll reaches what lies there (a
+    // test or a person; WebKit's e2e timed out on the sheet, session 77).
+    page.start();
+    page.moveOnly();
+    page.moveOnly();
+    expect(page.held()).toBe(false);
   });
 
   it("leaves a finger and a pen alone: they move the page themselves", () => {

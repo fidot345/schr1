@@ -13,13 +13,14 @@
  * 22 and 11 with the content out of the mouse's reach
  * (scripts/measure-wheel.mjs, session 77).
  *
- * While the page moves under a mouse at rest, <html> carries data-gliding,
- * and globals.css lays a clear sheet over the moving content (main,
- * footer): nothing there is hovered. One element comes and goes; taking
+ * While the wheel moves the page under a mouse at rest, <html> carries
+ * data-gliding (from the first notch until the page stands), and
+ * globals.css lays a clear sheet over the moving content (main, footer):
+ * nothing there is hovered. One element comes and goes; taking
  * pointer-events from main and footer, as until session 77, made the
  * browser work out every element of the page anew at each turn of the
- * wheel, and under its own scroll that cost more frames than it saved. The hold lasts until the page
- * stands (STILL), also through the slow end of the browser's smooth scroll
+ * wheel, and under its own scroll that cost more frames than it saved.
+ * The hold lasts until the page stands (STILL), also through the slow end of the browser's smooth scroll
  * and the pauses of the wheel: a hover that comes back while the page
  * still moves costs the same frames. A real move of the mouse or a press
  * lifts it at once. The header and the bars do not move with the page and
@@ -87,16 +88,24 @@ export function holdHoverWhileGliding(parts: GlideParts): () => void {
     root.removeAttribute(GLIDING);
   };
 
+  // The wheel starts the hold: only it moves the page under a mouse at
+  // rest. A jump to a link, the keyboard or a script scroll the page too,
+  // and the mouse may want what lies under it right after (a click a test
+  // or a person makes at once).
+  const onWheel = () => {
+    if (held || !mouse || down || now() - lastMove < MOUSE_REST) return;
+    held = true;
+    root.setAttribute(GLIDING, "");
+    cancelStill();
+    cancelStill = later(release, STILL);
+  };
+
+  // The page moves on after the last notch (the browser's smooth scroll):
+  // the hold lasts until it stands, STILL ms after the last scroll.
   const onScroll = () => {
-    if (held) {
-      // Still moving: the page stands STILL ms after the last scroll.
-      cancelStill();
-      cancelStill = later(release, STILL);
-    } else if (mouse && !down && now() - lastMove >= MOUSE_REST) {
-      held = true;
-      root.setAttribute(GLIDING, "");
-      cancelStill = later(release, STILL);
-    }
+    if (!held) return;
+    cancelStill();
+    cancelStill = later(release, STILL);
   };
 
   const onMove = (event: PointerEvent) => {
@@ -150,6 +159,8 @@ export function holdHoverWhileGliding(parts: GlideParts): () => void {
     passOn(event, meant);
   };
 
+  // Passive: it never holds up the scroll.
+  target.addEventListener("wheel", onWheel, { passive: true });
   target.addEventListener("scroll", onScroll, { passive: true });
   target.addEventListener("pointermove", onMove, {
     capture: true,
@@ -170,6 +181,7 @@ export function holdHoverWhileGliding(parts: GlideParts): () => void {
   target.addEventListener("click", onClick, { capture: true });
 
   return () => {
+    target.removeEventListener("wheel", onWheel);
     target.removeEventListener("scroll", onScroll);
     target.removeEventListener("pointermove", onMove, { capture: true });
     target.removeEventListener("pointerdown", onPress, { capture: true });
