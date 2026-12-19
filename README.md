@@ -35,26 +35,24 @@ Why this stack:
 
 ## Results
 
-Lighthouse, mobile, median of three runs on a local production build with `SITE_INDEXING=true` (measured on 26 November 2026; Chrome flag `--disable-gpu`, since headless Chromium's GPU process on the test machine adds blocking time to every page):
+Lighthouse 13.8.0, median of three runs, on a local production build (19 December 2026, session 78), the 15 pages of the site (German, and the home page in English). Performance, accessibility and best practices are 100 on every page with both presets; CLS is 0 everywhere. SEO is low on purpose: the demo tells search engines to stay away (`noindex`).
 
-| Page | Performance DE / EN | Accessibility | Best Practices | SEO |
-|---|---|---|---|---|
-| Home | 90 / 90 | 100 | 100 | 100 |
-| Services | 92 / 92 | 100 | 100 | 100 |
-| Service | 93 / 93 | 100 | 100 | 100 |
-| Projects | 90 / 91 | 100 | 100 | 100 |
-| Project | 91 / 91 | 100 | 100 | 100 |
-| About us | 91 / 94 | 100 | 100 | 100 |
-| Careers | 92 / 92 | 100 | 100 | 100 |
-| Job opening | 97 / 96 | 100 | 100 | 100 |
-| Project request | 97 / 96 | 100 | 100 | 100 |
-| Contact | 99 / 99 | 100 | 100 | 100 |
-| Impressum | 99 / 99 | 100 | 100 | 100 |
-| Privacy | 99 / 99 | 100 | 100 | 100 |
+| Page | Mobile: LCP / TBT | Desktop: LCP / TBT |
+|---|---|---|
+| Home (`/`, `/en`) | 1.2 s / 24 ms | 0.31 s / 0 ms |
+| Services, a service | 1.3 s / 20–27 ms | 0.27 s / 0 ms |
+| Projects | 1.3 s / 27 ms | 0.31 s / 0 ms |
+| A project | 1.4 s / 23 ms | 0.35 s / 0 ms |
+| About us | 1.3 s / 21 ms | 0.31 s / 0 ms |
+| Careers, a job | 1.4 s / 23–24 ms | 0.31–0.35 s / 0 ms |
+| Project request | 0.9 s / 22 ms | 0.52 s / 0 ms |
+| Contact | 1.4 s / 18 ms | 0.31 s / 0 ms |
+| Thank-you pages | 1.1–1.5 s / 21–23 ms | 0.27–0.33 s / 0 ms |
+| Impressum, privacy | 0.76 s / 19–22 ms | 0.21 s / 0 ms |
 
-- CLS is 0 on every page. Pages with a photo on the first screen scored 90–94 on performance, the others 96–99. These runs are from before the photos were replaced by pictures drawn in code (December 2026) and have not been repeated since. The first-load JavaScript is 164–199 KB gzip, about 136 KB of it React and Next.js.
-- axe: zero violations on every page type in both languages, the thank-you pages and the 404 page included. The e2e suite runs axe on each of them.
-- Zero broken links (linkinator over the whole site).
+- The first-load JavaScript is within ±1.4 KB gzip of where it was before Stage B; the 3D scene's code (three.js and the scroll timeline, loaded only on the way to it) is 297 KB gzip.
+- axe: zero violations on every page and the 404, with motion running and with reduced motion, on a computer and a phone (the e2e suite runs it).
+- The e2e suite (Playwright) runs in Chromium; a smoke test and a sweep of every page at five window sizes run in Firefox and WebKit too.
 
 ## Running it locally (Windows, PowerShell)
 

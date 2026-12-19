@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { PHOTOS } from "../../src/lib/photos";
 import { watchConsole } from "./support/page-checks";
 import { expectNoPhotoTwice, photoPlaces } from "./support/photos";
 import { expect, type Page, test } from "./support/test";
@@ -222,4 +223,40 @@ test("the build has no route and no file of the drawings in code", async ({
   for (const address of ["/visuals/werkbank.svg", "/visuals"]) {
     expect((await request.get(address)).status(), address).toBe(404);
   }
+});
+
+test("every photo the pages show is credited in the Impressum, with its photographer and its page", async ({
+  page,
+}) => {
+  // docs/upgrade-brief.md, merge condition B: every photo the site uses is
+  // credited in docs/credits.md (tests/unit/photos.test.ts) and in the
+  // Bildnachweis of the Impressum.
+  const shown = new Set<number>();
+  for (const path of PAGES) {
+    await page.goto(path);
+    for (const place of await photoPlaces(page.locator("body"))) {
+      shown.add(place.photo);
+    }
+  }
+  expect(shown.size).toBeGreaterThan(15);
+
+  await page.goto("/impressum");
+  const credits = page.locator('section[aria-labelledby="bildnachweis-titel"]');
+  await expect(credits.locator("h2")).toHaveText("Bildnachweis");
+  const pages = await credits
+    .locator('a[href^="https://unsplash.com/photos/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  for (const number of shown) {
+    const entry = PHOTOS.find((photo) => photo.number === number);
+    expect(entry, `photo ${number} in the registry`).toBeDefined();
+    expect(pages, `photo ${number} credited`).toContain(
+      `https://unsplash.com/photos/${entry?.unsplashId}`,
+    );
+    await expect(
+      credits.getByText(entry?.photographer ?? "?").first(),
+    ).toBeVisible();
+  }
+  await expect(
+    credits.locator('a[href="https://unsplash.com/license"]'),
+  ).not.toHaveCount(0);
 });
