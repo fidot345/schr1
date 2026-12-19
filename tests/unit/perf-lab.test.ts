@@ -42,11 +42,11 @@ describe("the choice in the address", () => {
     const choice = {
       ...LAB_DEFAULTS,
       scene: "once",
-      hover: false,
+      reveal: false,
       layers: false,
     } as const;
     const value = writeLab(choice);
-    expect(value).toBe("scene-once.hover-off.layers-off");
+    expect(value).toBe("scene-once.reveal-off.layers-off");
     expect(readLab(`?lab=${value}`)).toEqual(choice);
   });
 
@@ -66,6 +66,8 @@ describe("the choice in the address", () => {
     expect(readLab("?lab=lenis-off.lenis-soft.lenis-toString")).toEqual(
       LAB_DEFAULTS,
     );
+    // So is the hold on hover (session 78, decision 13).
+    expect(readLab("?lab=hover-off")).toEqual(LAB_DEFAULTS);
   });
 });
 
@@ -77,7 +79,7 @@ describe("labChoice: the choice of the open page", () => {
 
   it("is the site as it is in a build without the lab, whatever the address", () => {
     vi.stubGlobal("window", {
-      location: { search: "?lab=reveal-off.hover-off.scene-off" },
+      location: { search: "?lab=reveal-off.layers-off.scene-off" },
     });
     vi.stubEnv("PERF_LAB", "");
     expect(labChoice()).toBe(LAB_DEFAULTS);

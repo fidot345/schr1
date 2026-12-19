@@ -2,8 +2,9 @@
  * The switches of the smoothness lab (session 76): a local build made with
  * PERF_LAB=true shows a small panel that turns parts of the site off, one by
  * one, so an eye can judge what a measurement cannot. The choice lives in
- * the address (?lab=reveal-off.hover-off), so a page can be opened with it.
- * Lenis and its switches left with Lenis (decision 12, session 77).
+ * the address (?lab=reveal-off.layers-off), so a page can be opened with it.
+ * Lenis and its switches left with Lenis (decision 12, session 77), the
+ * hold on hover with the hold (decision 13, session 78).
  *
  * It is not part of the site. next.config.ts writes the variable into the
  * build as "true" only for a build made with PERF_LAB=true away from Vercel
@@ -23,8 +24,6 @@ export function labEnabled(env: Record<string, string | undefined>): boolean {
 export type LabChoice = {
   /** Blocks appear as they scroll into view (src/lib/reveal.ts). */
   reveal: boolean;
-  /** No hover while the wheel carries the page (src/lib/glide.ts). */
-  hover: boolean;
   /**
    * The 3D scene: "rest" builds it only while the page stands (session
    * 76), "once" as soon as the visitor heads for it (as before), "off"
@@ -39,7 +38,6 @@ export type LabChoice = {
 
 export const LAB_DEFAULTS: LabChoice = {
   reveal: true,
-  hover: true,
   scene: "rest",
   drawings: true,
   layers: true,
@@ -48,7 +46,7 @@ export const LAB_DEFAULTS: LabChoice = {
 /** The name of the choice in the address. */
 export const LAB_PARAM = "lab";
 
-const SWITCHES = ["reveal", "hover", "drawings", "layers"] as const;
+const SWITCHES = ["reveal", "drawings", "layers"] as const;
 
 /**
  * The choice an address carries: ?lab=reveal-off.hover-off.scene-once.

@@ -7,10 +7,14 @@ import { expect, type Page, test } from "./support/test";
  * - a script that moves the page (Lenis, until session 77: decision 12),
  *   a frame loop that runs at rest, or scroll listeners that pile up after
  *   a few pages (each page transition would add work to every frame);
- * - hover under a mouse at rest while the wheel moves the page: the
- *   browser asks again what lies under the mouse, and every link that
- *   slides past costs frames (src/lib/glide.ts);
  * - frames the page itself misses while the home page scrolls.
+ *
+ * And what a hold on hover must not cost, now that there is none: until
+ * session 78 a clear sheet lay over the content while the wheel moved the
+ * page (the former src/lib/glide.ts). It brought nothing measurable and could eat a
+ * click or a hover (decision 13), so it went. Nothing lies over the
+ * content on the way, a click right after the wheel reaches its link, and
+ * hover follows the mouse once the page stands.
  *
  * The frames on the display need a real window and the graphics card:
  * scripts/measure-scroll.mjs measures them. Here the browser is headless,
@@ -148,9 +152,6 @@ async function machinesAtRest(page: Page): Promise<Machines> {
   return machines;
 }
 
-const isGliding = (page: Page) =>
-  page.evaluate(() => document.documentElement.hasAttribute("data-gliding"));
-
 test("no script scrolls the page and no frame loop runs at rest, also after five pages", async ({
   page,
 }) => {
@@ -180,60 +181,20 @@ test("no script scrolls the page and no frame loop runs at rest, also after five
   expect(await machinesAtRest(page)).toEqual(fresh);
 });
 
-/** Waits, frame by frame, until the hold is on: it lasts while the page moves. */
-const heldSoon = (page: Page) =>
-  page.waitForFunction(
-    () => document.documentElement.hasAttribute("data-gliding"),
-    null,
-    { polling: "raf", timeout: 2000 },
-  );
-
-test("a mouse at rest hovers nothing while the wheel moves the page", async ({
-  page,
-}) => {
-  await page.goto("/referenzen");
-  await page.waitForLoadState("networkidle");
+/** Where the mouse stands: the middle of the window. */
+const middleOf = (page: Page) => {
   const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
-  const mouse = { x: Math.round(width / 2), y: Math.round(height / 2) };
-  await page.mouse.move(mouse.x, mouse.y);
-  await page.waitForTimeout(400);
-  expect(await isGliding(page)).toBe(false);
+  return { x: Math.round(width / 2), y: Math.round(height / 2) };
+};
 
-  await page.mouse.wheel(0, 300);
-  await heldSoon(page);
-  // Out of the mouse's reach: what the mouse meets is not in <main>.
-  expect(
-    await page.evaluate(
-      ({ x, y }) =>
-        document.elementFromPoint(x, y)?.closest("main, footer") === null,
-      mouse,
-    ),
-  ).toBe(true);
-
-  // A real move of the mouse brings hover back at once.
-  await page.mouse.move(mouse.x + 3, mouse.y);
-  expect(await isGliding(page)).toBe(false);
-
-  // And the end of the scroll does, without the mouse.
-  await page.waitForTimeout(300);
-  await page.mouse.wheel(0, 300);
-  await heldSoon(page);
-  await expect.poll(() => isGliding(page), { timeout: 5000 }).toBe(false);
-});
-
-test("a press while the page moves still reaches the link under the mouse", async ({
-  page,
-}) => {
-  await page.goto("/referenzen");
-  await page.waitForLoadState("networkidle");
-  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
-  const mouse = { x: Math.round(width / 2), y: Math.round(height / 2) };
-  const NOTCH = 100;
-
-  // A link of <main> that stays under the mouse while the page moves by
-  // one notch of the wheel: the page is brought to where one does, and the
-  // mouse goes to the middle of it (the cards of /referenzen stand in two
-  // columns since session 77, none under the middle of the window).
+/**
+ * Brings a link of <main> under the mouse that stays under it while the
+ * page moves by one notch of the wheel, and returns its address and the
+ * mouse's place over it (the cards of /referenzen stand in two columns,
+ * none under the middle of the window).
+ */
+async function linkUnderMouse(page: Page, notch: number) {
+  const mouse = middleOf(page);
   const found = await page.evaluate(
     ({ y, notch }) => {
       const links = [
@@ -254,48 +215,139 @@ test("a press while the page moves still reaches the link under the mouse", asyn
       }
       return null;
     },
-    { y: mouse.y, notch: NOTCH },
+    { y: mouse.y, notch },
   );
   expect(found, "a link tall enough to stay under the mouse").not.toBeNull();
-  const href = found?.href ?? null;
-  mouse.x = found?.x ?? mouse.x;
+  return {
+    href: found?.href ?? null,
+    mouse: { ...mouse, x: found?.x ?? mouse.x },
+  };
+}
+
+/** The address of the link of <main> under a point, null when none. */
+const linkAt = (page: Page, point: { x: number; y: number }) =>
+  page.evaluate(
+    ({ x, y }) =>
+      document
+        .elementFromPoint(x, y)
+        ?.closest("main a[href]")
+        ?.getAttribute("href") ?? null,
+    point,
+  );
+
+test("nothing lies over the content while the wheel moves the page", async ({
+  page,
+}) => {
+  // Until session 78 a clear sheet came over main and the footer with
+  // every turn of the wheel, so no link under a mouse at rest was hovered
+  // on the way (the former src/lib/glide.ts). It brought nothing measurable and could
+  // eat a click or a hover (decision 13): it is gone, and so is the older
+  // hold that took pointer-events from main.
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const mouse = middleOf(page);
+  await page.mouse.move(mouse.x, mouse.y);
+  await page.waitForTimeout(400);
+
+  // Every frame from the first notch until well after the page stands.
+  const watched = page.evaluate(
+    ({ x, y }) =>
+      new Promise<{ frames: number; over: string[] }>((resolve) => {
+        const over: string[] = [];
+        let frames = 0;
+        const start = performance.now();
+        const look = () => {
+          frames += 1;
+          const under = document.elementFromPoint(x, y);
+          if (!under?.closest("main, footer")) {
+            over.push(under ? under.tagName.toLowerCase() : "nothing");
+          }
+          for (const part of document.querySelectorAll("main, footer")) {
+            if (getComputedStyle(part).pointerEvents === "none") {
+              over.push(`${part.tagName.toLowerCase()} without the mouse`);
+            }
+          }
+          if (performance.now() - start < 1500) requestAnimationFrame(look);
+          else resolve({ frames, over });
+        };
+        requestAnimationFrame(look);
+      }),
+    mouse,
+  );
+  for (let notch = 0; notch < 4; notch += 1) {
+    await page.mouse.wheel(0, 150);
+    await page.waitForTimeout(60);
+  }
+  const { frames, over } = await watched;
+  expect(frames, "frames watched").toBeGreaterThan(30);
+  expect(over, "what the mouse met instead of the content").toEqual([]);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+});
+
+test("a click right after the wheel goes to the link under the mouse", async ({
+  page,
+}) => {
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const NOTCH = 100;
+  const { href, mouse } = await linkUnderMouse(page, NOTCH);
   await page.mouse.move(mouse.x, mouse.y);
   await page.waitForTimeout(600);
-  const under = () =>
-    page.evaluate(
-      ({ x, y }) =>
-        document
-          .elementFromPoint(x, y)
-          ?.closest("main a[href]")
-          ?.getAttribute("href") ?? null,
-      mouse,
-    );
-  expect(await under(), "the link lies under the mouse").toBe(href);
+  expect(await linkAt(page, mouse), "the link lies under the mouse").toBe(href);
 
-  // Where the press lands tells whether it fell into the hold: behind the
-  // content, not on the link.
+  // Where the press lands: on the link itself, not on something over it.
   await page.evaluate(() => {
     window.addEventListener(
       "pointerdown",
       (event) => {
         const target = event.target instanceof Element ? event.target : null;
-        document.documentElement.dataset.pressLanded = target?.closest("main")
-          ? "content"
-          : "behind";
+        document.documentElement.dataset.pressLanded =
+          target?.closest("main a[href]")?.getAttribute("href") ?? "elsewhere";
       },
       { capture: true, once: true },
     );
   });
 
+  // The press in the same moment as the notch, while the page moves.
   await page.mouse.wheel(0, NOTCH);
-  await heldSoon(page);
   await page.mouse.down();
+  await page.mouse.up();
   const landed = await page.evaluate(
     () => document.documentElement.dataset.pressLanded,
   );
-  await page.mouse.up();
-  expect(landed, "the press fell into the hold").toBe("behind");
+  expect(landed, "the press landed on the link").toBe(href);
   await page.waitForURL(`**${href}`);
+});
+
+test("hover follows the mouse after the wheel and sticks nowhere", async ({
+  page,
+}) => {
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const { href, mouse } = await linkUnderMouse(page, 100);
+  await page.mouse.move(mouse.x, mouse.y);
+  const hovered = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("main a[href]:hover")].map((link) =>
+        link.getAttribute("href"),
+      ),
+    );
+  await expect.poll(hovered, { timeout: 2000 }).toEqual([href]);
+
+  // The wheel takes the link far away from under the mouse.
+  for (let notch = 0; notch < 6; notch += 1) {
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(400);
+  expect(await linkAt(page, mouse), "the link went away").not.toBe(href);
+
+  // Once the page stands, what is hovered is what lies under the mouse,
+  // and the link that went away is hovered no more. A small move of the
+  // mouse, as a hand always makes, at the latest.
+  await page.mouse.move(mouse.x + 2, mouse.y);
+  const under = await linkAt(page, { x: mouse.x + 2, y: mouse.y });
+  await expect.poll(hovered, { timeout: 2000 }).toEqual(under ? [under] : []);
 });
 
 test("the home page scrolls without missing its frames", async ({ page }) => {

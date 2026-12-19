@@ -180,14 +180,6 @@ function switchOff(parts) {
       window.addEventListener(type, (event) => event.stopPropagation(), true);
     }
   }
-  // The hold on hover while the wheel carries the page (src/lib/glide.ts).
-  if (parts.includes("glide")) {
-    const set = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function (name, value) {
-      if (name === "data-gliding") return;
-      set.call(this, name, value);
-    };
-  }
   // A link without href is no link to the browser: under the mouse it
   // shows no address at the bottom of the window. Its :hover rules stay.
   if (parts.includes("links")) {
