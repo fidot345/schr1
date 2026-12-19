@@ -605,6 +605,15 @@
     .link-line::after {
       background-color: LinkText;
     }
+
+    /*
+     * Every line is LinkText there, the hair line at rest too: the current
+     * page of the menu and the chosen filter tab keep a thicker one, so
+     * they still stand apart from the others (review of session 78).
+     */
+    [aria-current] > .link-line::after {
+      height: 3px;
+    }
   }
 
   /*
@@ -825,12 +834,6 @@
   from {
     opacity: var(--motion-enter-opacity);
     translate: 0 var(--motion-shift);
-  }
-}
-
-@keyframes motion-enter-fade {
-  from {
-    opacity: var(--motion-enter-opacity);
   }
 }
 

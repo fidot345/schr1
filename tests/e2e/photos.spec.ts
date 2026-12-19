@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { watchConsole } from "./support/page-checks";
 import { expectNoPhotoTwice, photoPlaces } from "./support/photos";
 import { expect, type Page, test } from "./support/test";
@@ -34,6 +35,18 @@ const PAGES = [
   "/impressum",
   "/datenschutz",
 ] as const;
+
+/**
+ * The pages whose first screen has a photo — the home page's, a
+ * PageIntro's, or the first card of a list page: that photo is fetched at
+ * once and first (AGENTS.md rule 5). /anfrage has only a lazy photo beside
+ * the form, the legal pages none.
+ */
+const FETCHED_FIRST = new Set<string>(
+  PAGES.filter(
+    (path) => !["/anfrage", "/impressum", "/datenschutz"].includes(path),
+  ),
+);
 
 /** An image of the page, as the browser has it. */
 type Picture = {
@@ -92,10 +105,13 @@ for (const path of PAGES) {
       else expect(photo.alt?.trim(), `photo ${photo.photo}`).toBeTruthy();
     }
 
-    // At most one photo is fetched first, and it is the page's first; the
-    // others wait until they come near (AGENTS.md rule 5).
+    // One photo is fetched first where the first screen has one, and it
+    // is the page's first; the others wait until they come near
+    // (AGENTS.md rule 5).
     const urgent = photos.filter((photo) => photo.priority === "high");
-    expect(urgent.length, "photos fetched first").toBeLessThanOrEqual(1);
+    expect(urgent.length, "photos fetched first").toBe(
+      FETCHED_FIRST.has(path) ? 1 : 0,
+    );
     if (urgent.length === 1) {
       expect(photos[0].priority).toBe("high");
       expect(photos[0].loading).not.toBe("lazy");
@@ -172,7 +188,12 @@ test("a photo's file is AVIF or WebP of our own server, as wide as asked, kept f
     );
     const body = await response.body();
     expect(body.length, src).toBeGreaterThan(1000);
+    // As wide as the address asks; never wider than the master, and the
+    // narrowest master is 1706 px wide.
+    const file = await sharp(body).metadata();
     expect(width).toBeGreaterThan(0);
+    expect(file.width, src).toBeLessThanOrEqual(width);
+    if (width <= 1706) expect(file.width, src).toBe(width);
     // Without AVIF the browser gets WebP.
     const webp = await request.get(src, {
       headers: { accept: "image/webp,*/*" },

@@ -38,9 +38,6 @@ const MOTION_PAGES = [
 /** --motion-enter-opacity and --motion-shift, 24px. */
 const ENTER = { opacity: 0.2, shift: 24 };
 
-/** --motion-parallax, 14px. */
-const PARALLAX = 14;
-
 /** --motion-shift, 24px: where a block waits and appears from. */
 const SHIFT = 24;
 
@@ -70,8 +67,7 @@ const BLOCK_WAITING =
 const isEnter = ({ motion }: Block) => motion.startsWith("enter");
 
 /** The motions of a block that appears as it comes into the window. */
-const appears = ({ motion }: Block) =>
-  motion !== "parallax" && !motion.startsWith("enter");
+const appears = ({ motion }: Block) => !motion.startsWith("enter");
 
 type Block = {
   motion: string;
@@ -150,8 +146,7 @@ function readBlocks(page: Page): Promise<Block[]> {
 const unsettled = async (page: Page) =>
   (await readBlocks(page)).filter(
     (block) =>
-      block.motion !== "parallax" &&
-      (block.opacity !== 1 || block.shift !== 0 || block.hiddenParts > 0),
+      block.opacity !== 1 || block.shift !== 0 || block.hiddenParts > 0,
   );
 
 /** What a block looks like while it stands: seen in full, in its place. */
@@ -298,7 +293,7 @@ test.describe("with motion", () => {
         .poll(() => page.locator("[data-motion-state]").count())
         .toBe(0);
       for (const block of await readBlocks(page)) {
-        expect(Math.abs(block.shift)).toBeLessThanOrEqual(PARALLAX);
+        expect(block.shift).toBe(0);
         if (appears(block)) {
           expect(block).toMatchObject({ state: null, animations: 0 });
         }
@@ -993,7 +988,7 @@ test.describe("without JavaScript", () => {
       }
       for (const block of blocks) {
         expect(block.opacity).toBe(1);
-        expect(Math.abs(block.shift)).toBeLessThanOrEqual(PARALLAX);
+        expect(block.shift).toBe(0);
       }
     });
   }

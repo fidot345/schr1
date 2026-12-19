@@ -141,7 +141,10 @@ export function Header({
                 </a>
               ) : null}
               {openingHours.length > 0 ? (
-                <ul className="mt-2 leading-[1.8]">
+                <ul
+                  aria-label={tFooter("hoursHeading")}
+                  className="mt-2 leading-[1.8]"
+                >
                   {openingHours.map((row) => (
                     <li key={row.id}>
                       {tFooter("hours", { days: row.days, hours: row.hours })}

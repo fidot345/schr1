@@ -342,9 +342,15 @@ test("hover follows the mouse after the wheel and sticks nowhere", async ({
   await page.waitForTimeout(400);
   expect(await linkAt(page, mouse), "the link went away").not.toBe(href);
 
-  // Once the page stands, what is hovered is what lies under the mouse,
-  // and the link that went away is hovered no more. A small move of the
-  // mouse, as a hand always makes, at the latest.
+  // Once the page stands, the link that went away is hovered no more,
+  // and what lies under the resting mouse is: the browser asks again after
+  // the scroll, nothing holds it back.
+  const resting = await linkAt(page, mouse);
+  await expect
+    .poll(hovered, { timeout: 2000 })
+    .toEqual(resting ? [resting] : []);
+
+  // And after a small move of the mouse, as a hand always makes.
   await page.mouse.move(mouse.x + 2, mouse.y);
   const under = await linkAt(page, { x: mouse.x + 2, y: mouse.y });
   await expect.poll(hovered, { timeout: 2000 }).toEqual(under ? [under] : []);

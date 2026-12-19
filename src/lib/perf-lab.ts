@@ -47,7 +47,7 @@ export const LAB_PARAM = "lab";
 const SWITCHES = ["reveal", "layers"] as const;
 
 /**
- * The choice an address carries: ?lab=reveal-off.hover-off.scene-once.
+ * The choice an address carries: ?lab=reveal-off.layers-off.scene-once.
  * What it does not name stays as the site has it; what it names wrongly,
  * too.
  */
