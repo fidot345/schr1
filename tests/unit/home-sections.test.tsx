@@ -26,7 +26,12 @@ import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { classesOf, drawingsOf, render, tagWithId } from "./support/render";
+import {
+  classesOf,
+  foreignImagesOf,
+  render,
+  tagWithId,
+} from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -106,7 +111,6 @@ const altOf = (tag: string): string => tag.match(/alt="([^"]*)"/)?.[1] ?? "";
 const hero: HomeContent["hero"] = {
   title: "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
   text: "Küchen, Einbauschränke, Türen und Innenausbau – geplant, gebaut und montiert von unserem Team.",
-  visual: "werkbank",
   facts: [
     { id: "a", highlight: "Meisterbetrieb", text: "seit 1989" },
     { id: "b", highlight: "Neun Leute", text: "in der eigenen Werkstatt" },
@@ -457,7 +461,7 @@ describe("WardrobePicture", () => {
   const html = render(PICTURE);
 
   it("is a frame of the scene itself, one file for a wide frame and one for a narrow one", () => {
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(images(html)).toHaveLength(2);
     expect(images(html)[0]).toContain("wide.png");
     expect(images(html)[0]).toContain('class="scene-picture-wide"');

@@ -71,8 +71,8 @@ export const Services: CollectionConfig = {
     visualField({
       required: true,
       description: {
-        de: "Erscheint auf den Karten der Leistung und oben auf ihrer Seite. Gilt für beide Sprachen.",
-        en: "Appears on the service's cards and at the top of its page. Applies to both languages.",
+        de: "Wählt das Foto der Leistung aus den Fotos der Website: Küche, Einbauschrank, Holztür und Raum mit Holzverkleidung haben je ein eigenes Foto, die übrigen zeigen das Foto der gleichnamigen Referenz (Werkbank: die Werkbank am Fenster). Es erscheint auf den Karten der Leistung und oben auf ihrer Seite. Zwei Leistungen sollten nicht dasselbe Bild haben. Gilt für beide Sprachen.",
+        en: "Picks the service's photo from the site's photos: kitchen, built-in wardrobe, wooden door and room with wood panelling each have a photo of their own, the others show the photo of the project with the same name (workbench: the workbench at the window). It appears on the service's cards and at the top of its page. Two services should not share a photo. Applies to both languages.",
       },
     }),
     orderField(),

@@ -429,17 +429,6 @@
   "Demo": {
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
   },
-  "Visuals": {
-    "werkbank": "Drawing of a workbench: a board in the vice, a saw in the cut and sawdust in the light",
-    "kueche": "Drawing of a kitchen with handleless fronts in light wood, lit open shelves and a tall cupboard",
-    "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth; the left door stands open, with folded linen on the shelves",
-    "tuer": "Drawing of a wooden door with four horizontal panels and a lever handle in sunlight",
-    "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway",
-    "dachschraege": "Drawing of a white built-in wardrobe whose top edge follows the sloping roof: drawers on the low side, open shelves, a clothes rail and tall doors, with a dressing table beside it",
-    "garderobe": "Drawing of a hallway unit in oak: a shallow slatted bench with shoes underneath, hooks with jackets and a shelf above",
-    "badmoebel": "Drawing of a wall-hung vanity in solid wood with a countertop basin and a mirror above it on the tiled wall",
-    "buecherwand": "Drawing of a white bookcase from floor to ceiling, built around a wooden door in the middle"
-  },
   "Photos": {
     "10": "White built-in wardrobe in a hallway from floor to ceiling, with oak handles and an open oak niche for shoes and bags",
     "11": "White panelled double door in an old building, with oak herringbone parquet in front of it",
@@ -477,16 +466,7 @@
       "icons": "Icons",
       "sections": "Sections",
       "form": "Form",
-      "visuals": "Pictures drawn in code (until B3)",
       "photos": "Photographs"
-    },
-    "visuals": {
-      "note": "Every motif in the frames the pages use. The first picture in each row has its description and tilts under the mouse, as at the top of a page; on a phone and with reduced motion it stays still. The others are decorative and still, as in a card.",
-      "frames": {
-        "card": "Card 4:3",
-        "intro": "Page top 3:2",
-        "small": "Small card, fixed height"
-      }
     },
     "sample": "Custom furniture from our workshop in Wendelfing",
     "statesNote": "Hover and focus are pinned here, so you can see them without a mouse or keyboard.",

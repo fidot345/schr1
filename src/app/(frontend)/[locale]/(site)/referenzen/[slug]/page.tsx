@@ -68,12 +68,6 @@ export async function generateMetadata({
 }
 
 /**
- * A project, BRIEF.md section 2: the title with the facts and the cover,
- * "Die Aufgabe" and "Unsere Lösung", the projects before and after it and
- * the request button. No photo section: the cover is drawn in code, and a
- * gallery of drawings would repeat the cards (docs/css-visuals-analysis.md, 2.4).
- */
-/**
  * The strip of details of a project (session 77, B3): two close crops of
  * its own photo and one of the detail photos (the old door for the doors
  * of the Altbau, oak close for the rest).

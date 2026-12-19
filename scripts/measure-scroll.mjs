@@ -191,14 +191,6 @@ function switchOff(parts) {
       }, 1500);
     });
   }
-  // The tilt of a picture follows pointermove (src/lib/tilt.ts).
-  if (parts.includes("tilt")) {
-    window.addEventListener(
-      "pointermove",
-      (event) => event.stopPropagation(),
-      true,
-    );
-  }
   if (parts.includes("webgl")) {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {

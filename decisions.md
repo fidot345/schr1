@@ -37,6 +37,27 @@
 
 **Где записано.** Реестр: `aboutHands: 16` (`src/lib/photos.ts`), страница — `ueber-uns/page.tsx`, docs/photos.md («Pages»). Тесты: e2e «the about page» ждёт фото 2, 19, 15, 16 и ни одного кропа; юнит-тест реестра — новый блок.
 
+## Сессия 78, шаг 4: рисунки кодом ушли
+
+**Сначала — тесты фото на то, что стерегли тесты рисунков** (отдельный коммит `67be375`):
+- `tests/unit/photo.test.tsx` (51): каждое из 20 фото сайта говорит, что на нём, на обоих языках, из messages; в подписях нет слов-заглушек («Platzhalter», «Zeichnung», «Foto von»…); первое фото страницы — `preload`, `fetchPriority="high"`, не лениво; остальные лениво и без приоритета; файл идёт через `/_next/image` из файлов сборки; кроп и декоративное фото — пустой `alt`; рамка берёт классы места и точку фокуса; «открывается» только там, где страница просит; тёмная подложка на тёмной полосе; полоса деталей; ни у `Photo`, ни у `DetailStrip`, ни у `PageIntro` нет своего JavaScript. Это то, что проверяли `code-visual.test.tsx` и `relief-visuals.test.tsx` для рисунков.
+- `tests/e2e/photos.spec.ts`: на каждой из 15 страниц — только фото и кадры сцены, все из файлов сборки через наш сервер; ни одной рамки рисунка; каждое фото с `alt`, кроп — с пустым; не больше одного фото с высоким приоритетом, и это первое фото страницы, остальные лениво; фото есть на всех страницах, кроме Impressum и Datenschutz; файл фото — AVIF (без AVIF — WebP), `public, max-age=…, immutable`; в сборке нет маршрута `/visuals/` и его файлов. Последний тест на сборке до удаления падал (маршрут был), после — проходит.
+
+**Что удалено.** `src/components/visuals/` (12 файлов), `CodeVisual`, `TiltVisual`, `TiltFrame`, `ReliefRoom`, `src/lib/tilt.ts`, `src/lib/visual-files.ts`, `src/lib/svg-markup.ts`, маршрут `src/app/visuals/[file]/route.ts`; в `globals.css` — `@source not` для папки рисунков, четыре цвета дерева (`holz-hell`, `holz`, `holz-dunkel`, `werkstatt`), утилиты `visual-frame`, `sunlight`, `relief-*`, `floor-*`, движение `parallax` рисунков (`--motion-parallax`, `@keyframes motion-parallax`, правило с `animation-timeline: view()`) и правило «картинка главной только проявляется» (`.visual-frame` в первом экране); раздел рисунков и древесные цвета на `/dev/ui`; подписи `Visuals.*` и `DevUi.visuals` в messages; выключатель `drawings` в панели; ключ `--off=tilt` в `scripts/measure-scroll.mjs`; `parallax` в `src/lib/motion.ts`; цвета дерева в `src/lib/theme-colors.ts`; ключи `visual` у первого экрана, «Über uns» и «Karriere» в `HomeContent` (`src/lib/content.ts`): их никто не читал, блоки берут фото по месту. Тесты рисунков: `code-visual.test.tsx`, `relief-visuals.test.tsx`, `visual-files.spec.ts`, `support/drawings.ts`. Всего −10 000 строк.
+
+**Что осталось.** Поле `visual` с девятью ключами во всех пяти местах (Services, Projects, три блока главной) и все миграции как есть; `migrate:create --skip-empty` нового файла не написал. `src/lib/visuals.ts` — только ключи и `toVisual` (по ним `photoFor` выбирает фото). 3D-сцена и её кадры (`WardrobePicture`, `WardrobeStill`) не тронуты.
+
+**Поле в админке.** Подпись «Bild» / «Photo» вместо «Zeichnung» / «Drawing», ошибки «Bitte ein Bild auswählen.» / «Dieses Bild gibt es nicht.», названия ключей — что это за вещь («Werkbank» вместо «Werkbank mit Säge»). Описание говорит, что поле выбирает: у Leistungen и Referenzen — какие ключи дают своё фото и где оно стоит (карточки, верх страницы, у работы — детали крупно), у трёх блоков главной — «Wird nicht mehr verwendet»: блок всегда показывает своё фото, поле остаётся ради сохранённых данных. Подписи и описания — не схема; `payload-types.ts` перегенерирован (изменились только комментарии).
+
+**Переписанные тесты (ни один не выключен).**
+- `visual-field.test.ts`: подпись «Bild» / «Photo», новые тексты ошибок; описание говорит про фото и ничего про рисунки.
+- `content-site.test.ts`: первый экран, «Über uns», «Karriere» — «фото по месту, не по ключу» (у блоков нет `visual`) вместо «ключ рисунка такой-то».
+- `scroll-motion.test.ts`: «с прокруткой движется только дрейф рисунка» → «ничего не привязано к прокрутке» (до шага 8); без `--motion-parallax`; `TiltVisual` ушёл из списка неподвижного.
+- `tokens.test.ts`: 14 цветов вместо 18; «дерево не в тексте» → «цветов дерева не осталось»; тест «sRGB в каждом повторяющемся градиенте» переехал сюда из `relief-visuals.test.tsx` (полы рисунков ушли, остались риски шкалы сцены).
+- `contrast.test.ts`: без исключения для папки рисунков.
+- `dev-ui.test.tsx`: 14 цветов палитры; «все рисунки в трёх рамках» → «рисунков кодом нет»; счёт кругов без вырезания раздела рисунков.
+- `support/render.tsx`: `drawingsOf` (ищет файлы `/visuals/`) → `foreignImagesOf` (картинки не из файлов сборки) — строже: ловит и рисунок, и чужой домен. Чтобы `src` фото был в разметке, тесты услуг, работ, «О нас» и вакансий получили тот же мок файлов фото, что у главной.
+
 ## 19.12.2026 — решение 12 Фёдора (сессия 77)
 
 **Модель.** Сессию 77 ведёт Opus 5.5 вместо Fable 5.2 — решение Фёдора (бриф, решение 3).

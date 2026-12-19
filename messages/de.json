@@ -429,17 +429,6 @@
   "Demo": {
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."
   },
-  "Visuals": {
-    "werkbank": "Zeichnung einer Werkbank: ein eingespanntes Brett, eine Säge im Schnitt und Sägespäne im Licht",
-    "kueche": "Zeichnung einer Küche mit grifflosen Fronten aus hellem Holz, beleuchteten offenen Regalen und einem Hochschrank",
-    "schrank": "Zeichnung eines Einbauschranks aus Holz mit drei Türen, schmalen Griffen und Sockel; die linke Tür steht offen, auf den Fachböden liegt gefaltete Wäsche",
-    "tuer": "Zeichnung einer Holztür mit vier waagerechten Füllungen und Türdrücker im Sonnenlicht",
-    "ausbau": "Zeichnung eines Raums mit Wandverkleidung aus Holz, heller Balkendecke und einer Türöffnung",
-    "dachschraege": "Zeichnung eines weißen Einbauschranks, dessen Oberkante der Dachschräge folgt: Schubladen auf der niedrigen Seite, offene Fächer, Kleiderstange und hohe Türen, daneben ein Schminktisch",
-    "garderobe": "Zeichnung einer Garderobe aus Eiche: eine flache Sitzbank aus Latten mit Schuhen darunter, darüber Haken mit Jacken und eine Ablage",
-    "badmoebel": "Zeichnung eines wandhängenden Waschtischs aus Massivholz mit Aufsatzbecken, darüber ein Spiegel an der gefliesten Wand",
-    "buecherwand": "Zeichnung einer weißen Bücherwand vom Boden bis zur Decke, gebaut um eine Holztür in der Mitte"
-  },
   "Photos": {
     "10": "Weißer Einbauschrank im Flur vom Boden bis zur Decke mit Griffen aus Eiche und einer offenen Nische aus Eiche für Schuhe und Taschen",
     "11": "Weiße zweiflügelige Kassettentür in einem Altbau, davor Fischgrätparkett aus Eiche",
@@ -477,16 +466,7 @@
       "icons": "Icons",
       "sections": "Abschnitte",
       "form": "Formular",
-      "visuals": "Bilder aus Code (bis B3)",
       "photos": "Fotos"
-    },
-    "visuals": {
-      "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung und neigt sich unter der Maus wie oben auf einer Seite; auf dem Telefon und bei reduzierter Bewegung bleibt es still. Die anderen sind dekorativ und still wie in einer Karte.",
-      "frames": {
-        "card": "Karte 4:3",
-        "intro": "Seitenkopf 3:2",
-        "small": "Kleine Karte, feste Höhe"
-      }
     },
     "sample": "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
     "statesNote": "Hover und Fokus sind hier festgehalten, damit man sie ohne Maus und Tastatur sieht.",

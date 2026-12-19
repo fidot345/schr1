@@ -20,13 +20,11 @@
  * lines:    the lines of a heading rise in from behind their mask
  *           (ui/Words.tsx);
  * open:     the photograph in the block opens from the bottom, and what
- *           is marked data-follows in the block follows it (ui/Photo.tsx);
- * parallax: a picture drawn in code drifts a little against the text,
- *           with the scroll (only CSS).
+ *           is marked data-follows in the block follows it (ui/Photo.tsx).
  *
  * Not on the header, the mobile bar, the wardrobe, the messages of a form
- * (errors, a failed sending) and the admin panel. SectionHeading and
- * CodeVisual take it as a prop: they stand in the wardrobe, too.
+ * (errors, a failed sending) and the admin panel. SectionHeading takes it
+ * as a prop: it stands in the wardrobe, too.
  */
 export type Motion =
   | "enter"
@@ -36,8 +34,7 @@ export type Motion =
   | "stagger"
   | "each"
   | "lines"
-  | "open"
-  | "parallax";
+  | "open";
 
 export const MOTIONS: readonly Motion[] = [
   "enter",
@@ -48,5 +45,4 @@ export const MOTIONS: readonly Motion[] = [
   "each",
   "lines",
   "open",
-  "parallax",
 ];

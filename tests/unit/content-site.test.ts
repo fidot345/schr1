@@ -196,12 +196,14 @@ describe("getSiteSettings", () => {
 });
 
 describe("getHomePage", () => {
-  it("has the first screen with its motif and facts, no photo", async () => {
+  it("has the first screen with its facts; its photo comes by place, not by a key", async () => {
     const { hero, meta } = await getHomePage("de");
 
     expect(hero.title).toBe("Möbel nach Maß");
     expect(hero).not.toHaveProperty("photo");
-    expect(hero.visual).toBe("werkbank");
+    // The key stays in Payload, but since session 78 nothing reads it:
+    // the first screen shows photo 1 by place (src/lib/photos.ts).
+    expect(hero).not.toHaveProperty("visual");
     expect(hero.facts).toEqual([
       { id: "f1", highlight: "Meisterbetrieb", text: "seit 1989" },
     ]);
@@ -245,20 +247,20 @@ describe("getHomePage", () => {
     );
   });
 
-  it("has the about block with its motif and principles", async () => {
+  it("has the about block with its principles; its photo comes by place", async () => {
     const { about } = await getHomePage("de");
 
     expect(about.paragraphs).toEqual(["Erster Absatz.", "Zweiter Absatz."]);
-    expect(about.visual).toBe("werkbank");
+    expect(about).not.toHaveProperty("visual");
     expect(about.principles).toEqual([
       { id: "g1", title: "Aus einer Werkstatt", text: "Alles bei uns." },
     ]);
   });
 
-  it("has the careers block with reasons and questions, without a motif", async () => {
+  it("has the careers block with reasons and questions; its photo comes by place", async () => {
     const { careers } = await getHomePage("de");
 
-    expect(careers.visual).toBeNull();
+    expect(careers).not.toHaveProperty("visual");
     expect(careers.benefits).toEqual([
       { id: "b1", text: "Freitags ist um 12 Uhr Schluss" },
     ]);

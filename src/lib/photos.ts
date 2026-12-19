@@ -12,8 +12,8 @@ import type { VisualMotif } from "./visuals";
  * and height here are those of the master; tests/unit/photos.test.ts keeps
  * them in step with the files.
  *
- * The home page takes its photos from here (B2); the other pages follow
- * in B3.
+ * Every page takes its photos from here (B2, B3); since session 78 they
+ * are the only pictures of the site besides the frames of the 3D scene.
  */
 
 export const PHOTO_NUMBERS = [

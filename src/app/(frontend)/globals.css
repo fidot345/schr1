@@ -1,14 +1,6 @@
 @import "tailwindcss";
 
 /*
- * The drawings in src/components/visuals/ name their colors in the words of
- * Tailwind (fill-holz/45), but they become SVG files of their own with the
- * values of the tokens (src/lib/visual-files.ts). Their classes are not
- * needed on the pages, so Tailwind does not read the folder.
- */
-@source not "../../components/visuals";
-
-/*
  * hover: as in Tailwind (only where the device can hover), plus an element
  * marked data-pin="hover". /dev/ui uses the mark to show the hover state of
  * a component without a mouse; nothing else sets it. The focus state is
@@ -76,16 +68,6 @@
   --color-tannengruen-dunkel: #15332a;
   --color-moos: #ece8df;
   --color-fehler: #b42318;
-  /*
-   * Wood, from the mockup's .ph stand-ins (docs/css-visuals-analysis.md, 2.2).
-   * Only for the pictures drawn in code (CodeVisual), never behind text.
-   * They leave with the drawings in B4.
-   */
-  --color-holz-hell: #d2bb92;
-  --color-holz: #b98d60;
-  --color-holz-dunkel: #7c5a40;
-  --color-werkstatt: #8e8378;
-
   /*
    * Type scale: size, line height, weight and letter spacing per step, all
    * in Albert Sans. The large steps are light and set tighter; they grow
@@ -197,10 +179,8 @@
    * picture settling from --motion-settle, and what stands under it comes
    * --motion-follow-delay later, rising by --motion-follow. The words of
    * the first screen's title arrive from --motion-arrive below their line,
-   * each --motion-word-delay after the one before. A
-   * picture drawn in code drifts by --motion-parallax while it crosses the
-   * window; that alone follows the scroll. --motion-answer is how long a
-   * card, a button or a link takes to answer the mouse.
+   * each --motion-word-delay after the one before. --motion-answer is how
+   * long a card, a button or a link takes to answer the mouse.
    */
   --motion-duration: 600ms;
   --motion-delay: 80ms;
@@ -214,9 +194,8 @@
   --motion-word-delay: 25ms;
   --motion-answer: 450ms;
   --motion-enter-opacity: 0.2;
-  /* 24px, 14px */
+  /* 24px */
   --motion-shift: 1.5rem;
-  --motion-parallax: 0.875rem;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -812,136 +791,6 @@
 }
 
 /*
- * Pictures drawn in code (src/components/ui/CodeVisual.tsx), the
- * "Werkzeichnung" style of docs/css-visuals-analysis.md. The patterns below
- * are background layers over a bg-* color from the tokens: every color in
- * them is a token, the angles, steps and percentages are the geometry of
- * the pattern.
- *
- * visual-frame: the frame is a size container, so a motif sizes its
- * drawing by the frame's width and height (cqw, cqh). Forced colors would
- * drop the backgrounds and leave an empty frame: a picture keeps its
- * colors, as a photo would.
- */
-@utility visual-frame {
-  container-type: size;
-  forced-color-adjust: none;
-}
-
-/* A slanting band of daylight on the wall (ReliefRoom). */
-@utility sunlight {
-  background-image: linear-gradient(
-    115deg,
-    transparent 18%,
-    color-mix(in oklab, var(--color-weiss) 38%, transparent) 34%,
-    color-mix(in oklab, var(--color-weiss) 12%, transparent) 50%,
-    transparent 62%
-  );
-}
-
-/*
- * Pictures in relief (CodeVisual, ReliefRoom). The frame gives the
- * perspective; the scene inside turns by --tilt-x and --tilt-y, which only
- * TiltFrame sets (src/lib/tilt.ts): for a mouse on a device that can hover,
- * without reduced motion. Elsewhere they are never set and the scene is at
- * rest. The drawing stands nearer than the wall (relief-near), so a tilt
- * moves it a little against the wall. The return to rest is the same short
- * transition (AGENTS.md rule 13).
- */
-@utility relief-frame {
-  perspective: 60rem;
-}
-
-@utility relief-scene {
-  transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: transform 300ms ease-out;
-  }
-}
-
-@utility relief-near {
-  transform: translateZ(1.5rem);
-}
-
-/*
- * Floors in relief: joints running into the depth at the angle of the
- * drawing (35° up to the right). floor-joints: the slabs of a workshop
- * floor, thin Weiß joints over Linie; floor-boards: boards over Holz hell.
- *
- * "in srgb" on every repeating gradient: its colors come from color-mix,
- * so a browser would blend the stops in Oklab, and Firefox 162 then draws
- * a repeating gradient the wrong way round (the tile in the color of the
- * joint, the joint left out). The stops are hard, so the color space
- * changes nothing in Chromium and WebKit (session 72).
- */
-@utility floor-joints {
-  background-image: repeating-linear-gradient(
-    145deg in srgb,
-    transparent 0 calc(12cqw - 1px),
-    color-mix(in oklab, var(--color-weiss) 70%, transparent) calc(12cqw - 1px)
-      12cqw
-  );
-}
-
-/*
- * Tiles: the joints of floor-joints into the depth, closer, and joints
- * across, closer together towards the wall as the rows recede.
- */
-@utility floor-tiles {
-  background-image:
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 calc(7cqw - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(7cqw - 1px)
-        7cqw
-    ),
-    linear-gradient(
-      transparent calc(2.5cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent)
-        calc(2.5cqh - 1px) 2.5cqh,
-      transparent 2.5cqh calc(6cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(6cqh - 1px)
-        6cqh,
-      transparent 6cqh calc(10.5cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent)
-        calc(10.5cqh - 1px) 10.5cqh,
-      transparent 10.5cqh calc(16cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(16cqh - 1px)
-        16cqh,
-      transparent 16cqh
-    );
-}
-
-/* Boards of three tones, one after the other, as planks never match. */
-@utility floor-boards {
-  background-image:
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 calc(3.5cqw - 1px),
-      color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
-        calc(3.5cqw - 1px) 3.5cqw
-    ),
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 3.5cqw,
-      color-mix(in oklab, var(--color-weiss) 14%, transparent) 3.5cqw 7cqw,
-      color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw
-        10.5cqw
-    );
-}
-
-/* The corners of a scene in relief a little darker, away from the window. */
-@utility relief-vignette {
-  background-image: radial-gradient(
-    ellipse 85% 90% at 38% 32%,
-    transparent 55%,
-    color-mix(in oklab, var(--color-graphit) 12%, transparent)
-  );
-}
-
-/*
  * Motion on a page (AGENTS.md rule 13), set with data-motion
  * (src/lib/motion.ts).
  *
@@ -961,20 +810,15 @@
  * lines:    the lines of a heading rise in from behind their mask;
  * open:     the photograph in the block opens, uncovered from the bottom,
  *           with a slight settle in scale; what is marked data-follows in
- *           the block (the text of a card) follows it, appearing;
- * parallax: a picture drawn in code drifts a little against the text
- *           while it crosses the window. The whole frame moves, so the
- *           drawing stays on its floor.
+ *           the block (the text of a card) follows it, appearing.
  *
  * The first screen is only CSS. A block further down appears once and then
  * stays as it is: a script (src/lib/reveal.ts) says where it stands with
  * data-motion-state, "waiting" below the window and "appearing" as it
  * comes in, and takes the state off once it has appeared. Nothing here
  * hides a block without that state: without JavaScript every block
- * stands, and so it does when motion is reduced and in print. Only the
- * parallax follows the scroll (animation-timeline: view()), where the
- * browser can tie an animation to it. Only opacity and translate (a
- * transform) move, so the layout never shifts. The settings are the
+ * stands, and so it does when motion is reduced and in print. Only
+ * opacity and translate (a transform) move, so the layout never shifts. The settings are the
  * --motion-* tokens above.
  */
 @keyframes motion-enter {
@@ -1042,16 +886,6 @@
   }
 }
 
-@keyframes motion-parallax {
-  from {
-    translate: 0 var(--motion-parallax);
-  }
-
-  to {
-    translate: 0 calc(var(--motion-parallax) * -1);
-  }
-}
-
 @layer components {
   @media screen and (prefers-reduced-motion: no-preference) {
     /*
@@ -1065,15 +899,6 @@
 
       animation: motion-enter var(--motion-duration) var(--motion-ease)
         calc(var(--motion-index) * var(--motion-delay)) backwards;
-    }
-
-    /*
-     * The picture of the home page only fades in: on the phone it stands
-     * right under the header, where a rise would open a gap. Both at once
-     * on the largest picture also cost Lighthouse blocking time.
-     */
-    [data-motion="enter-stagger"] > .visual-frame {
-      animation-name: motion-enter-fade;
     }
 
     [data-motion="enter-stagger"] > :nth-child(2) {
@@ -1268,13 +1093,6 @@
       opacity: 1;
       transform: none;
       animation: none;
-    }
-
-    @supports (animation-timeline: view()) {
-      [data-motion="parallax"] {
-        animation: motion-parallax auto linear both;
-        animation-timeline: view();
-      }
     }
   }
 }

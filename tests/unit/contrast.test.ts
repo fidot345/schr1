@@ -97,8 +97,6 @@ describe("contrast of token pairs (docs/upgrade-brief.md, the look)", () => {
       encoding: "utf8",
     })
       .filter((path) => path.endsWith(".tsx"))
-      // The drawings in code go with B3; their lines are no frames.
-      .filter((path) => !/^(visuals|ui[\\/](CodeVisual|Relief))/.test(path))
       .map(
         (path) =>
           [path, readFileSync(join("src/components", path), "utf8")] as const,

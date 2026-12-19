@@ -14,14 +14,12 @@ import { LAB_PARAM, type LabChoice, labChoice, writeLab } from "@/lib/perf-lab";
 
 /** What the switches without code of their own do: rules for the page. */
 const RULES = {
-  // The drawings in code: gone from the picture, with their drift.
-  drawings: ".visual-frame { visibility: hidden; animation: none !important; }",
   // No layer kept ready for a block that waits to appear.
   layers: "[data-motion], [data-motion] * { will-change: auto !important; }",
 } as const;
 
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
-const FLAGS = ["reveal", "drawings", "layers"] as const;
+const FLAGS = ["reveal", "layers"] as const;
 
 /** The address of this page with `choice` in it. */
 function addressOf(choice: LabChoice): string {
@@ -83,10 +81,7 @@ export function PerfLab() {
 
   useEffect(() => {
     if (!choice) return;
-    const rules = [
-      choice.drawings ? "" : RULES.drawings,
-      choice.layers ? "" : RULES.layers,
-    ].join("\n");
+    const rules = choice.layers ? "" : RULES.layers;
     if (!rules.trim()) return;
     const style = document.createElement("style");
     style.textContent = rules;

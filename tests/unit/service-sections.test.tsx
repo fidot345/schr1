@@ -12,7 +12,7 @@ import en from "../../messages/en.json";
 import {
   altsOf,
   classesOf,
-  drawingsOf,
+  foreignImagesOf,
   headingOf,
   photosOf,
   render,
@@ -20,6 +20,15 @@ import {
 } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -92,7 +101,7 @@ describe("ServiceList", () => {
   it("shows each service's photo, saying what it shows, and no drawing", () => {
     // Session 77: photos instead of drawings (docs/photos.md). A service
     // without a key has no photo.
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([4]);
     expect(altsOf(html)).toEqual([de.Photos["04"]]);
     expect(html).toMatch(/data-photo="4" class="photo aspect-4\/5"/);
@@ -140,7 +149,7 @@ describe("ServiceIntro", () => {
   });
 
   it("shows the service's photo at the top, first and never lazily", () => {
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([4]);
     expect(altsOf(html)).toEqual([de.Photos["04"]]);
     expect(html).toContain('fetchPriority="high"');
@@ -244,7 +253,7 @@ describe("ServiceProjects", () => {
     expect(count(html, /<h3[ >]/g)).toBe(1);
     // The card shows the project's photo (session 77), which says what it
     // shows; the h3 names the link.
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([8]);
     expect(altsOf(html)).toEqual([de.Photos["08"]]);
   });

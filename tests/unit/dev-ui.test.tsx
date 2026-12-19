@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DevUiPage, {
   generateMetadata,
 } from "@/app/(frontend)/[locale]/dev/ui/page";
-import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import { render } from "./support/render";
@@ -86,9 +85,9 @@ describe("/dev/ui", () => {
       const hexes = [...css.matchAll(/--color-[a-z-]+: (#[0-9a-f]{6});/g)].map(
         (match) => match[1].toUpperCase(),
       );
-      // Ten colors of the light pages, four of the dark bands and the
-      // four wood colors.
-      expect(hexes).toHaveLength(18);
+      // Ten colors of the light pages and four of the dark bands; the four
+      // wood colors went with the drawings in session 78.
+      expect(hexes).toHaveLength(14);
       for (const hex of hexes) {
         expect(html).toContain(`>${hex}</p>`);
       }
@@ -160,12 +159,8 @@ describe("/dev/ui", () => {
       }
 
       // Step numbers: three states in two sizes, plus the three next steps
-      // of the form block. The drawings have round shapes of their own.
-      const withoutVisuals = html.replace(
-        /<section aria-labelledby="dev-visuals".*?<\/section>/s,
-        "",
-      );
-      expect(withoutVisuals.split("rounded-full").length - 1).toBe(9);
+      // of the form block.
+      expect(html.split("rounded-full").length - 1).toBe(9);
     },
   );
 
@@ -200,32 +195,15 @@ describe("/dev/ui", () => {
     },
   );
 
-  it.each([
-    ["de", de],
-    ["en", en],
-  ] as const)(
-    "shows every picture drawn in code in the three frames of the pages, in %s",
-    async (locale, messages) => {
-      vi.stubEnv("NODE_ENV", "development");
-      const html = render(await DevUiPage(props(locale)), locale);
+  it("shows no picture drawn in code: they went in session 78", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const html = render(await DevUiPage(props("de")), "de");
 
-      expect(html).toContain(`>${messages.DevUi.groups.visuals}</h2>`);
-      for (const motif of VISUAL_MOTIFS) {
-        const label = messages.Visuals[motif];
-        // The caption under the motif's name, and once on the first
-        // picture of its row, the one that tilts.
-        expect(html).toContain(`>${label}</p>`);
-        expect(html.split(`alt="${label}"`)).toHaveLength(2);
-      }
-      const rows = VISUAL_MOTIFS.length;
-      expect(html).toContain(`>${messages.DevUi.visuals.note}</p>`);
-      expect(html.split("relief-frame").length - 1).toBe(rows * 3);
-      expect(html.split("visual-frame").length - 1).toBe(rows * 3);
-      expect(
-        html.match(/<div aria-hidden="true" class="visual-frame/g),
-      ).toHaveLength(rows * 2);
-    },
-  );
+    expect(html).not.toContain("dev-visuals");
+    expect(html).not.toContain("visual-frame");
+    expect(html).not.toContain("relief-frame");
+    expect(html).not.toContain("/visuals/");
+  });
 
   it.each([
     ["de", de],

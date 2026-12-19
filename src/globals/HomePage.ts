@@ -54,8 +54,8 @@ export const HomePage: GlobalConfig = {
                 visualField({
                   required: true,
                   description: {
-                    de: "Das große Bild des ersten Bildschirms. Gilt für beide Sprachen.",
-                    en: "The large picture of the first screen. Applies to both languages.",
+                    de: "Wird nicht mehr verwendet: Der erste Bildschirm zeigt immer sein eigenes Foto (Hobel und Späne auf der Werkbank). Das Feld bleibt, damit gespeicherte Inhalte gültig bleiben.",
+                    en: "No longer used: the first screen always shows its own photo (a plane and shavings on the workbench). The field stays so that saved content stays valid.",
                   },
                 }),
                 {
@@ -229,8 +229,8 @@ export const HomePage: GlobalConfig = {
                 },
                 visualField({
                   description: {
-                    de: "Erscheint auf der Startseite und auf „Über uns“. Gilt für beide Sprachen.",
-                    en: "Appears on the home page and on “About us”. Applies to both languages.",
+                    de: "Wird nicht mehr verwendet: Startseite und „Über uns“ zeigen immer ihr eigenes Foto (die Werkbank am Fenster). Das Feld bleibt, damit gespeicherte Inhalte gültig bleiben.",
+                    en: "No longer used: the home page and “About us” always show their own photo (the workbench at the window). The field stays so that saved content stays valid.",
                   },
                 }),
                 {
@@ -290,8 +290,8 @@ export const HomePage: GlobalConfig = {
                 },
                 visualField({
                   description: {
-                    de: "Erscheint auf der Startseite und auf „Karriere“. Gilt für beide Sprachen.",
-                    en: "Appears on the home page and on “Careers”. Applies to both languages.",
+                    de: "Wird nicht mehr verwendet: Startseite und „Karriere“ zeigen immer ihre eigenen Fotos (Anreißen auf dem Brett, Hobeln). Das Feld bleibt, damit gespeicherte Inhalte gültig bleiben.",
+                    en: "No longer used: the home page and “Careers” always show their own photos (marking a board, planing). The field stays so that saved content stays valid.",
                   },
                 }),
                 {

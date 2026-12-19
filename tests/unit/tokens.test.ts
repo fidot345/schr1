@@ -28,14 +28,7 @@ const COLORS = {
   "tannengruen-dunkel": "#15332A",
   moos: "#ECE8DF",
   fehler: "#B42318",
-  // Wood, only for the pictures drawn in code (docs/css-visuals-analysis.md, 2.2).
-  "holz-hell": "#D2BB92",
-  holz: "#B98D60",
-  "holz-dunkel": "#7C5A40",
-  werkstatt: "#8E8378",
 } as const;
-
-const WOOD = ["holz-hell", "holz", "holz-dunkel", "werkstatt"] as const;
 
 /**
  * The scale of text of the look: size, line height, weight. Display and
@@ -60,7 +53,7 @@ const TEXT_SCALE = {
 } as const;
 
 describe("design tokens (docs/upgrade-brief.md, the look)", () => {
-  it("resets the default Tailwind palette and has exactly the 18 colors", () => {
+  it("resets the default Tailwind palette and has exactly the 14 colors", () => {
     expect(declaration("--color-\\*")).toBe("initial");
     const names = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
       (match) => match[1],
@@ -83,16 +76,31 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
     expect(THEME_COLORS).toEqual(theme);
   });
 
-  it("keeps the wood colors out of text: they are for drawings only", () => {
+  it("has no wood colors left: they were the drawings' in code, gone in session 78", () => {
     const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((path) => /\.(tsx?|css)$/.test(path))
       .map((path) => readFileSync(join("src", path), "utf8"));
-    const wood = WOOD.join("|");
 
     for (const source of sources) {
       expect(source).not.toMatch(
-        new RegExp(`\\b(text|placeholder|decoration)-(${wood})\\b`),
+        /\b(color|bg|text|fill|stroke|from|via|to|border|decoration)-(holz-hell|holz|holz-dunkel|werkstatt)\b/,
       );
+    }
+  });
+
+  it("names sRGB in every repeating gradient, for Firefox", () => {
+    // Firefox 162 draws a repeating gradient the wrong way round when its
+    // stops are blended in Oklab, the default for colors from color-mix:
+    // the floors of the drawings came out in the color of their joints
+    // (session 72). The drawings are gone; the marks of the scene's scale
+    // keep the rule.
+    const repeating = [
+      ...css.matchAll(/repeating-[a-z]+-gradient\(\s*([^,]*),/g),
+    ];
+
+    expect(repeating.length).toBeGreaterThan(0);
+    for (const [, first] of repeating) {
+      expect(first.trim()).toMatch(/ in srgb$/);
     }
   });
 

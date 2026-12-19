@@ -12,7 +12,7 @@ import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import {
   altsOf,
-  drawingsOf,
+  foreignImagesOf,
   headingOf,
   photosOf,
   render,
@@ -28,6 +28,15 @@ type MockHref =
     };
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -132,7 +141,7 @@ describe("ProjectCard", () => {
       />,
     );
 
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([8]);
     expect(altsOf(html)).toEqual([de.Photos["08"]]);
     expect(html).toContain('loading="lazy"');
@@ -174,7 +183,7 @@ describe("ProjectList", () => {
     expect(headingOf(html, "referenzen-titel")).toBe("Referenzen");
     expect(count(html, /<h2[ >]/g)).toBe(2);
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([8]);
   });
 
@@ -288,7 +297,7 @@ describe("ProjectIntro", () => {
       />,
     );
 
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([8]);
     expect(altsOf(html)).toEqual([de.Photos["08"]]);
     expect(html).toContain('fetchPriority="high"');

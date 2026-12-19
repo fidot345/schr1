@@ -1,14 +1,14 @@
 /*
- * The motifs of the pictures drawn in code (src/components/ui/CodeVisual.tsx),
- * docs/css-visuals-analysis.md, 2.3. No JSX here: the Payload collections
- * will take their select field from this list without pulling in React.
- * Every key has a drawing in src/components/visuals/ and a caption under
- * Visuals.<key> in messages/de.json and messages/en.json.
+ * The keys of the `visual` select of Services, Projects and the home page
+ * (docs/upgrade-brief.md, `<technology>`): once the motifs of the pictures
+ * drawn in code, since B2 and B3 the keys by which a service or a project
+ * picks its photograph (src/lib/photos.ts, photoFor). The drawings went in
+ * session 78; the keys stay, so Maxon's production content stays valid. No
+ * JSX here: the Payload collections take their select field from this list
+ * without pulling in React.
  *
- * The first five belong to the home page and the services, the last four
- * each to one project (session 69, docs/design-audit.md E2). The list is
- * also the options of the select in the database: a new key needs a
- * migration, and new keys go at the end.
+ * The list is also the options of the select in the database: a new key
+ * needs a migration, and new keys go at the end.
  */
 export const VISUAL_MOTIFS = [
   "werkbank",

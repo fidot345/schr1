@@ -179,7 +179,7 @@ export type ServiceCard = {
   title: string;
   slug: string;
   summary: string;
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  /** The key of its photo (src/lib/photos.ts); null when none is chosen. */
   visual: VisualMotif | null;
 };
 
@@ -217,7 +217,7 @@ export type ProjectCard = {
   slug: string;
   objectType: string;
   year: number;
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  /** The key of its photo (src/lib/photos.ts); null when none is chosen. */
   visual: VisualMotif | null;
 };
 
@@ -258,7 +258,7 @@ export type ServiceDetail = {
   included: ListItem[];
   materials: ListItem[];
   duration: string | null;
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  /** The key of its photo (src/lib/photos.ts); null when none is chosen. */
   visual: VisualMotif | null;
   /** Projects of this service from "Referenzen", in their order. */
   projects: ProjectCard[];
@@ -418,7 +418,7 @@ export type ProjectDetail = {
   challenge: string[];
   /** "Unsere Lösung", in paragraphs. */
   solution: string[];
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
+  /** The key of its photo (src/lib/photos.ts); null when none is chosen. */
   visual: VisualMotif | null;
   /** The service the project belongs to, for the link to its page. */
   service: { title: string; slug: string } | null;
@@ -773,11 +773,14 @@ export type TitledText = {
   text: string;
 };
 
+/*
+ * The blocks of the home page (hero, about, careers) get their photos by
+ * place (blockPhoto in src/lib/photos.ts): their `visual` key in Payload
+ * stays, so saved content stays valid, but the pages do not read it.
+ */
 export type AboutBlock = {
   title: string;
   paragraphs: string[];
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
-  visual: VisualMotif | null;
   /** "So arbeiten wir": up to three, none when the admin panel has none. */
   principles: TitledText[];
 };
@@ -785,8 +788,6 @@ export type AboutBlock = {
 export type CareersBlock = {
   title: string;
   paragraphs: string[];
-  /** The picture drawn in code (CodeVisual); null when none is chosen. */
-  visual: VisualMotif | null;
   /** Why it is good to work here: up to four lines. */
   benefits: ListItem[];
   /** Questions (title) and answers (text). */
@@ -797,8 +798,6 @@ export type HomeContent = {
   hero: {
     title: string;
     text: string;
-    /** The picture drawn in code (CodeVisual); null when none is chosen. */
-    visual: VisualMotif | null;
     facts: HeroFact[];
   };
   featuredProjects: FeaturedProject[];
@@ -818,8 +817,7 @@ const rowId = (id: string | null | undefined, index: number): string =>
   id ?? String(index);
 
 /**
- * The HomePage global with its pictures drawn in code and the three chosen
- * projects. Its
+ * The HomePage global with the three chosen projects. Its
  * "Über uns" and "Karriere" blocks also fill the about and careers pages.
  */
 export const getHomePage = cache(
@@ -846,7 +844,6 @@ export const getHomePage = cache(
       hero: {
         title: home.hero.title,
         text: home.hero.text,
-        visual: toVisual(home.hero.visual),
         facts: (home.hero.facts ?? []).map((fact, index) => ({
           id: rowId(fact.id, index),
           highlight: fact.highlight,
@@ -870,7 +867,6 @@ export const getHomePage = cache(
       about: {
         title: home.about.title,
         paragraphs: paragraphs(home.about.text),
-        visual: toVisual(home.about.visual),
         principles: (home.about.principles ?? []).map((principle, index) => ({
           id: rowId(principle.id, index),
           title: principle.title,
@@ -880,7 +876,6 @@ export const getHomePage = cache(
       careers: {
         title: home.careers.title,
         paragraphs: paragraphs(home.careers.text),
-        visual: toVisual(home.careers.visual),
         benefits: listItems(home.careers.benefits),
         faq: (home.careers.faq ?? []).map((entry, index) => ({
           id: rowId(entry.id, index),

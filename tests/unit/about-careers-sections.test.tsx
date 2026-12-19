@@ -16,7 +16,7 @@ import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import {
   altsOf,
-  drawingsOf,
+  foreignImagesOf,
   headingOf,
   photosOf,
   render,
@@ -46,6 +46,15 @@ const hrefOf = (href: MockHref): string => {
 };
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -113,7 +122,7 @@ describe("CareersIntro", () => {
   it("shows a joiner planing beside the text, first and never lazily (photo 17, by block)", () => {
     const html = render(<CareersIntro intro={["Feste Zeiten."]} />);
 
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([17]);
     expect(altsOf(html)).toEqual([de.Photos["17"]]);
     expect(html).toContain('fetchPriority="high"');
@@ -449,7 +458,7 @@ describe("AboutIntro", () => {
       />,
     );
 
-    expect(drawingsOf(html)).toEqual([]);
+    expect(foreignImagesOf(html)).toEqual([]);
     expect(photosOf(html)).toEqual([2]);
     expect(altsOf(html)).toEqual([de.Photos["02"]]);
     expect(html).toContain('fetchPriority="high"');
