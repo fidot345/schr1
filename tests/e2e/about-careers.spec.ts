@@ -1,11 +1,15 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
-import { expectDrawing, expectOnlyDrawings } from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import {
+  expectNoPhotoTwice,
+  expectPhotos,
+  photoNumbers,
+} from "./support/photos";
 import { expect, type Page, test } from "./support/test";
 
 /*
@@ -39,11 +43,20 @@ const PAGE_PATH = /^(\/en)?\/(karriere|careers|ueber-uns|about)(\/[^/]+)?$/;
 const ACTION_BAR = "Schnellkontakt";
 
 /**
- * The top of the page (the section named by its h1) has one picture drawn
- * in code: the file of its drawing, with its caption from messages.
+ * The top of the page (the section named by its h1) has its photograph
+ * (docs/photos.md, by block; session 77), saying what it shows.
  */
-const expectTopDrawing = (page: Page, titleId: string, caption: string) =>
-  expectDrawing(page.locator(`section[aria-labelledby="${titleId}"]`), caption);
+const expectTopPhoto = (
+  page: Page,
+  titleId: string,
+  number: number,
+  alts: Record<string, string>,
+) =>
+  expectPhotos(
+    page.locator(`section[aria-labelledby="${titleId}"]`),
+    [number],
+    alts,
+  );
 
 /** The paths of all links on the page. */
 const linkPaths = (page: Page): Promise<string[]> =>
@@ -169,7 +182,7 @@ test.describe("metadata", () => {
 });
 
 test.describe("the about page", () => {
-  test("has the story with the workshop drawing, the mark and the team without photos", async ({
+  test("has the story with the workbench photo, the mark, the workshop band and the team without photos", async ({
     page,
   }) => {
     await page.goto("/ueber-uns");
@@ -191,17 +204,20 @@ test.describe("the about page", () => {
     await expect(team.getByText("seit 2003", { exact: true })).toBeVisible();
     await expect(team.locator("img")).toHaveCount(0);
 
-    // No photo: the workshop of the "Über uns" block is drawn in code, an
-    // image with its caption from messages (session D4).
-    await expectOnlyDrawings(page.locator("main"));
-    await expectTopDrawing(page, "ueber-uns-titel", de.Visuals.werkbank);
+    // The workbench at the window at the top (2), the workshop as the dark
+    // band (19), oak close in the strip of details (15) with a crop of 2.
+    await expectPhotos(page.locator("main"), [2, 19, 15], de.Photos);
+    await expectNoPhotoTwice(page.locator("main"));
+    await expect(page.locator('main [data-photo="2"][data-crop]')).toHaveCount(
+      1,
+    );
   });
 
   test("is in English on /en/about", async ({ page }) => {
     await page.goto("/en/about");
 
     await expect(page.locator("h1")).toHaveText("Family business since 1989");
-    await expectTopDrawing(page, "ueber-uns-titel", en.Visuals.werkbank);
+    await expectTopPhoto(page, "ueber-uns-titel", 2, en.Photos);
     const team = page.getByRole("region", { name: "The team" });
     await expect(team.locator("dt")).toHaveCount(10);
     await expect(
@@ -241,11 +257,11 @@ test.describe("the careers page", () => {
     ).toBeVisible();
   });
 
-  test("has the drawing and why it is good to work here", async ({ page }) => {
+  test("has its photos and why it is good to work here", async ({ page }) => {
     await page.goto("/karriere");
 
-    await expectOnlyDrawings(page.locator("main"));
-    await expectTopDrawing(page, "karriere-titel", de.Visuals.werkbank);
+    // A joiner planing at the top (17), the wall of tools in the band (18).
+    await expectPhotos(page.locator("main"), [17, 18], de.Photos);
     const benefits = page.getByRole("region", { name: "Was wir bieten" });
     await expect(benefits.getByRole("listitem")).toHaveCount(4);
     await expect(
@@ -253,7 +269,7 @@ test.describe("the careers page", () => {
     ).toBeVisible();
 
     await page.goto("/en/careers");
-    await expectTopDrawing(page, "karriere-titel", en.Visuals.werkbank);
+    await expectTopPhoto(page, "karriere-titel", 17, en.Photos);
     await expect(
       page.getByRole("region", { name: "What we offer" }).getByRole("listitem"),
     ).toHaveCount(4);
@@ -307,6 +323,9 @@ test.describe("a job page", () => {
     await page.goto("/karriere/schreiner");
 
     await expect(page.locator("h1")).toHaveText("Schreiner (m/w/d)");
+    // Hands marking a board at the top (photo 3, by block), the only photo.
+    await expectTopPhoto(page, "stelle-titel", 3, de.Photos);
+    expect(await photoNumbers(page.locator("main"))).toEqual([3]);
     for (const [label, value] of [
       ["Art der Stelle", "Vollzeit"],
       ["Start", "ab sofort"],

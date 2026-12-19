@@ -1,69 +1,73 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
+import { Mass } from "@/components/ui/Mass";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { Photo } from "@/components/ui/Photo";
 import type { ServiceCard } from "@/lib/content";
+import { photoFor } from "@/lib/photos";
 
 type ServiceListProps = {
   services: ServiceCard[];
 };
 
 /**
- * The top of /leistungen, BRIEF.md section 2: the page title, a short
- * introduction and the services, larger than on the home page (01c): two
- * columns from md, each card a picture drawn in code, a title and one
- * line; the whole card is the link. The picture is decorative: the card's
- * heading names the service.
+ * The top of /leistungen, BRIEF.md section 2, in «Werkstatt im Licht»
+ * (session 77): the page title and a short introduction, then the
+ * services larger than on the home page — two columns from md, every
+ * second card a step lower, each a tall photograph (its `visual` key,
+ * src/lib/photos.ts), its number on a dimension line, the title and one
+ * line; the whole card is the link. Each card opens once as it comes into
+ * the window: the photo from the bottom, the text after it. The photo
+ * says what it shows; the card's heading names the service.
  */
 export function ServiceList({ services }: ServiceListProps) {
   const t = useTranslations("ServicesPage");
 
   return (
-    <Section
-      labelledBy="leistungen-titel"
-      topSpace="none"
-      className="pt-10 md:pt-14"
-    >
+    <>
+      <PageIntro id="leistungen-titel" title={t("title")} lead={t("intro")} />
       <Container>
-        {/* The list is not part of it: fading all cards at once is slow on a phone. */}
-        <div data-motion="enter-stagger">
-          <h1 id="leistungen-titel" className="font-display text-h1">
-            {t("title")}
-          </h1>
-          <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
-        </div>
-        <ul
-          data-motion="stagger"
-          className="mt-12 grid gap-12 md:grid-cols-2 md:gap-8"
-        >
-          {services.map((service) => (
-            <li key={service.id}>
-              <AppLink
-                href={{
-                  pathname: "/leistungen/[slug]",
-                  params: { slug: service.slug },
-                }}
-                className="group flex flex-col gap-4 text-graphit no-underline"
-              >
-                <CodeVisual
-                  motif={service.visual}
-                  frameClassName="aspect-4/3"
-                  decorative
-                />
-                <div>
-                  <h2 className="font-display text-h3 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
-                    {service.title}
-                  </h2>
-                  <p className="mt-2 text-ui text-schiefer">
-                    {service.summary}
-                  </p>
-                </div>
-              </AppLink>
-            </li>
-          ))}
+        <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
+          {services.map((service, index) => {
+            const photo = photoFor("service", service.visual);
+
+            return (
+              <li key={service.id} data-motion="open" className="md:even:mt-40">
+                <AppLink
+                  href={{
+                    pathname: "/leistungen/[slug]",
+                    params: { slug: service.slug },
+                  }}
+                  className="grid content-start gap-6 text-graphit no-underline hover:text-graphit"
+                >
+                  {photo ? (
+                    <Photo
+                      photo={photo}
+                      sizes="(min-width: 48rem) 45vw, 100vw"
+                      className="aspect-4/5"
+                    />
+                  ) : null}
+                  <div data-follows="">
+                    <p className="mb-4 flex items-center gap-4 text-label text-schiefer tabular-nums">
+                      {String(index + 1).padStart(2, "0")}
+                      <Mass className="max-w-24 flex-1" />
+                    </p>
+                    <h2 className="text-h3">
+                      <span className="link-line [--link-rest:transparent]">
+                        {service.title}
+                      </span>
+                    </h2>
+                    <p className="mt-3 max-w-[34ch] text-schiefer">
+                      {service.summary}
+                    </p>
+                  </div>
+                </AppLink>
+              </li>
+            );
+          })}
         </ul>
       </Container>
-    </Section>
+    </>
   );
 }

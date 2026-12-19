@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectCard } from "@/components/projects/ProjectCard";
+import { ProjectFacts } from "@/components/projects/ProjectFacts";
 import { ProjectIntro } from "@/components/projects/ProjectIntro";
 import { ProjectList } from "@/components/projects/ProjectList";
 import { ProjectNeighbors } from "@/components/projects/ProjectNeighbors";
@@ -9,7 +10,14 @@ import type { ProjectCard as ProjectCardData } from "@/lib/content";
 import { PROJECT_FILTER_PARAM, selectedService } from "@/lib/project-filter";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { drawingsOf, otherImagesOf, render, tagWithId } from "./support/render";
+import {
+  altsOf,
+  drawingsOf,
+  headingOf,
+  photosOf,
+  render,
+  tagWithId,
+} from "./support/render";
 
 type MockHref =
   | string
@@ -77,10 +85,6 @@ const services = [
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
-/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
-const visuals = (html: string): string[] =>
-  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
-
 describe("selectedService", () => {
   it("finds the service named in the address, by language", () => {
     expect(selectedService({ leistung: "tueren" }, "de", services)?.id).toBe(2);
@@ -113,39 +117,38 @@ describe("ProjectCard", () => {
     );
 
     expect(html).toMatch(/^<a href="\/referenzen\/wohnkueche-in-eiche"/);
-    expect(html).toMatch(/<h2 [^>]*>Wohnküche in Eiche<\/h2>/);
+    expect(html).toMatch(
+      /<h2 [^>]*><span class="link-line[^"]*">Wohnküche in Eiche<\/span><\/h2>/,
+    );
     expect(html).toContain("Einfamilienhaus, 2025");
   });
 
-  it("draws the picture in code, decorative: the heading names the link", () => {
+  it("shows the project's photo, which says what it shows, and opens", () => {
+    // Session 77: photos instead of drawings; the card opens once.
     const html = render(
       <ProjectCard
         project={project(7, "wohnkueche-in-eiche", "Wohnküche in Eiche")}
         headingLevel="h2"
       />,
     );
-    const [frame] = visuals(html);
 
-    expect(otherImagesOf(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(frame).toContain("aspect-4/3");
-    expect(frame).toContain('aria-hidden="true"');
-    expect(html).not.toContain('role="img"');
-    expect(html).not.toContain(de.Visuals.kueche);
+    expect(drawingsOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([8]);
+    expect(altsOf(html)).toEqual([de.Photos["08"]]);
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain('class="mass-line');
   });
 
-  it("keeps the empty frame without a motif", () => {
-    const [frame] = visuals(
-      render(
-        <ProjectCard
-          project={project(2, "innentueren", "Innentüren", false)}
-          headingLevel="h3"
-        />,
-      ),
+  it("has no photo without a key", () => {
+    const html = render(
+      <ProjectCard
+        project={project(2, "innentueren", "Innentüren", false)}
+        headingLevel="h3"
+      />,
     );
 
-    expect(frame).toContain("aspect-4/3");
-    expect(frame).toContain('aria-hidden="true"');
+    expect(photosOf(html)).toEqual([]);
+    expect(html).not.toContain("<img");
   });
 });
 
@@ -168,11 +171,11 @@ describe("ProjectList", () => {
     expect(count(html, /<h1[ >]/g)).toBe(1);
     expect(tagWithId(html, "referenzen-titel")).toMatch(/^<h1 /);
     expect(html).toContain('aria-labelledby="referenzen-titel"');
-    expect(html).toContain(">Referenzen</h1>");
+    expect(headingOf(html, "referenzen-titel")).toBe("Referenzen");
     expect(count(html, /<h2[ >]/g)).toBe(2);
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
-    expect(visuals(html)).toHaveLength(2);
-    expect(otherImagesOf(html)).toEqual([]);
+    expect(drawingsOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([8]);
   });
 
   it("has a named filter of links with the service in the address", () => {
@@ -241,7 +244,7 @@ describe("ProjectList", () => {
       "en",
     );
 
-    expect(html).toContain(">Projects</h1>");
+    expect(headingOf(html, "referenzen-titel")).toBe("Projects");
     expect(html).toMatch(/aria-current="page"[^>]*>All</);
     expect(html).toContain('href="/referenzen?service=kuechen"');
   });
@@ -255,7 +258,7 @@ describe("ProjectIntro", () => {
     material: "Eiche, geölt",
   };
 
-  it("has the h1, the four facts and the service link", () => {
+  it("has the h1, the object and the year above it, and the service link", () => {
     const html = render(
       <ProjectIntro
         title="Wohnküche in Eiche"
@@ -267,23 +270,15 @@ describe("ProjectIntro", () => {
 
     expect(tagWithId(html, "referenz-titel")).toMatch(/^<h1 /);
     expect(html).toContain('aria-labelledby="referenz-titel"');
-    for (const [label, value] of [
-      ["Objekt", "Einfamilienhaus"],
-      ["Jahr", "2025"],
-      ["Dauer", "9 Wochen"],
-      ["Material", "Eiche, geölt"],
-    ]) {
-      expect(html).toMatch(
-        new RegExp(`<dt [^>]*>${label}</dt><dd [^>]*>${value}</dd>`),
-      );
-    }
-    expect(html).toMatch(/<dt [^>]*>Leistung<\/dt>/);
+    expect(headingOf(html, "referenz-titel")).toBe("Wohnküche in Eiche");
+    expect(html).toContain("Einfamilienhaus · 2025");
+    expect(html).toContain("Leistung");
     expect(html).toMatch(
       /href="\/leistungen\/kuechen"[^>]*><span class="link-line">Küchen</,
     );
   });
 
-  it("draws the cover as an image with its caption, in the photo's frame", () => {
+  it("shows the project's photo at the top, first, saying what it shows", () => {
     const html = render(
       <ProjectIntro
         title="Wohnküche in Eiche"
@@ -292,25 +287,24 @@ describe("ProjectIntro", () => {
         visual="kueche"
       />,
     );
-    const [frame] = visuals(html);
 
-    expect(otherImagesOf(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
-    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
-    expect(html.indexOf("visual-frame")).toBeGreaterThan(html.indexOf("<h1"));
+    expect(drawingsOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([8]);
+    expect(altsOf(html)).toEqual([de.Photos["08"]]);
+    expect(html).toContain('fetchPriority="high"');
     expect(
-      render(
-        <ProjectIntro
-          title="Open-plan kitchen"
-          facts={facts}
-          service={null}
-          visual="kueche"
-        />,
-        "en",
+      altsOf(
+        render(
+          <ProjectIntro
+            title="Open-plan kitchen"
+            facts={facts}
+            service={null}
+            visual="kueche"
+          />,
+          "en",
+        ),
       ),
-    ).toContain(`alt="${en.Visuals.kueche}"`);
+    ).toEqual([en.Photos["08"]]);
   });
 
   it("leaves out the service row when the service is unknown", () => {
@@ -324,12 +318,41 @@ describe("ProjectIntro", () => {
     );
 
     expect(html).not.toContain("Leistung");
-    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain("<img");
+  });
+});
+
+describe("ProjectFacts", () => {
+  it("has the four facts, each over a dimension line", () => {
+    const html = render(
+      <ProjectFacts
+        facts={{
+          objectType: "Einfamilienhaus",
+          year: 2025,
+          duration: "9 Wochen",
+          material: "Eiche, geölt",
+        }}
+      />,
+    );
+
+    for (const [label, value] of [
+      ["Objekt", "Einfamilienhaus"],
+      ["Jahr", "2025"],
+      ["Dauer", "9 Wochen"],
+      ["Material", "Eiche, geölt"],
+    ]) {
+      expect(html).toMatch(
+        new RegExp(
+          `<dt [^>]*>${label}</dt><dd [^>]*>${value}<span aria-hidden="true" class="mass-line`,
+        ),
+      );
+    }
+    expect(html).toContain('data-motion="stagger"');
   });
 });
 
 describe("ProjectStory", () => {
-  it("is a Moos band named by its two h2, in the size of h3", () => {
+  it("is named by its two h2, on paper, their lines rising in", () => {
     const html = render(
       <ProjectStory
         challenge={["Viel Stauraum.", "Keine Oberschränke."]}
@@ -338,18 +361,18 @@ describe("ProjectStory", () => {
     );
 
     expect(html).toContain('aria-labelledby="aufgabe-titel loesung-titel"');
-    expect(html).toContain("bg-moos");
+    expect(html).not.toContain("bg-moos");
     for (const id of ["aufgabe-titel", "loesung-titel"]) {
       expect(tagWithId(html, id)).toMatch(/^<h2 /);
-      expect(tagWithId(html, id)).toContain("text-h3");
+      expect(tagWithId(html, id)).toContain('data-motion="lines"');
     }
     // Only the solution opens in the lead size.
     expect(html).toMatch(/text-lead">Eine Schrankwand/);
     expect(html.match(/text-lead/g)).toHaveLength(1);
-    expect(html).toContain(">Die Aufgabe</h2>");
-    expect(html).toContain(">Unsere Lösung</h2>");
+    expect(headingOf(html, "aufgabe-titel")).toBe("Die Aufgabe");
+    expect(headingOf(html, "loesung-titel")).toBe("Unsere Lösung");
     expect(html).toContain("Keine Oberschränke.");
-    expect(html).toContain("md:grid-cols-2");
+    expect(html).toContain("lg:grid-cols-12");
   });
 
   it("leaves out an empty part, and everything when both are empty", () => {

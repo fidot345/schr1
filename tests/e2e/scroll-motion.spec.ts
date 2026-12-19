@@ -508,6 +508,39 @@ test.describe("with motion", () => {
     });
   }
 
+  test("only the blocks within a screen of the window wait with layers of their own", async ({
+    page,
+  }) => {
+    // Session 77 (docs/review-s76.md П8): a layer for every waiting block
+    // of a page cost memory and bought no frame.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/ueber-uns");
+    await page.waitForTimeout(500);
+    const blocks = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-motion-state="waiting"]')].map(
+          (block) => ({
+            top: block.getBoundingClientRect().top / window.innerHeight,
+            soon: block.hasAttribute("data-motion-soon"),
+          }),
+        ),
+      );
+    const waiting = await blocks();
+    expect(waiting.some(({ top }) => top > 2.2)).toBe(true);
+    for (const { top, soon } of waiting) {
+      if (top > 2.2)
+        expect(soon, `a block ${top.toFixed(1)} screens down`).toBe(false);
+      if (top < 1.9)
+        expect(soon, `a block ${top.toFixed(1)} screens down`).toBe(true);
+    }
+    // Further on, the blocks that come near get theirs.
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 2));
+    await page.waitForTimeout(500);
+    for (const { top, soon } of await blocks()) {
+      if (top < 1.9) expect(soon).toBe(true);
+    }
+  });
+
   test("a block passed in one jump stands when the visitor scrolls back", async ({
     page,
   }) => {
@@ -568,9 +601,17 @@ test.describe("with motion", () => {
     expect(await faded()).toBe(0);
   });
 
-  test("no picture of the home page drifts with the scroll: its photographs open once and stay", async ({
+  test("no picture of a page drifts with the scroll: the drawings that did are photographs", async ({
     page,
   }) => {
+    // Since session 77 the inner pages show photographs too: nothing of
+    // any page drifts (the drawings in code did, until B3).
+    for (const path of MOTION_PAGES) {
+      await page.goto(path);
+      await expect(page.locator('[data-motion="parallax"]'), path).toHaveCount(
+        0,
+      );
+    }
     await page.goto("/");
     // The two drawings that drifted (careers and about) are photographs
     // now; a photo is cut by its frame and does not move with the page.
@@ -647,11 +688,17 @@ test.describe("the first screen", () => {
       // The title of the home page arrives word by word (below).
       if (path === "/") return;
 
-      // Started again and held at its first frame, the heading is there.
+      // Started again and held at its first frame, the heading is there:
+      // word by word, as on the home page (enter-words, session 77), or as
+      // a whole where it cannot be split (enter: a job's "(m/w/d)", the
+      // legal pages).
       const first = await heading.evaluate((element) => {
-        const block = element.closest<HTMLElement>(
-          "[data-motion='enter-stagger'] > *",
-        );
+        const words = element.matches("[data-motion='enter-words']");
+        const block = words
+          ? element.querySelector<HTMLElement>(".word > span")
+          : element.closest<HTMLElement>(
+              "[data-motion='enter'], [data-motion='enter-stagger'] > *",
+            );
         if (!block) return null;
         block.style.animationName = "none";
         block.getBoundingClientRect();
@@ -662,10 +709,13 @@ test.describe("the first screen", () => {
         animation.currentTime = 0;
         const { opacity, translate } = getComputedStyle(block);
         const duration = Number(animation.effect?.getTiming().duration);
-        return { opacity, translate, duration };
+        return { words, opacity, translate, duration };
       });
+      expect(first, "the heading has an animation of its own").not.toBeNull();
       expect(Number(first?.opacity)).toBe(ENTER.opacity);
-      expect(first?.translate).toBe(`0px ${ENTER.shift}px`);
+      if (!first?.words) {
+        expect(first?.translate).toBe(`0px ${ENTER.shift}px`);
+      }
       expect(first?.duration).toBeGreaterThanOrEqual(500);
       expect(first?.duration).toBeLessThanOrEqual(700);
     });

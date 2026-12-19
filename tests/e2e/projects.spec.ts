@@ -1,11 +1,15 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
-import { expectCardDrawings, expectDrawing } from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import {
+  expectNoPhotoTwice,
+  expectPhotos,
+  photoNumbers,
+} from "./support/photos";
 import { expect, type Page, test } from "./support/test";
 
 /*
@@ -202,71 +206,62 @@ test("an unknown service in the filter shows all projects", async ({
   ).toHaveAttribute("aria-current", "page");
 });
 
-test.describe("pictures drawn in code", () => {
-  for (const [path, title] of [
-    ["/referenzen", "Referenzen"],
-    ["/en/projects", "Projects"],
+test.describe("photographs", () => {
+  /*
+   * Session 77: the photos of docs/photos.md in place of the drawings in
+   * code — the projects 8-13 on their cards, and a project page as a short
+   * story: its own photo at the top, two crops of it and one detail photo
+   * in the strip (14 for the doors of the Altbau, 15 for the rest), the
+   * photos of its neighbours. None twice on a page.
+   */
+  for (const [path, messages] of [
+    ["/referenzen", de],
+    ["/en/projects", en],
   ] as const) {
-    test(`${path} draws a decorative picture on each card, no photo`, async ({
-      page,
-    }) => {
-      await page.goto(path);
-      const list = page.getByRole("region", { name: title });
-
-      // Every seeded project has a motif: no empty frame, and a drawing of
-      // its own: no two cards alike.
-      await expectCardDrawings(list, 6);
-      const files = await list
-        .locator("img")
-        .evaluateAll((images) =>
-          images.map((image) => image.getAttribute("src")),
-        );
-      expect(new Set(files).size).toBe(6);
-    });
-  }
-
-  for (const [slug, motif] of [
-    ["einbauschrank-unter-der-dachschraege", "dachschraege"],
-    ["garderobe-mit-sitzbank", "garderobe"],
-    ["buecherwand-im-wohnzimmer", "buecherwand"],
-    ["badmoebel-aus-massivholz", "badmoebel"],
-  ] as const) {
-    test(`/referenzen/${slug} shows its own drawing, named in words`, async ({
-      page,
-    }) => {
-      await page.goto(`/referenzen/${slug}`);
-
-      await expectDrawing(
-        page.locator('section[aria-labelledby="referenz-titel"]'),
-        de.Visuals[motif],
-      );
-    });
-  }
-
-  for (const [path, messages, photos] of [
-    ["/referenzen/wohnkueche-in-eiche", de, "Bilder"],
-    ["/en/projects/open-plan-kitchen-in-oak", en, "Photos"],
-  ] as const) {
-    test(`${path} draws the cover at the top and has no "${photos}" section`, async ({
+    test(`${path} shows each project's own photo, none twice`, async ({
       page,
     }) => {
       await page.goto(path);
       const main = page.locator("main");
-      const top = page.locator('section[aria-labelledby="referenz-titel"]');
+      const numbers = await photoNumbers(main);
 
-      await expectDrawing(top, messages.Visuals.kueche);
-      // The neighbours are cards: decorative, named by their heading.
-      const more = page.locator('section[aria-labelledby="weitere-titel"]');
-      await expectCardDrawings(more, 2);
-      // No other picture in the page.
-      await expect(main.locator("img")).toHaveCount(3);
-      await expect(
-        page.getByRole("heading", { name: photos, exact: true }),
-      ).toHaveCount(0);
+      expect([...numbers].sort((a, b) => a - b)).toEqual([
+        8, 9, 10, 11, 12, 13,
+      ]);
+      await expectPhotos(main, numbers, messages.Photos);
     });
   }
 
-  test("a service page draws its projects' cards, decorative", async ({
+  for (const [slug, own, detail] of [
+    ["wohnkueche-in-eiche", 8, 15],
+    ["einbauschrank-unter-der-dachschraege", 9, 15],
+    ["garderobe-mit-sitzbank", 10, 15],
+    ["innentueren-fuer-einen-altbau", 11, 14],
+    ["buecherwand-im-wohnzimmer", 12, 15],
+    ["badmoebel-aus-massivholz", 13, 15],
+  ] as const) {
+    test(`/referenzen/${slug} tells its story with its own photo, two crops and a detail`, async ({
+      page,
+    }) => {
+      await page.goto(`/referenzen/${slug}`);
+      const main = page.locator("main");
+      const top = page.locator('section[aria-labelledby="referenz-titel"]');
+
+      expect(await photoNumbers(top)).toEqual([own]);
+      await expect(
+        main.locator(`[data-photo="${own}"][data-crop]`),
+      ).toHaveCount(2);
+      const numbers = await photoNumbers(main);
+      expect(numbers.slice(0, 2)).toEqual([own, detail]);
+      await expectPhotos(main, numbers, de.Photos);
+      await expectNoPhotoTwice(main);
+      // The neighbours are cards with their own photos.
+      const more = page.locator('section[aria-labelledby="weitere-titel"]');
+      expect(await photoNumbers(more)).toHaveLength(2);
+    });
+  }
+
+  test("a service page shows its projects' photos on their cards", async ({
     page,
   }) => {
     await page.goto("/leistungen/schraenke-und-moebel");
@@ -274,7 +269,8 @@ test.describe("pictures drawn in code", () => {
       'section[aria-labelledby="referenzen-titel"]',
     );
 
-    await expectCardDrawings(projects, 3);
+    expect(await photoNumbers(projects)).toHaveLength(3);
+    await expectNoPhotoTwice(page.locator("main"));
   });
 });
 

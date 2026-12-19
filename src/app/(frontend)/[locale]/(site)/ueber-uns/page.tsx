@@ -6,11 +6,13 @@ import { AboutIntro } from "@/components/about/AboutIntro";
 import { AboutPrinciples } from "@/components/about/AboutPrinciples";
 import { TeamList } from "@/components/about/TeamList";
 import { RequestCta } from "@/components/sections/RequestCta";
+import { DetailStrip } from "@/components/ui/DetailStrip";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import { getHomePage, getTeam } from "@/lib/content";
+import { blockPhoto, type Crop } from "@/lib/photos";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -47,6 +49,9 @@ export async function generateMetadata({
  * Story, picture and principles are the "Über uns" block of the home page in
  * Payload, the team is the Team collection.
  */
+/** The tools on the workbench at the window, close: a detail of photo 2. */
+const WORKBENCH_CLOSE: Crop = { zoom: 2.2, focus: [42, 68] };
+
 export default async function AboutPage({ params }: PageProps) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
@@ -64,12 +69,14 @@ export default async function AboutPage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={trail} />
-      <AboutIntro
-        title={home.about.title}
-        story={home.about.paragraphs}
-        visual={home.about.visual}
-      />
+      <AboutIntro title={home.about.title} story={home.about.paragraphs} />
       <AboutPrinciples principles={home.about.principles} />
+      <DetailStrip
+        items={[
+          { photo: blockPhoto("aboutDetail") },
+          { photo: blockPhoto("aboutIntro"), crop: WORKBENCH_CLOSE },
+        ]}
+      />
       <TeamList team={team} />
       <RequestCta link={{ href: "/karriere", label: t("openJobsCta") }} />
     </>

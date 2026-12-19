@@ -52,3 +52,19 @@ export const otherImagesOf = (html: string): string[] =>
   (html.match(/<img [^>]*>/g) ?? []).filter(
     (tag) => drawingsOf(tag).length === 0,
   );
+
+/** The numbers of the photographs (Photo) in the markup, crops left out, in order. */
+export const photosOf = (html: string): number[] =>
+  [...html.matchAll(/<span [^>]*data-photo="(\d+)"[^>]*>/g)]
+    .filter(([tag]) => !tag.includes("data-crop"))
+    .map((match) => Number(match[1]));
+
+/** The numbers of the photos shown as crops (a strip of details). */
+export const cropsOf = (html: string): number[] =>
+  [...html.matchAll(/<span [^>]*data-photo="(\d+)"[^>]*>/g)]
+    .filter(([tag]) => tag.includes("data-crop"))
+    .map((match) => Number(match[1]));
+
+/** The alt texts of the images, in order. */
+export const altsOf = (html: string): string[] =>
+  [...html.matchAll(/<img [^>]*alt="([^"]*)"/g)].map((match) => match[1]);

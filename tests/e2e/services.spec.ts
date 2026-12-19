@@ -1,11 +1,15 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
-import { expectCardDrawings, expectDrawing } from "./support/drawings";
 import {
   axeViolations,
   openAndScroll,
   watchConsole,
 } from "./support/page-checks";
+import {
+  expectNoPhotoTwice,
+  expectPhotos,
+  photoNumbers,
+} from "./support/photos";
 import { expect, type Page, test } from "./support/test";
 
 /*
@@ -80,37 +84,48 @@ test.describe("services pages from 360 to 1920 px", () => {
   }
 });
 
-test.describe("pictures drawn in code", () => {
-  for (const [path, title] of [
-    ["/leistungen", "Leistungen"],
-    ["/en/services", "Services"],
+test.describe("photographs", () => {
+  /*
+   * Session 77: the photos of docs/photos.md in place of the drawings in
+   * code — the services 4-7 on their cards and the wall of tools (18) in
+   * "So läuft Ihr Auftrag"; on a service page its own photo, the details
+   * 15 and 16, and the photos of its projects. None twice on a page.
+   */
+  for (const [path, messages] of [
+    ["/leistungen", de],
+    ["/en/services", en],
   ] as const) {
-    test(`${path} draws a decorative picture on each card, no photo`, async ({
+    test(`${path} shows a photo on each card and the workshop band`, async ({
       page,
     }) => {
       await page.goto(path);
-      const list = page.getByRole("region", { name: title, exact: true });
-
-      // Each card draws its motif: the frame is not empty.
-      await expectCardDrawings(list, 4);
+      await expectPhotos(
+        page.locator("main"),
+        [4, 5, 6, 7, 18],
+        messages.Photos,
+      );
     });
   }
 
-  for (const [path, messages, gallery] of [
-    ["/leistungen/kuechen", de, "Bilder"],
-    ["/en/services/kitchens", en, "Photos"],
+  for (const [path, messages] of [
+    ["/leistungen/kuechen", de],
+    ["/en/services/kitchens", en],
   ] as const) {
-    test(`${path} draws the kitchen at the top and has no "${gallery}" section`, async ({
+    test(`${path} shows the kitchen at the top, the details and its projects, none twice`, async ({
       page,
     }) => {
       await page.goto(path);
-      const top = page.locator('section[aria-labelledby="leistung-titel"]');
+      const main = page.locator("main");
+      const numbers = await photoNumbers(main);
 
-      await expectDrawing(top, messages.Visuals.kueche);
-      await expect(page.locator("#bilder-titel")).toHaveCount(0);
-      await expect(
-        page.getByRole("heading", { name: gallery, exact: true }),
-      ).toHaveCount(0);
+      expect(numbers.slice(0, 3)).toEqual([4, 15, 16]);
+      await expectPhotos(main, numbers, messages.Photos);
+      await expectNoPhotoTwice(main);
+      // The photo at the top is the page's largest picture: fetched first.
+      await expect(page.locator('[data-photo="4"] img')).toHaveAttribute(
+        "fetchpriority",
+        "high",
+      );
     });
   }
 });

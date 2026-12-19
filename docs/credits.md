@@ -10,7 +10,7 @@
 
 Оригиналы — в `photo-originals/` (git их не видит). Мастера — в `src/assets/photos/`: их делает `scripts/make-photos.ts` (обрезка по заметкам `docs/photos.md`, одна лёгкая общая обработка тона, длинная сторона не больше 2560 px). Какое фото где стоит — `src/lib/photos.ts`. С unsplash.com сайт ничего не грузит: все файлы отдаются со своего домена.
 
-С сессии 75 (B2) фото показывает главная страница — на ветке `s75-system`, в `main` она ещё не влита; страницы `/dev/stil` больше нет. Раздел «Bildnachweis» в Impressum появится в B3, вместе с фото на остальных страницах и до слияния этапа B.
+С сессии 75 (B2) фото показывает главная страница — на ветке `s75-system`, в `main` она ещё не влита; страницы `/dev/stil` больше нет. С сессии 77 (B3) фото стоят на всех страницах, и в Impressum есть раздел «Bildnachweis» (`src/components/legal/PhotoCredits.tsx`): каждое из 20 фото, которые показывает сайт (запасные 21 и 22 не показываются), — что на нём, автор и ссылка на страницу фото на Unsplash, лицензия. Имена и ссылки берутся из реестра `src/lib/photos.ts`, как в таблице ниже.
 
 | № | Файл в `src/assets/photos/` | Что на нём и где стоит | Фотограф | Страница фото | Лицензия |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | сайт, текст и заголовки (решение Фёдора 11, с сессии 75): `next/font/google` в `src/app/(frontend)/[locale]/layout.tsx`, один вариативный файл, в ходу 300, 400 и 500 | Albert Sans | The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) | Google Fonts: https://fonts.google.com/specimen/Albert+Sans. `next/font` скачивает файлы при сборке и отдаёт их с нашего домена, браузер посетителя к Google не ходит | SIL OFL 1.1 (файл `ofl/albertsans/OFL.txt` в https://github.com/google/fonts, прочитан 17.12.2026) |
 | сайт, курсив во вступительной фразе главной и в фактах под первым экраном: `next/font/google` там же, начертание 400 italic | Instrument Serif | The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif) | Google Fonts: https://fonts.google.com/specimen/Instrument+Serif, так же через `next/font` | SIL OFL 1.1 (`ofl/instrumentserif/OFL.txt`, прочитан 17.12.2026) |
-| картинки превью: `src/assets/fonts/ZillaSlab-SemiBold.ttf`, `ZillaSlab-Bold.ttf` (`next/og` не читает woff2, которые отдаёт `next/font`) | Zilla Slab | The Mozilla Foundation | https://github.com/google/fonts/tree/main/ofl/zillaslab | SIL OFL 1.1, текст в `src/assets/fonts/OFL.txt` |
+| картинки превью (с сессии 77, решение 12): `src/assets/fonts/AlbertSans-Light.ttf`, `AlbertSans-Medium.ttf` — статические начертания 300 и 500 (`next/og` не читает woff2, которые отдаёт `next/font`); до сессии 77 здесь были Zilla Slab SemiBold и Bold, удалены | Albert Sans | The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) | Google Fonts: TTF по ссылкам из https://fonts.googleapis.com/css2?family=Albert+Sans (скачаны 19.12.2026) | SIL OFL 1.1, текст в `src/assets/fonts/OFL.txt` |
 | макет: `design/assets/fonts/*.woff2` (только для HTML-макета, на сайт не попадают) | Zilla Slab, Atkinson Hyperlegible Next | The Mozilla Foundation; The Atkinson Hyperlegible Next Project Authors | уточнить: откуда скачаны woff2 макета, в файлах не записано (имена файлов как у Fontsource) | SIL OFL 1.1, тексты в `design/assets/fonts/OFL-zilla-slab.txt` и `OFL-atkinson-hyperlegible-next.txt` |
 
 ## Свои файлы
@@ -72,7 +72,7 @@
 
 ## Уточнить
 
-- Zilla Slab: в `OFL.txt` назван только владелец прав (The Mozilla Foundation). Кто рисовал шрифт, в файлах проекта не записано.
+- Zilla Slab (только в макете `design/`): владелец прав — The Mozilla Foundation; кто рисовал шрифт, в файлах проекта не записано.
 - Atkinson Hyperlegible Next: в файле лицензии назван только коллектив «The Atkinson Hyperlegible Next Project Authors», без имён и заказчика.
 - Откуда скачаны woff2 макета в `design/assets/fonts/`.
 - Иконки в `src/components/ui/icons.tsx`: свои или из набора.

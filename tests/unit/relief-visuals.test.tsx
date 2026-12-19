@@ -98,7 +98,9 @@ describe("motifs in relief", () => {
     expect([...RELIEF].sort()).toEqual([...VISUAL_MOTIFS].sort());
   });
 
-  it("tilts only the large picture at the top of a page: cards and the other pictures keep still", () => {
+  it("is on no page of the site: since session 77 the pages show photographs", () => {
+    // The drawing code stays until B4 (docs/upgrade-brief.md), with
+    // /dev/ui as its only showcase; no page and no section uses it.
     const usersOf = (component: string): string[] =>
       sources(/\.tsx$/)
         .filter((path) =>
@@ -110,27 +112,20 @@ describe("motifs in relief", () => {
 
     expect(usersOf("TiltVisual")).toEqual([
       "src/app/(frontend)/[locale]/dev/ui/DevUiShowcase.tsx",
-      "src/components/about/AboutIntro.tsx",
-      "src/components/careers/CareersIntro.tsx",
-      "src/components/projects/ProjectIntro.tsx",
-      "src/components/services/ServiceIntro.tsx",
     ]);
-    // Cards: in relief, but still.
-    for (const path of [
-      "src/components/services/ServiceList.tsx",
-      "src/components/projects/ProjectCard.tsx",
-    ]) {
-      expect(usersOf("CodeVisual"), path).toContain(path);
-    }
-    // The home page shows photographs, and the stand-in of the 3D scene a
-    // frame of the scene itself (session 75): no drawing in code there.
-    const home = sources(/\.tsx$/).filter((path) =>
-      /^src\/components\/(home|wardrobe)\//.test(path),
+    expect(usersOf("CodeVisual")).toEqual([
+      "src/app/(frontend)/[locale]/dev/ui/DevUiShowcase.tsx",
+      "src/components/ui/TiltVisual.tsx",
+    ]);
+    const pages = sources(/\.tsx$/).filter(
+      (path) =>
+        /^src\/components\/(?!ui\/|visuals\/)/.test(path) ||
+        /^src\/app\/\(frontend\)\/\[locale\]\/\(site\)\//.test(path),
     );
-    expect(home.length).toBeGreaterThan(8);
-    for (const path of home) {
+    expect(pages.length).toBeGreaterThan(40);
+    for (const path of pages) {
       expect(readFileSync(path, "utf8"), path).not.toMatch(
-        /CodeVisual|TiltVisual/,
+        /CodeVisual|TiltVisual|ReliefRoom/,
       );
     }
   });

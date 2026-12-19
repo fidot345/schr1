@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
+import { Mass } from "@/components/ui/Mass";
 import { Section } from "@/components/ui/Section";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import { cn } from "@/lib/cn";
 
 type ProjectStoryProps = {
@@ -11,12 +13,13 @@ type ProjectStoryProps = {
 };
 
 /**
- * "Die Aufgabe" and "Unsere Lösung", BRIEF.md section 2: a Moos band with
- * the two side by side from md, one under the other on the phone. The
- * section is named by both headings. They are h2 in the size of h3: a few
- * lines of text do not need the voice of "Ausgewählte Projekte". The
- * solution is what the page is about, so it opens in the lead size. A part
- * without text is left out, and so is the band when both are empty.
+ * "Die Aufgabe" and "Unsere Lösung", BRIEF.md section 2: the story of the
+ * project, told like a magazine (session 77): the task on the left, the
+ * solution further right and a step lower from lg, each under its number
+ * on a dimension line, on paper. The section is named by both headings;
+ * their lines rise in from behind the mask. The solution is what the page
+ * is about, so it opens in the lead size. A part without text is left
+ * out, and so is the section when both are empty.
  */
 export function ProjectStory({ challenge, solution }: ProjectStoryProps) {
   const t = useTranslations("ProjectPage");
@@ -39,27 +42,40 @@ export function ProjectStory({ challenge, solution }: ProjectStoryProps) {
   }
 
   return (
-    <Section variant="moos" labelledBy={parts.map(({ id }) => id).join(" ")}>
-      <Container
-        data-motion="stagger"
-        className="grid gap-x-12 gap-y-10 md:grid-cols-2"
-      >
-        {parts.map(({ id, title, paragraphs, lead }) => (
-          <div key={id}>
-            <h2 id={id} className="font-display text-h3">
-              {title}
+    <Section labelledBy={parts.map(({ id }) => id).join(" ")}>
+      <Container className="grid gap-x-gap gap-y-16 lg:grid-cols-12">
+        {parts.map(({ id, title, paragraphs, lead }, index) => (
+          <div
+            key={id}
+            className={cn(
+              "min-w-0",
+              index === 0
+                ? "lg:col-span-5"
+                : "lg:col-span-6 lg:col-start-7 lg:mt-32",
+            )}
+          >
+            <p className="mb-5 flex items-center gap-4 text-label text-schiefer tabular-nums">
+              {String(index + 1).padStart(2, "0")}
+              <Mass className="max-w-24 flex-1" />
+            </p>
+            <h2
+              id={id}
+              data-motion="lines"
+              className="text-h2"
+              {...wordsLabel(title)}
+            >
+              <Words text={title} />
             </h2>
-            {paragraphs.map((paragraph, index) => (
-              <p
-                key={paragraph}
-                className={cn(
-                  "mt-4 max-w-[34em]",
-                  lead && index === 0 && "text-lead",
-                )}
-              >
-                {paragraph}
-              </p>
-            ))}
+            <div data-motion="reveal" className="mt-6 grid max-w-[34em] gap-4">
+              {paragraphs.map((paragraph, at) => (
+                <p
+                  key={paragraph}
+                  className={cn(lead && at === 0 && "text-lead")}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
           </div>
         ))}
       </Container>

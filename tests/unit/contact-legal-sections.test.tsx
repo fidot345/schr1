@@ -7,7 +7,7 @@ import type {
   ContactDetails as ContactData,
   RichTextState,
 } from "@/lib/content";
-import { render, tagWithId } from "./support/render";
+import { headingOf, photosOf, render, tagWithId } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
 vi.mock("@/i18n/navigation", () => ({
@@ -110,7 +110,10 @@ describe("ContactDetails", () => {
     expect(count(html, /<h1/g)).toBe(1);
     expect(tagWithId(html, "kontakt-titel")).toContain("text-h1");
     expect(html).toContain('aria-labelledby="kontakt-titel"');
-    expect(html).toContain(">Kontakt</h1>");
+    expect(headingOf(html, "kontakt-titel")).toBe("Kontakt");
+    // The windows of a workshop beside it (photo 20, by block), first.
+    expect(photosOf(html)).toEqual([20]);
+    expect(html).toContain('fetchPriority="high"');
     expect(html).toContain("Am schnellsten erreichen Sie uns telefonisch");
   });
 
@@ -131,14 +134,18 @@ describe("ContactDetails", () => {
   it("has the hours with 'Uhr', where we work and the request button", () => {
     const html = render(<ContactDetails {...CONTACT} />);
 
-    expect(html).toContain("Öffnungszeiten</h2>");
     expect(html).toContain(
-      '<dt class="font-bold">Mo–Do</dt><dd>7:00–16:30 Uhr</dd>',
+      'Öffnungszeiten<span aria-hidden="true" class="mass-line',
     );
-    expect(html).toContain("Wo wir arbeiten</h2>");
+    expect(html).toContain(
+      '<dt class="font-medium">Mo–Do</dt><dd>7:00–16:30 Uhr</dd>',
+    );
+    expect(html).toContain(
+      'Wo wir arbeiten<span aria-hidden="true" class="mass-line',
+    );
     expect(html).toContain("Im Umkreis von etwa 40 km.</p>");
     expect(html).toContain("Mit eigenem Team.</p>");
-    expect(html).toMatch(/<a href="\/anfrage"[^>]*>Projekt anfragen<\/a>/);
+    expect(html).toMatch(/<a href="\/anfrage"[^>]*>Projekt anfragen<svg/);
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("<form");
   });
@@ -158,11 +165,11 @@ describe("ContactDetails", () => {
       "en",
     );
 
-    expect(html).toContain(">Contact</h1>");
+    expect(headingOf(html, "kontakt-titel")).toBe("Contact");
     expect(html).toContain("<dd>7:00–16:30</dd>");
-    expect(html).toContain("Opening hours</h2>");
-    expect(html).toContain("Where we work</h2>");
-    expect(html).toContain(">Request a project</a>");
+    expect(html).toContain("Opening hours<span");
+    expect(html).toContain("Where we work<span");
+    expect(html).toContain(">Request a project<svg");
   });
 });
 
@@ -225,7 +232,7 @@ describe("LegalPage", () => {
 
     expect(plain).not.toContain("Konzeptprojekt – ");
     expect(withNote).toMatch(
-      /<p class="[^"]*bg-moos[^"]*font-bold[^"]*">Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.<\/p>/,
+      /<p class="[^"]*bg-moos[^"]*font-medium[^"]*">Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.<\/p>/,
     );
     expect(withNote.indexOf("bg-moos")).toBeLessThan(
       withNote.indexOf(">Konzeptprojekt</h2>"),
@@ -255,8 +262,10 @@ describe("PageNotFound", () => {
 
     expect(count(html, /<h1/g)).toBe(1);
     expect(tagWithId(html, "nicht-gefunden-titel")).toContain("text-h1");
-    expect(html).toContain(">Seite nicht gefunden</h1>");
-    expect(html).toMatch(/<a href="\/"[^>]*>Zur Startseite<\/a>/);
+    expect(headingOf(html, "nicht-gefunden-titel")).toBe(
+      "Seite nicht gefunden",
+    );
+    expect(html).toMatch(/<a href="\/"[^>]*>Zur Startseite<svg/);
     expect(html).toMatch(/<a href="\/leistungen"[^>]*>Unsere Leistungen<\/a>/);
     expect(html).toMatch(
       /<a href="\/kontakt"[^>]*><span class="link-line">Kontakt aufnehmen<\/span><\/a>/,
@@ -266,8 +275,8 @@ describe("PageNotFound", () => {
   it("is in English on /en", () => {
     const html = render(<PageNotFound />, "en");
 
-    expect(html).toContain(">Page not found</h1>");
-    expect(html).toContain(">Go to the home page</a>");
+    expect(headingOf(html, "nicht-gefunden-titel")).toBe("Page not found");
+    expect(html).toContain(">Go to the home page<svg");
     expect(html).toContain(">Our services</a>");
     expect(html).toContain(">Get in touch</span></a>");
   });

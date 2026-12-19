@@ -311,7 +311,10 @@ const countPinnedFrames = () => {
     const pin = run?.previousElementSibling;
     if (!run || !(pin instanceof HTMLElement)) return;
     const box = run.getBoundingClientRect();
-    if (box.top < pin.offsetHeight - 0.5 && box.bottom > pin.offsetHeight + 0.5) {
+    if (
+      box.top < pin.offsetHeight - 0.5 &&
+      box.bottom > pin.offsetHeight + 0.5
+    ) {
       counts.pinnedFrames += 1;
     }
   };

@@ -41,6 +41,14 @@ type PhotoProps = {
    * Every other photo says what it shows, from the messages (Photos).
    */
   decorative?: boolean;
+  /**
+   * A detail of the photo, for a strip of details (a project page): the
+   * photo enlarged `zoom` times around `focus` (percent from the left and
+   * the top). A crop repeats a photo of the page, so it says nothing to a
+   * screen reader (an empty alt) and is marked data-crop: the rule "no
+   * photo twice on one page" counts the photos, not their details.
+   */
+  crop?: { zoom: number; focus: readonly [number, number] };
 };
 
 /**
@@ -66,14 +74,18 @@ export function Photo({
   opens = false,
   dark = false,
   decorative = false,
+  crop,
 }: PhotoProps) {
   const t = useTranslations("Photos");
   const { src, width, height } = photoFile(photo);
+  const focus = crop?.focus ?? photo.focus;
+  const place = `${focus[0]}% ${focus[1]}%`;
 
   return (
     <span
       data-motion={opens ? "open" : undefined}
       data-photo={photo.number}
+      data-crop={crop ? "" : undefined}
       className={cn("photo", className)}
       style={dark ? DARK_GROUND : undefined}
     >
@@ -81,14 +93,22 @@ export function Photo({
         <span className="photo-inner">
           <Image
             src={{ src, width, height }}
-            alt={decorative ? "" : t(photoAltKey(photo))}
+            alt={decorative || crop ? "" : t(photoAltKey(photo))}
             fill
             sizes={sizes}
             preload={first}
             loading={first ? "eager" : "lazy"}
             fetchPriority={first ? "high" : undefined}
             decoding="async"
-            style={{ objectPosition: `${photo.focus[0]}% ${photo.focus[1]}%` }}
+            style={
+              crop
+                ? {
+                    objectPosition: place,
+                    scale: String(crop.zoom),
+                    transformOrigin: place,
+                  }
+                : { objectPosition: place }
+            }
           />
         </span>
       </span>

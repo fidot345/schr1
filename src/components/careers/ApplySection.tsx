@@ -5,6 +5,7 @@ import { NextSteps } from "@/components/form/NextSteps";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { TextLink } from "@/components/ui/TextLink";
+import { Words, wordsLabel } from "@/components/ui/Words";
 import { ClientMessages, FORM_MESSAGES } from "@/i18n/ClientMessages";
 import type { SiteContent } from "@/lib/content";
 import { telHref } from "@/lib/phone";
@@ -43,14 +44,19 @@ export function ApplySection({
   return (
     <Section variant="line" id={APPLY_SECTION_ID} labelledBy="bewerben-titel">
       <Container>
-        <div data-motion="reveal">
-          <h2 id="bewerben-titel" className="font-display text-h2">
-            {t("title")}
-          </h2>
-          <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
-        </div>
+        <h2
+          id="bewerben-titel"
+          data-motion="lines"
+          className="max-w-[16em] text-h2"
+          {...wordsLabel(t("title"))}
+        >
+          <Words text={t("title")} />
+        </h2>
+        <p data-motion="reveal" className="mt-6 max-w-[34em] text-lead">
+          {t("lead")}
+        </p>
         <noscript>
-          <p className="mt-6 max-w-[34em] rounded bg-moos px-6 py-5 font-bold">
+          <p className="mt-6 max-w-[34em] bg-moos px-6 py-5 font-medium">
             {tel && phone
               ? t.rich("noscript", {
                   phone,
@@ -64,8 +70,8 @@ export function ApplySection({
           </p>
         </noscript>
 
-        <div className="mt-10 flex flex-wrap items-start gap-14">
-          <div className="min-w-0 flex-[7_1_560px]">
+        <div className="mt-10 grid items-start gap-x-gap gap-y-14 md:mt-14 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-7">
             <ClientMessages namespaces={["ApplicationForm", ...FORM_MESSAGES]}>
               <ApplicationForm
                 jobs={jobs}
@@ -78,7 +84,7 @@ export function ApplySection({
           <aside
             aria-labelledby="bewerben-danach"
             data-motion="reveal"
-            className="min-w-0 flex-[4_1_300px]"
+            className="min-w-0 lg:col-span-4 lg:col-start-9"
           >
             <NextSteps
               headingId="bewerben-danach"

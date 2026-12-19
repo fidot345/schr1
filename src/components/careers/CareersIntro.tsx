@@ -1,63 +1,28 @@
 import { useTranslations } from "next-intl";
-import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
-import { TiltVisual } from "@/components/ui/TiltVisual";
-import type { VisualMotif } from "@/lib/visuals";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { blockPhoto } from "@/lib/photos";
 
 type CareersIntroProps = {
   /** The paragraphs of the careers text of the home page in Payload. */
   intro: string[];
-  /** The picture drawn in code from the same block; null for none. */
-  visual: VisualMotif | null;
 };
 
 /**
- * The top of /karriere, BRIEF.md section 2: the page title and a short text
- * about working here, laid out like the top of a service page: from lg the
- * text on the left and the picture on the right, top edges level; below
- * lg the picture under the text. The picture is drawn in code (TiltVisual)
- * and stands alone, so it is an image with its caption. Without a motif in
- * the admin panel the text stands alone.
+ * The top of /karriere, BRIEF.md section 2, in «Werkstatt im Licht»
+ * (session 77): the page title and a short text about working here, and
+ * beside it from lg a joiner planing a board (photo 17, by block:
+ * docs/photos.md), above it below lg.
  */
-export function CareersIntro({ intro, visual }: CareersIntroProps) {
+export function CareersIntro({ intro }: CareersIntroProps) {
   const t = useTranslations("CareersPage");
 
   return (
-    <Section
-      labelledBy="karriere-titel"
-      topSpace="none"
-      className="pt-10 md:pt-14"
-    >
-      <Container
-        data-motion="enter-stagger"
-        className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-12"
-      >
-        <div className="min-w-0 lg:flex-[1_1_400px]">
-          <h1 id="karriere-titel" className="font-display text-h1">
-            {t("title")}
-          </h1>
-          {intro.map((paragraph, index) => (
-            <p
-              key={paragraph}
-              className={
-                index === 0
-                  ? "mt-6 max-w-[34em] text-lead"
-                  : "mt-4 max-w-[34em] text-lead"
-              }
-            >
-              {paragraph}
-            </p>
-          ))}
-        </div>
-        {visual ? (
-          <div className="min-w-0 lg:flex-[1.4_1_520px]">
-            <TiltVisual
-              motif={visual}
-              frameClassName="aspect-4/3 md:aspect-3/2"
-            />
-          </div>
-        ) : null}
-      </Container>
-    </Section>
+    <PageIntro
+      id="karriere-titel"
+      title={t("title")}
+      lead={intro}
+      photo={blockPhoto("careersIntro")}
+      photoClassName="aspect-4/3 lg:aspect-4/5"
+    />
   );
 }

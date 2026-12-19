@@ -22,13 +22,15 @@ function JobRow({ job }: { job: JobListItem }) {
     <li className="border-t border-linie">
       <AppLink
         href={{ pathname: "/karriere/[slug]", params: { slug: job.slug } }}
-        className="group flex items-center gap-4 py-5 text-graphit no-underline"
+        className="group flex items-center gap-4 py-7 text-graphit no-underline hover:text-graphit"
       >
         <div className="min-w-0 flex-auto">
-          <h3 className="font-display text-h4 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
-            <SlashWords>{job.title}</SlashWords>
+          <h3 className="text-h3">
+            <span className="link-line [--link-rest:transparent]">
+              <SlashWords>{job.title}</SlashWords>
+            </span>
           </h3>
-          <p className="mt-0.5 text-small text-schiefer">{meta}</p>
+          <p className="mt-2 text-small text-schiefer">{meta}</p>
         </div>
         <ArrowRightIcon size={22} className="shrink-0 text-tannengruen" />
       </AppLink>

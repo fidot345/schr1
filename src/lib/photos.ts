@@ -287,9 +287,49 @@ export const DETAIL_PHOTOS: readonly PhotoNumber[] = [14, 15, 16];
 export const detailPhotoFor = (visual: VisualMotif | null): Photo =>
   photoOf(visual === "tuer" ? 14 : 15);
 
+/** A detail of a photo: enlarged `zoom` times around `focus` (percent). */
+export type Crop = { zoom: number; focus: readonly [number, number] };
+
+/*
+ * Two details of each project photo for the strip of a project page
+ * (docs/upgrade-brief.md, B3 step 2: "crops of its own photo"), chosen on
+ * the masters (session 77): the wood, the joints, the handles — what a
+ * joiner would show close. Not the bag with a pattern on photo 10.
+ */
+const DETAIL_CROPS: Partial<Record<PhotoNumber, readonly [Crop, Crop]>> = {
+  8: [
+    { zoom: 2.5, focus: [15, 72] },
+    { zoom: 2.8, focus: [62, 18] },
+  ],
+  9: [
+    { zoom: 2.4, focus: [62, 66] },
+    { zoom: 3, focus: [80, 54] },
+  ],
+  10: [
+    { zoom: 3.2, focus: [82, 20] },
+    { zoom: 2.6, focus: [82, 84] },
+  ],
+  11: [
+    { zoom: 2.6, focus: [48, 58] },
+    { zoom: 2.6, focus: [55, 94] },
+  ],
+  12: [
+    { zoom: 2.6, focus: [72, 40] },
+    { zoom: 2.4, focus: [62, 62] },
+  ],
+  13: [
+    { zoom: 2.4, focus: [40, 55] },
+    { zoom: 3, focus: [33, 80] },
+  ],
+};
+
+/** The two details of a photo for a strip, none when it has none. */
+export const detailCropsOf = (entry: Photo): readonly Crop[] =>
+  DETAIL_CROPS[entry.number] ?? [];
+
 /** Only when a layout needs one more photo or one of the 20 fails. */
 export const SPARE_PHOTOS: readonly PhotoNumber[] = [21, 22];
 
 /** The photo's page on Unsplash, for the credits. */
-export const unsplashPage = (entry: Photo): string =>
+export const unsplashPage = (entry: Photo): `https://${string}` =>
   `https://unsplash.com/photos/${entry.unsplashId}`;

@@ -1,11 +1,12 @@
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
+import { PageIntro } from "@/components/ui/PageIntro";
 import type {
   ProjectCard as ProjectCardData,
   ServiceCard,
 } from "@/lib/content";
+import { photoFor } from "@/lib/photos";
 import { ProjectCard } from "./ProjectCard";
 
 type ProjectListProps = {
@@ -20,12 +21,14 @@ type ProjectListProps = {
 };
 
 /**
- * The top of /referenzen, BRIEF.md section 2: the page title, a short
- * introduction, the filter by service and the grid of project cards.
- * The filter options are links to the same page with the service in the
- * address, so the list is filtered on the server, with or without
- * JavaScript. The chosen option is a filled button with aria-current, the
- * others are framed buttons.
+ * The top of /referenzen, BRIEF.md section 2, in «Werkstatt im Licht»
+ * (session 77): the page title, a short introduction and the filter by
+ * service, then the projects as large cards in two columns from md, every
+ * second a step lower, each in the shape of its photo (an upright photo
+ * stands upright). The filter options are links to the same page with the
+ * service in the address, so the list is filtered on the server, with or
+ * without JavaScript. The chosen option is a filled button with
+ * aria-current, the others are framed buttons.
  */
 export function ProjectList({
   projects,
@@ -48,52 +51,49 @@ export function ProjectList({
   ];
 
   return (
-    <Section
-      labelledBy="referenzen-titel"
-      topSpace="none"
-      className="pt-10 md:pt-14"
-    >
+    <>
+      <PageIntro id="referenzen-titel" title={t("title")} lead={t("intro")}>
+        <nav aria-label={t("filterLabel")}>
+          <ul className="flex flex-wrap gap-2">
+            {options.map((option) => {
+              const current = option.slug === selected;
+              return (
+                <li key={option.key}>
+                  <ButtonLink
+                    href={option.href}
+                    variant={current ? "primary" : "secondary"}
+                    aria-current={current ? "page" : undefined}
+                  >
+                    {option.label}
+                  </ButtonLink>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </PageIntro>
       <Container>
-        {/* The list is not part of it: fading all cards at once is slow on a phone. */}
-        <div data-motion="enter-stagger">
-          <h1 id="referenzen-titel" className="font-display text-h1">
-            {t("title")}
-          </h1>
-          <p className="mt-6 max-w-[34em] text-lead">{t("intro")}</p>
-          <nav aria-label={t("filterLabel")} className="mt-10">
-            <ul className="flex flex-wrap gap-2">
-              {options.map((option) => {
-                const current = option.slug === selected;
-                return (
-                  <li key={option.key}>
-                    <ButtonLink
-                      href={option.href}
-                      variant={current ? "primary" : "secondary"}
-                      aria-current={current ? "page" : undefined}
-                    >
-                      {option.label}
-                    </ButtonLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </div>
         {projects.length > 0 ? (
-          <ul
-            data-motion="stagger"
-            className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {projects.map((project) => (
-              <li key={project.id}>
-                <ProjectCard project={project} headingLevel="h2" />
-              </li>
-            ))}
+          <ul className="mt-12 grid gap-x-gap gap-y-16 md:mt-20 md:grid-cols-2 md:gap-y-24">
+            {projects.map((project) => {
+              const photo = photoFor("project", project.visual);
+              const upright = photo !== null && photo.height > photo.width;
+              return (
+                <li key={project.id} className="md:even:mt-40">
+                  <ProjectCard
+                    project={project}
+                    headingLevel="h2"
+                    shape={upright ? "aspect-4/5" : "aspect-3/2"}
+                    sizes="(min-width: 48rem) 45vw, 100vw"
+                  />
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="mt-12">{t("empty")}</p>
         )}
       </Container>
-    </Section>
+    </>
   );
 }
