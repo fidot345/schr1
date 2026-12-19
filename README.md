@@ -9,7 +9,7 @@ Demo: https://schr1.vercel.app. Search engines are kept out (see [Demo mode](#de
 - Node.js 26, npm
 - Next.js 16 (App Router), React 19, TypeScript in strict mode
 - Payload CMS 3.97.0 inside the same app: admin panel at `/admin`, pages read their data through the Local API
-- PostgreSQL on Neon; no photos: the pictures are drawn in code (`CodeVisual`, `src/components/visuals/`)
+- PostgreSQL on Neon; no file storage: the photographs (docs/photos.md, Unsplash License) are static files of the build in `src/assets/photos/`, served through `next/image` from our own domain
 - Tailwind CSS 4, fonts through `next/font` (served from our own domain)
 - next-intl: German without a prefix in the address, English under `/en`
 - 3D: three.js, `@react-three/fiber`, `@react-three/drei`; the scene follows the scroll with GSAP ScrollTrigger and is held by CSS sticky; the browser scrolls the page itself (no Lenis since session 77)
@@ -29,7 +29,7 @@ Why this stack:
 ## Key decisions
 
 - **Static pages, refreshed from the admin panel.** Pages are built ahead in both languages (`generateStaticParams`) and served ready-made. Any save or delete in the admin panel calls `revalidatePath("/", "layout")`, so the whole site is up to date a few seconds later. The project list is the one page rendered per request: its filter lives in the address.
-- **No cookies, no requests to other domains.** Public pages set no cookie at all (next-intl's language cookie is off; the language comes from the address only). The visitor's browser talks to our domain only: fonts are self-hosted through `next/font`, the pictures are drawn in code with HTML and CSS, the 3D scene's light is drawn in the browser instead of loading an HDR file. No analytics, maps, video embeds or widgets. A Content-Security-Policy and the other security headers come from `next.config.ts`; e2e tests check every page for foreign requests, cookies and CSP violations.
+- **No cookies, no requests to other domains.** Public pages set no cookie at all (next-intl's language cookie is off; the language comes from the address only). The visitor's browser talks to our domain only: fonts are self-hosted through `next/font`, the photographs are files of our own build, the 3D scene's light is drawn in the browser instead of loading an HDR file. No analytics, maps, video embeds or widgets. A Content-Security-Policy and the other security headers come from `next.config.ts`; e2e tests check every page for foreign requests, cookies and CSP violations.
 - **3D without ready-made models.** The wardrobe is 16 parts built in code from boxes, with oak and plywood textures drawn by our own script (`scripts/generate-wood.ts`, fixed seed): growth rings, flat-sawn arches, pores, small knots, relief; 2K on a computer, 1K on a phone. One GSAP timeline, driven by the scroll, moves each part from the stack into the wardrobe in six steps. The captions of the steps are a real `<ol>` in the HTML; the canvas is hidden from screen readers.
 - **A fallback for weak devices.** The 3D code (three.js, fiber, drei, GSAP) is not in the first load: it loads only when the visitor scrolls towards the section (the page has been scrolled and the section is within one screen), and the scene is prepared in short steps on a hidden canvas while a still picture stands in its place. With "reduce motion", without WebGL 2, in a browser that draws WebGL without a graphics card (software rendering, a few frames a second) or without JavaScript, the visitor gets a still picture of the finished wardrobe and all six captions as a list; in the first three cases the 3D code is never fetched. Devices with little memory or few cores start with a lighter scene; if the WebGL context is lost, the scene is rebuilt lighter, and after three failed rebuilds the still picture takes its place.
 
@@ -148,7 +148,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 ## Where the texts and pictures live
 
 - Content is edited in the admin panel at `/admin` (Payload), in both languages: services, projects, jobs, team, testimonials, company details, opening hours, Impressum and privacy policy, the home page texts and the captions of the 3D scene's steps. After a save the site refreshes by itself.
-- There are no photos. Every picture is drawn in code in the site's colors; the admin panel only picks which drawing a service, a project or a home page block shows (field "Zeichnung"). The captions for screen readers are in `messages/` (`Visuals.*`).
+- Since session 77 every page shows photographs (docs/photos.md; registry `src/lib/photos.ts`); the admin panel's `visual` field picks a service's or a project's photo by its key, the home page's blocks and the other pages get theirs by place. Alt texts are in `messages/` (`Photos.*`), credits in docs/credits.md and in the Impressum (Bildnachweis). The drawings in code are only on `/dev/ui` until B4 removes them.
 - Interface texts (menu, buttons, field labels, the "Konzeptprojekt" note, the holiday banner) are in [`messages/de.json`](messages/de.json) and [`messages/en.json`](messages/en.json).
 - `npm run seed` ([`seed/content.ts`](seed/content.ts), texts in [`seed/data.ts`](seed/data.ts)) is only for the first fill of an empty database. **Never run it on production:** seed resets the demo documents to their original values and overwrites edits made in the admin panel.
 
@@ -161,7 +161,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run on e
 | `src/collections/`, `src/globals/` | the Payload data schema |
 | `src/hooks/` | Payload hooks: refresh the pages after a save |
 | `src/migrations/` | database migrations |
-| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `visuals/` the pictures drawn in code, `wardrobe/` the 3D scene |
+| `src/components/` | components by page; `ui/` shared elements, `layout/` header and footer, `visuals/` the old drawings in code (until B4), `wardrobe/` the 3D scene |
 | `src/lib/` | data access, Server Actions and Zod schemas of the forms, mail, SEO, Google markup |
 | `src/i18n/` | next-intl settings and the translated page addresses |
 | `src/proxy.ts` | picks the language from the address |
