@@ -6,6 +6,7 @@
  *   node scripts/measure-scroll.mjs http://localhost:3200 [--pages=/,/referenzen]
  *     [--phases=burst,steady] [--slow=4] [--trace=<folder>] [--out=<file>]
  *     [--off=lenis,reveal,prefetch,photos,fonts,webgl,motion]
+ *     (Lenis left in session 77: --off=lenis changes nothing any more)
  *     [--label=<text>] [--window=1280x800]
  *
  * For each page it opens the page, waits for it to rest and scrolls it with

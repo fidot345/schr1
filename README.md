@@ -12,7 +12,7 @@ Demo: https://schr1.vercel.app. Search engines are kept out (see [Demo mode](#de
 - PostgreSQL on Neon; no photos: the pictures are drawn in code (`CodeVisual`, `src/components/visuals/`)
 - Tailwind CSS 4, fonts through `next/font` (served from our own domain)
 - next-intl: German without a prefix in the address, English under `/en`
-- 3D: three.js, `@react-three/fiber`, `@react-three/drei`; scrolling with GSAP ScrollTrigger and Lenis
+- 3D: three.js, `@react-three/fiber`, `@react-three/drei`; the scene follows the scroll with GSAP ScrollTrigger and is held by CSS sticky; the browser scrolls the page itself (no Lenis since session 77)
 - Forms: Server Actions and Zod; mail through Resend
 - Tests: Vitest, Playwright, `@axe-core/playwright`; linter and formatter: Biome
 

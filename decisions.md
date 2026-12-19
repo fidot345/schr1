@@ -18,6 +18,27 @@
 
 **Ночная сессия.** Ответов Фёдора ночью не будет: что бриф решает, решаю сам и пишу сюда.
 
+## Сессия 77, шаг 2: Lenis ушёл, шкаф держит CSS sticky
+
+**Замер до (сборка `s76-review` с панелью, метод 76, настоящий Chrome и колесо, по одному проходу, вперемежку).** С Lenis: 420 рывков за 104 с движения, 4,0 в секунду (главная 3,3; `/leistungen` 4,4; `/referenzen` 7,2; `/ueber-uns` 4,2). Без Lenis: 111 рывков за 38 с, 2,9 в секунду (главная 3,0; `/leistungen` 2,7; `/referenzen` 5,3; `/ueber-uns` 0,8). Одиночные щелчки без Lenis — 94–100 % кадров вовремя; серии щелчков — 74–97 %. Числа по проходам — progress.md, файлы — `docs/screenshots/s77/wheel/`.
+
+**Наведение остаётся.** Опыт на `/referenzen` без Lenis: с наведением 30 и 35 рывков за два прохода, со страницей вне досягаемости мыши (`main, footer { pointer-events: none }`) — 22 и 11. Браузер и при своей прокрутке заново наводит ссылки под стоящей мышью, и это стоит кадров. Поэтому `glide.ts` не удалён, а переписан: он слушает событие `scroll` самого браузера (раньше — Lenis), держит наведение, пока страница движется, и снимает его через 150 мс без прокрутки (`STILL`). Палец и перо не трогает: они двигают страницу сами (раньше touch не шёл через Lenis). Выключатель `hover` в панели остался.
+
+**Закрепление шкафа — CSS sticky (П9).** Замер `scripts/measure-pin.mjs` (новый): установленный Chrome, настоящее колесо, кадры, которые Chrome собрал для экрана (screencast), метки на странице и на панели. На сборке `s76-review` без Lenis закрепление ScrollTrigger в каждом из двух проходов вниз один кадр стоит не на месте: на входе панель уезжает на 20 px выше, на выходе остаётся на 25–27 px дольше; вверх — 5–9 px. Причина: браузер двигает страницу в своём потоке, а ScrollTrigger ставит `position: fixed` в главном потоке по событию прокрутки — на кадр позже. Lenis прятал это, потому что двигал страницу сам из главного потока. Переведено на `position: sticky` над пустым «пробегом» (`[data-scene-pin]`, `[data-scene-run]` в `globals.css`): три прохода — ни одного кадра со сдвигом больше 3 px (худший 2 px — точность замера). Пробег есть с первой отрисовки: страница больше не удлиняется на три экрана, когда приходит код, и `keepView` (сдвиг окна при позднем закреплении) не нужен — ушёл. ScrollTrigger остался только для шкалы: `trigger` — пробег, начало — когда держимый блок встал к верху окна, длина — высота пробега. Правило `.pin-spacer { max-width: 100% }` ушло вместе с обёрткой ScrollTrigger.
+
+**Что ушло с Lenis.** Пакет `lenis`, `src/lib/smooth-scroll.ts` (запуск Lenis, его часы на тикере GSAP), `SmoothScroll.tsx` (стал `PageScroll.tsx`: якоря, начало новой страницы, удержание наведения), `lenis.stop()` и `data-lenis-prevent` в меню телефона, связка Lenis со ScrollTrigger и `keepView` в `useWardrobeTimeline.ts`, выключатели Lenis в панели. `REDUCED_MOTION_QUERY` переехал в `src/lib/reduced-motion.ts`.
+
+**Тесты (ни один не выключен).**
+- Удалён `tests/unit/smooth-scroll.test.ts` вместе с `smooth-scroll.ts`: он проверял запуск Lenis, его часы и смену часов. Что из этого ещё важно — «один механизм прокрутки и ни одного цикла кадров на стоящей странице после пяти переходов» — держит переписанный e2e (ниже).
+- `scroll-smooth.spec.ts`: «one smooth scroll and one frame loop» → «no script scrolls the page and no frame loop runs at rest, also after five pages» (0 и 0 вместо 1 и 1 — строже). Тесты наведения ждут удержание по кадрам (`heldSoon`): при прокрутке браузера оно живёт, пока страница движется, и ещё 150 мс.
+- `glide.test.ts`: вместо поддельного Lenis — события `scroll` и часы с таймерами; «leaves the browser's own scroll alone» → «leaves a finger and a pen alone»; «holds while Lenis carries the page» → «holds while the page moves, until it stands».
+- `perf-lab.test.ts`, `perf-lab.spec.ts`: без выключателей Lenis; старый адрес `lenis-...` ничего не значит.
+- `layout-shell.test.tsx`: вместо `data-lenis-prevent` — диалог меню прокручивается сам (`overflow-y-auto`, `overscroll-contain`).
+- `page-width.test.ts`: вместо правила для `.pin-spacer` — шкаф держит sticky, и ни одному блоку вокруг него ширину не задаёт скрипт.
+- `anchors.spec.ts`: «lands on the form right after the wheel, while the page still glides» → «…and stays there» (клик в кадре после колеса; страницу ничто не уносит); «Animation überspringen» ждёт пробег, а не обёртку ScrollTrigger.
+- `wardrobe.spec.ts`: помощники `pinStart`, `heldTop`, счётчик закреплённых кадров — по пробегу и sticky; «wheeled past… when the pin arrives while the page still glides» → «keeps the window where it is when the timeline arrives late» (длина страницы и место окна не меняются); «the spacer of the pin is never wider than its section» → «the held panel is never wider than its section».
+- `page-width.spec.ts`, `security.spec.ts`: начало и длина закрепления — по пробегу.
+
 ## Сессия 76 (вне плана): ревью кода в браузере и плавность, как её видит Фёдор
 
 **Чем меряем.** Плавность прокрутки теперь меряется в установленном Google Chrome, в настоящем развёрнутом окне, настоящим колесом Windows (`SendInput`), по кадрам, которые получил дисплей (`scripts/measure-wheel.mjs`, `scripts/wheel-input.ps1`). Кадры страницы (`requestAnimationFrame`, `scripts/measure-scroll.mjs`) остаются проверкой «скрипты не держат страницу», но плавностью больше не называются: они показывали 99,7–100 % там, где экран получал 92–93 %.
