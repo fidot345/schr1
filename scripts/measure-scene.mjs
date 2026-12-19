@@ -166,21 +166,22 @@ function readScene() {
     'section[aria-labelledby="szene-titel"]',
   );
   if (!section) return null;
-  const desktop = window.matchMedia("(width >= 48rem)").matches;
-  const spacer = section.querySelector(".pin-spacer");
-  const panel = desktop
-    ? section.querySelector(":scope > div")
-    : section.querySelector('div[class*="h-svh"][class*="md:contents"]');
-  const pinned = spacer ?? panel;
+  // The run the browser holds the panel over (position: sticky, session
+  // 77) as this window lays it out, and what it holds: the element before it.
+  const run = [...section.querySelectorAll("[data-scene-run]")].find(
+    (element) => element.getClientRects().length > 0,
+  );
+  const pinned = run?.previousElementSibling ?? null;
   return {
     now: Math.round(performance.now()),
     scrollY: Math.round(window.scrollY),
     panelTop: pinned ? Math.round(pinned.getBoundingClientRect().top) : null,
     // How much of the pinned scroll is left, in px: the panel lets go at 0.
-    pinLeft: spacer
-      ? Math.round(spacer.getBoundingClientRect().bottom - window.innerHeight)
-      : null,
-    spacer: spacer !== null,
+    pinLeft:
+      run && pinned
+        ? Math.round(run.getBoundingClientRect().bottom - pinned.offsetHeight)
+        : null,
+    spacer: run !== undefined,
     canvas: section.querySelector("canvas") !== null,
     picture: section.querySelector("[data-scene-picture]") !== null,
     // The panel of the scene marks its current step, the still picture none.

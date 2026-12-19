@@ -99,32 +99,31 @@ for (const [language, texts] of Object.entries(TRIAL)) {
         await page.mouse.wheel(0, 200);
         await page.waitForTimeout(50);
       }
-      // The browser's own smooth scroll still under way (a headless wheel
-      // moves the page at once, so the test starts one itself), and the
-      // click a frame later, where the button is then, as a reader would:
-      // the scroll must not carry the page off the form afterwards.
-      // Clicking at a position measured before would race the scroll: on a
-      // busy computer the button had moved on (session 61).
+      // One more short turn, and the click in the next frame, where the
+      // button is then, as a reader would: nothing may carry the page off
+      // the form afterwards. Headless Chromium moves the page at once on a
+      // wheel and has no smooth scroll to race (scrollBy with "smooth" did
+      // not move it within two frames, session 77): the glide Lenis made
+      // is gone with Lenis, and a real smooth scroll of the browser stops
+      // by itself when the jump scrolls. Clicking at a position measured
+      // before would race the scroll: on a busy computer the button had
+      // moved on (session 61).
+      await page.mouse.wheel(0, 40);
       const clicked = await button.evaluate(
         (link: HTMLElement) =>
           new Promise<string>((resolve) => {
-            const before = window.scrollY;
-            window.scrollBy({ top: 120, behavior: "smooth" });
             requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                const { top, bottom } = link.getBoundingClientRect();
-                if (window.scrollY === before) resolve("the page stood still");
-                else if (top < 0 || bottom > window.innerHeight)
-                  resolve("the button was off screen");
-                else {
-                  link.click();
-                  resolve("clicked while the page moved");
-                }
-              });
+              const { top, bottom } = link.getBoundingClientRect();
+              if (top < 0 || bottom > window.innerHeight)
+                resolve("the button was off screen");
+              else {
+                link.click();
+                resolve("clicked right after the wheel");
+              }
             });
           }),
       );
-      expect(clicked).toBe("clicked while the page moved");
+      expect(clicked).toBe("clicked right after the wheel");
 
       await expectLandedOn(page, "#bewerben");
       // Nothing carries the page away afterwards.

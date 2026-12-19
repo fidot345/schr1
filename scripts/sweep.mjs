@@ -319,7 +319,10 @@ function lookAtPage() {
     scene: section
       ? {
           canvas: section.querySelectorAll("canvas").length,
-          pinned: document.querySelectorAll(".pin-spacer").length,
+          // The runs the browser holds the panel over (sticky, session 77).
+          pinned: [...document.querySelectorAll("[data-scene-run]")].filter(
+            (run) => run.getClientRects().length > 0,
+          ).length,
           captions: section.querySelectorAll("ol > li").length,
           marked: section.querySelectorAll("[aria-current]").length,
         }
