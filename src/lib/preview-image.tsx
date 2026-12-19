@@ -6,11 +6,13 @@ import { THEME_COLORS } from "./theme-colors";
 
 /*
  * The preview image for messengers and social networks, 1200 x 630, as in
- * BRIEF.md section 5: drawn by code (next/og) in the site's colors, with
- * Zilla Slab from a local file (src/assets/fonts, SIL Open Font License).
- * The logo row from the header on Papier, the page's title and a line
- * under it, along the bottom a board of oak (the wood of the pictures drawn
- * in code, docs/css-visuals-analysis.md 3.7) on a Tannengrün strip.
+ * BRIEF.md section 5, in «Werkstatt im Licht» (session 77, decision 12):
+ * drawn by code (next/og) in the site's colors, with Albert Sans from local
+ * files (src/assets/fonts, SIL Open Font License; next/og reads TrueType,
+ * not the woff2 of next/font). The logo row on Papier, the page's title
+ * large and light (300), a line under it, and along the bottom the look's
+ * signature detail, the dimension line: a thin line with a tick at each
+ * end, in Tannengrün.
  */
 
 /**
@@ -22,43 +24,28 @@ export const PREVIEW_COLORS = {
   graphit: THEME_COLORS.graphit,
   schiefer: THEME_COLORS.schiefer,
   tannengruen: THEME_COLORS.tannengruen,
-  moos: THEME_COLORS.moos,
-  "holz-hell": THEME_COLORS["holz-hell"],
-  holz: THEME_COLORS.holz,
-  "holz-dunkel": THEME_COLORS["holz-dunkel"],
+  linie: THEME_COLORS.linie,
 } as const;
 
-/** The one radius of the design, --radius: 4px. */
-const RADIUS = 4;
+/** The dimension line along the bottom: its line, and the ticks at its ends. */
+const LINE_BOTTOM = 72;
+const TICK = 18;
 
-const GREEN_STRIP = 24;
-const BOARD = 32;
+const FONT_FAMILY = "Albert Sans";
 
-/**
- * Grain along the board: thin dark lines and wider light ones, slightly
- * slanted. Satori has no color-mix(), so the lines take the token colors
- * as they are.
- */
-const GRAIN = [
-  `repeating-linear-gradient(178deg, transparent 0px, transparent 7px, ${PREVIEW_COLORS["holz-dunkel"]} 7px, ${PREVIEW_COLORS["holz-dunkel"]} 8px, transparent 8px, transparent 11px)`,
-  `repeating-linear-gradient(179deg, transparent 0px, transparent 13px, ${PREVIEW_COLORS["holz-hell"]} 13px, ${PREVIEW_COLORS["holz-hell"]} 17px, transparent 17px, transparent 29px)`,
-].join(", ");
-
-const FONT_FAMILY = "Zilla Slab";
-
-const SEMI_BOLD_PATH = path.join(
+const LIGHT_PATH = path.join(
   process.cwd(),
   "src",
   "assets",
   "fonts",
-  "ZillaSlab-SemiBold.ttf",
+  "AlbertSans-Light.ttf",
 );
-const BOLD_PATH = path.join(
+const MEDIUM_PATH = path.join(
   process.cwd(),
   "src",
   "assets",
   "fonts",
-  "ZillaSlab-Bold.ttf",
+  "AlbertSans-Medium.ttf",
 );
 /** The mark of the logo, the same file as the favicon's (src/app/favicon.ico/route.ts). */
 const MARK_PATH = path.join(process.cwd(), "public", "images", "logo-mark.svg");
@@ -68,8 +55,8 @@ const MARK_HEIGHT = 68;
 const MARK_WIDTH = Math.round((MARK_HEIGHT * 30) / 34);
 
 type Assets = {
-  semiBold: Buffer;
-  bold: Buffer;
+  light: Buffer;
+  medium: Buffer;
   /** The mark as a data URL. */
   mark: string;
 };
@@ -79,13 +66,13 @@ let assets: Promise<Assets> | undefined;
 /** Fonts and mark, read once per server; a failed read is tried again next time. */
 const loadAssets = (): Promise<Assets> => {
   assets ??= Promise.all([
-    readFile(SEMI_BOLD_PATH),
-    readFile(BOLD_PATH),
+    readFile(LIGHT_PATH),
+    readFile(MEDIUM_PATH),
     readFile(MARK_PATH, "base64"),
   ]).then(
-    ([semiBold, bold, mark]) => ({
-      semiBold,
-      bold,
+    ([light, medium, mark]) => ({
+      light,
+      medium,
       mark: `data:image/svg+xml;base64,${mark}`,
     }),
     (error: unknown) => {
@@ -115,10 +102,10 @@ function Preview({
         gap: 32,
         width: "100%",
         height: "100%",
-        padding: `56px 80px ${GREEN_STRIP + BOARD + 40}px`,
+        padding: `56px 80px ${LINE_BOTTOM + 56}px`,
         backgroundColor: PREVIEW_COLORS.papier,
         fontFamily: FONT_FAMILY,
-        fontWeight: 600,
+        fontWeight: 500,
         position: "relative",
       }}
     >
@@ -155,11 +142,9 @@ function Preview({
             style={{
               display: "flex",
               alignSelf: "flex-start",
-              padding: "8px 20px",
-              borderRadius: RADIUS,
-              backgroundColor: PREVIEW_COLORS.moos,
               color: PREVIEW_COLORS.tannengruen,
               fontSize: 28,
+              letterSpacing: 0.5,
             }}
           >
             {eyebrow}
@@ -170,9 +155,10 @@ function Preview({
             display: "block",
             lineClamp: 3,
             textWrap: "pretty",
-            fontSize: 64,
-            fontWeight: 700,
-            lineHeight: 1.08,
+            fontSize: 72,
+            fontWeight: 300,
+            lineHeight: 1.05,
+            letterSpacing: -2,
             color: PREVIEW_COLORS.graphit,
           }}
         >
@@ -185,6 +171,7 @@ function Preview({
               lineClamp: 2,
               textWrap: "pretty",
               fontSize: 30,
+              fontWeight: 300,
               lineHeight: 1.3,
               color: PREVIEW_COLORS.schiefer,
             }}
@@ -194,27 +181,30 @@ function Preview({
         ) : null}
       </div>
 
+      {/* The dimension line: the line, and a tick at each end. */}
       <div
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: GREEN_STRIP,
-          height: BOARD,
-          backgroundColor: PREVIEW_COLORS.holz,
-          backgroundImage: GRAIN,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: GREEN_STRIP,
+          left: 80,
+          right: 80,
+          bottom: LINE_BOTTOM,
+          height: 2,
           backgroundColor: PREVIEW_COLORS.tannengruen,
         }}
       />
+      {[80, null].map((left) => (
+        <div
+          key={left ?? "right"}
+          style={{
+            position: "absolute",
+            ...(left === null ? { right: 80 } : { left }),
+            bottom: LINE_BOTTOM - TICK / 2 + 1,
+            width: 2,
+            height: TICK,
+            backgroundColor: PREVIEW_COLORS.tannengruen,
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -223,13 +213,13 @@ function Preview({
 export async function previewImageResponse(
   content: PreviewContent,
 ): Promise<ImageResponse> {
-  const { semiBold, bold, mark } = await loadAssets();
+  const { light, medium, mark } = await loadAssets();
 
   return new ImageResponse(<Preview {...content} mark={mark} />, {
     ...PREVIEW_SIZE,
     fonts: [
-      { name: FONT_FAMILY, data: semiBold, weight: 600, style: "normal" },
-      { name: FONT_FAMILY, data: bold, weight: 700, style: "normal" },
+      { name: FONT_FAMILY, data: light, weight: 300, style: "normal" },
+      { name: FONT_FAMILY, data: medium, weight: 500, style: "normal" },
     ],
   });
 }
