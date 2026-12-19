@@ -92,7 +92,8 @@
     "master": "Master craftsman's workshop",
     "principlesTitle": "How we work",
     "teamTitle": "The team",
-    "since": "since {year}"
+    "since": "since {year}",
+    "workshopTitle": "Our workshop"
   },
   "CareersPage": {
     "title": "Careers",

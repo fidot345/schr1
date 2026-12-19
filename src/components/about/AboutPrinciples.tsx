@@ -18,7 +18,8 @@ type AboutPrinciplesProps = {
  * block), then the principles in a row, each over a dimension line with a
  * heading and a line of text. No numbers: the principles have no order
  * (BRIEF.md section 3, "Чего избегаем"). Without principles the band shows
- * the workshop alone.
+ * the workshop alone, named for what it shows: "Unsere Werkstatt" (the
+ * seed has no texts for the principles yet).
  */
 export function AboutPrinciples({ principles }: AboutPrinciplesProps) {
   const t = useTranslations("AboutPage");
@@ -28,7 +29,7 @@ export function AboutPrinciples({ principles }: AboutPrinciplesProps) {
       <Container>
         <SectionHeading
           id="grundsaetze-titel"
-          title={t("principlesTitle")}
+          title={t(principles.length > 0 ? "principlesTitle" : "workshopTitle")}
           dark
           reveal
         />

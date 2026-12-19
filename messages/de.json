@@ -87,7 +87,8 @@
     "master": "Meisterbetrieb",
     "principlesTitle": "So arbeiten wir",
     "teamTitle": "Das Team",
-    "since": "seit {year}"
+    "since": "seit {year}",
+    "workshopTitle": "Unsere Werkstatt"
   },
   "CareersPage": {
     "title": "Karriere",

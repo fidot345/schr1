@@ -489,6 +489,8 @@ describe("AboutPrinciples", () => {
     const empty = render(<AboutPrinciples principles={[]} />);
     expect(photosOf(empty)).toEqual([19]);
     expect(empty).not.toContain("<li");
+    // Named for what it shows, not for principles it has not.
+    expect(headingOf(empty, "grundsaetze-titel")).toBe("Unsere Werkstatt");
   });
 });
 
