@@ -298,12 +298,14 @@ describe("RadioCards", () => {
         "has-checked:border-tannengruen",
         "has-checked:bg-moos",
         "has-checked:px-4.25",
-        "has-checked:font-medium",
         "accent-tannengruen",
         "size-5",
       ]),
     );
     expect(html).toContain("grid-cols-[repeat(auto-fill,minmax(200px,1fr))]");
+    // The chosen text keeps its weight: bold took one more line at the
+    // edge of a card, and the card grew under the click (session 78).
+    expect(html).not.toContain("has-checked:font-medium");
   });
 
   it("gives the first radio the id and ties an error to the group", () => {
