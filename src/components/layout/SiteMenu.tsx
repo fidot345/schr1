@@ -85,6 +85,7 @@ export function SiteMenu({ home, children }: SiteMenuProps) {
       if (!kept) return;
       root.style.overflow = kept.overflow;
       root.style.scrollbarGutter = kept.gutter;
+      delete root.dataset.menuOpen;
       kept = null;
     };
 
@@ -100,9 +101,11 @@ export function SiteMenu({ home, children }: SiteMenuProps) {
         gutter: root.style.scrollbarGutter,
       };
       // The page stands behind the menu; the scrollbar keeps its place, so
-      // nothing moves sideways.
+      // nothing moves sideways, and that place takes the menu's green
+      // (globals.css, html[data-menu-open]).
       root.style.overflow = "hidden";
       root.style.scrollbarGutter = "stable";
+      root.dataset.menuOpen = "";
       closeRef.current?.focus();
     };
 

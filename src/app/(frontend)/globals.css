@@ -622,8 +622,7 @@
    */
   .site-menu {
     inset: 0;
-    /* The whole window, the gutter of the page's scrollbar included. */
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
     max-width: none;
     max-height: none;
@@ -633,6 +632,15 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     color: var(--color-papier);
+    background-color: var(--color-tannengruen);
+  }
+
+  /*
+   * While it is open the page stands, and the place of its scrollbar stays
+   * (scrollbar-gutter, SiteMenu): that place shows the ground of <html>,
+   * green with the menu, so the menu covers the whole window.
+   */
+  html[data-menu-open] {
     background-color: var(--color-tannengruen);
   }
 

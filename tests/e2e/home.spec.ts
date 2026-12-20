@@ -315,6 +315,9 @@ for (const { name, width, height } of [
         .getByRole("button", { name: "Menü", exact: true });
       const menu = page.getByRole("dialog", { name: "Menü" });
       await expect(menu).toBeHidden();
+      const pageWidth = await page.evaluate(
+        () => document.documentElement.clientWidth,
+      );
 
       // Enter opens it; focus moves to "Schließen" and stays inside the menu.
       await menuButton.focus();
@@ -331,12 +334,23 @@ for (const { name, width, height } of [
           menu.evaluate((element) => getComputedStyle(element).opacity),
         )
         .toBe("1");
-      expect(await menu.boundingBox()).toEqual({
+      // The whole window but for the place of the scrollbar, which stays
+      // while the page stands and shows the green of <html>.
+      const box = await menu.boundingBox();
+      expect({ x: box?.x, y: box?.y, height: box?.height }).toEqual({
         x: 0,
         y: 0,
-        width,
         height,
       });
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(
+        Math.min(pageWidth, width - 20),
+      );
+      expect(box?.width ?? 0).toBeLessThanOrEqual(width);
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).backgroundColor,
+        ),
+      ).toBe("rgb(31, 69, 55)");
       expect(
         await menu.evaluate(
           (element) => getComputedStyle(element).backgroundColor,
@@ -401,6 +415,11 @@ for (const { name, width, height } of [
       expect(
         await page.evaluate(() => document.documentElement.style.overflow),
       ).toBe("");
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).backgroundColor,
+        ),
+      ).not.toBe("rgb(31, 69, 55)");
 
       // Space opens it again, Enter on "Schließen" closes it.
       await page.keyboard.press("Space");
