@@ -26,6 +26,8 @@ const COLORS = {
   "feldrand-nacht": "#6E655B",
   tannengruen: "#1F4537",
   "tannengruen-dunkel": "#15332A",
+  salbei: "#B9C4BC",
+  "linie-gruen": "#3D6052",
   moos: "#ECE8DF",
   fehler: "#B42318",
 } as const;
@@ -55,7 +57,7 @@ const TEXT_SCALE = {
 } as const;
 
 describe("design tokens (docs/upgrade-brief.md, the look)", () => {
-  it("resets the default Tailwind palette and has exactly the 14 colors", () => {
+  it("resets the default Tailwind palette and has exactly the 16 colors", () => {
     expect(declaration("--color-\\*")).toBe("initial");
     const names = [...css.matchAll(/^\s*--color-([a-z-]+):/gm)].map(
       (match) => match[1],

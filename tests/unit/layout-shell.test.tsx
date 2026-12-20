@@ -217,9 +217,10 @@ describe("Header", () => {
       /<a href="\/anfrage" class="[^"]*min-h-12[^"]*">/,
     );
     expect(button).not.toBe("");
-    // Filled with the ink of the bar: paper over the first screen.
+    // Filled with the action colour of the bar: Tannengrün on paper,
+    // paper over the first screen (decision 15).
     expect(classesOf(button)).toEqual(
-      expect.arrayContaining(["bg-(--bar-ink)", "text-(--bar-ground)"]),
+      expect.arrayContaining(["bg-(--bar-action)", "text-(--bar-action-ink)"]),
     );
     expect(html).toMatch(/>Projekt anfragen<\/a>/);
   });
@@ -424,7 +425,7 @@ describe("MobileActionBar", () => {
     const html = renderOn("/");
     const link = openingTag(html, /<a href="\/anfrage"[^>]*>/);
     expect(classesOf(link)).toEqual(
-      expect.arrayContaining(["bg-graphit", "text-papier", "w-full"]),
+      expect.arrayContaining(["bg-tannengruen", "text-papier", "w-full"]),
     );
     expect(html).toMatch(/>Anfrage<\/a>/);
   });
@@ -503,12 +504,13 @@ describe("Footer", () => {
     />,
   );
 
-  it("is a Nacht band with Stein text, 15px, and a light focus ring", () => {
+  it("is a Tannengrün band with Salbei text, 15px, and a light focus ring", () => {
     const footer = openingTag(html, /^<footer [^>]*>/);
     expect(classesOf(footer)).toEqual(
       expect.arrayContaining([
-        "bg-nacht",
-        "text-stein",
+        // Decision 15 (session 79): on the green, not on Nacht.
+        "bg-tannengruen",
+        "text-salbei",
         "text-small",
         "focus-ring-light",
         "pt-20",
@@ -580,8 +582,8 @@ describe("Footer", () => {
     }
   });
 
-  it("ends with the concept note and the legal pages under a line of the dark bands", () => {
-    expect(html).toContain("border-t border-linie-nacht");
+  it("ends with the concept note and the legal pages under a line of the green", () => {
+    expect(html).toContain("border-t border-linie-gruen");
     expect(html).toContain(
       "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.",
     );
@@ -590,13 +592,13 @@ describe("Footer", () => {
     expect(html).toMatch(/<a href="\/datenschutz"[^>]*>Datenschutz<\/a>/);
   });
 
-  it("makes every link Stein with a Papier hover, as high as its line", () => {
+  it("makes every link Salbei with a Papier hover, as high as its line", () => {
     const links = [...html.matchAll(/<a [^>]*>/g)].map((match) => match[0]);
     expect(links.length).toBeGreaterThanOrEqual(9);
     for (const link of links) {
       expect(classesOf(link)).toEqual(
         expect.arrayContaining([
-          "text-stein",
+          "text-salbei",
           "hover:text-papier",
           "inline-block",
         ]),

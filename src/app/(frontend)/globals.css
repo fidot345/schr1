@@ -50,8 +50,11 @@
    * Papier). Nacht is the dark band of the workshop, with Papier for its
    * text, Stein for its second text, Linie Nacht for its dividers and
    * Feldrand Nacht for the border of a field on it. Tannengrün is the one
-   * accent: links, focus, the dimension line, the logo. Never on Nacht
-   * (1.7:1), never a band. Moos is the quiet ground of a note.
+   * accent: links, focus, the dimension line, the logo, and since decision
+   * 15 (session 79) the ground of the primary buttons, of the footer and of
+   * the open menu, with Papier for text (9.7:1), Salbei for the second text
+   * (6.0:1) and Linie Grün for dividers. Never on Nacht (1.7:1): the dark
+   * bands of the workshop keep no green. Moos is the quiet ground of a note.
    */
   --color-*: initial;
   --color-papier: #f6f4ef;
@@ -66,6 +69,8 @@
   --color-feldrand-nacht: #6e655b;
   --color-tannengruen: #1f4537;
   --color-tannengruen-dunkel: #15332a;
+  --color-salbei: #b9c4bc;
+  --color-linie-gruen: #3d6052;
   --color-moos: #ece8df;
   --color-fehler: #b42318;
   /*
@@ -419,6 +424,11 @@
   --bar-muted: var(--color-schiefer);
   --bar-accent: var(--color-tannengruen);
   --bar-ground: var(--color-papier);
+  /* The request button: Tannengrün on paper (decision 15). */
+  --bar-action: var(--color-tannengruen);
+  --bar-action-ink: var(--color-papier);
+  --bar-action-hover: var(--color-tannengruen-dunkel);
+  --bar-action-hover-ink: var(--color-papier);
 }
 
 @utility bar-over {
@@ -426,6 +436,11 @@
   --bar-muted: var(--color-stein);
   --bar-accent: var(--color-papier);
   --bar-ground: var(--color-nacht);
+  /* Paper over the dark first screen: no green on the dark. */
+  --bar-action: var(--color-papier);
+  --bar-action-ink: var(--color-graphit);
+  --bar-action-hover: var(--color-tannengruen);
+  --bar-action-hover-ink: var(--color-papier);
 }
 
 /*

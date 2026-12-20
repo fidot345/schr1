@@ -49,7 +49,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 describe("Button", () => {
-  it("is a primary 52px button, filled with ink, by default and never submits by accident", () => {
+  it("is a primary 52px button, filled with Tannengrün, by default and never submits by accident", () => {
     const html = render(<Button>Projekt anfragen</Button>);
 
     expect(html).toMatch(/^<button type="button"/);
@@ -57,11 +57,12 @@ describe("Button", () => {
       expect.arrayContaining([
         "min-h-13",
         "px-7",
-        "border-graphit",
-        "bg-graphit",
+        // Decision 15 (session 79): the main action is green, with paper
+        // text (filled ink until then); the darker green answers the mouse.
+        "border-tannengruen",
+        "bg-tannengruen",
         "text-papier",
-        // Tannengrün is the answer to the mouse, not the colour at rest.
-        "hover:bg-tannengruen",
+        "hover:bg-tannengruen-dunkel",
         "text-label",
       ]),
     );
@@ -106,7 +107,9 @@ describe("Button", () => {
     expect(
       classesOf(render(<Button variant="bar">Projekt anfragen</Button>)),
     ).toEqual(
-      expect.arrayContaining(["bg-(--bar-ink)", "text-(--bar-ground)"]),
+      // The action colours of the bar: green on paper, paper over the
+      // dark first screen (decision 15).
+      expect.arrayContaining(["bg-(--bar-action)", "text-(--bar-action-ink)"]),
     );
   });
 

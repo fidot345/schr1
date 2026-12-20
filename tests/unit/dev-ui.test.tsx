@@ -85,9 +85,10 @@ describe("/dev/ui", () => {
       const hexes = [...css.matchAll(/--color-[a-z-]+: (#[0-9a-f]{6});/g)].map(
         (match) => match[1].toUpperCase(),
       );
-      // Ten colors of the light pages and four of the dark bands; the four
-      // wood colors went with the drawings in session 78.
-      expect(hexes).toHaveLength(14);
+      // Ten colors of the light pages, four of the dark bands and two of
+      // the green (decision 15, session 79); the four wood colors went with
+      // the drawings in session 78.
+      expect(hexes).toHaveLength(16);
       for (const hex of hexes) {
         expect(html).toContain(`>${hex}</p>`);
       }

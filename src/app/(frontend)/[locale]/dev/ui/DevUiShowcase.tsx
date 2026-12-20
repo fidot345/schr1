@@ -62,6 +62,8 @@ const COLORS: readonly ColorSwatch[] = [
     hex: "#15332A",
     swatchClass: "bg-tannengruen-dunkel",
   },
+  { name: "Salbei", hex: "#B9C4BC", swatchClass: "bg-salbei" },
+  { name: "Linie Grün", hex: "#3D6052", swatchClass: "bg-linie-gruen" },
   { name: "Moos", hex: "#ECE8DF", swatchClass: "bg-moos" },
   { name: "Fehler", hex: "#B42318", swatchClass: "bg-fehler" },
 ];
