@@ -1,5 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { followMenuLink } from "./support/menu";
 import {
   axeViolations,
   openAndScroll,
@@ -290,10 +291,10 @@ test.describe("language switch on a project page at 1440 px", () => {
 
   test("goes to the same project with the other slug", async ({ page }) => {
     await page.goto("/referenzen/wohnkueche-in-eiche");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/projects\/open-plan-kitchen-in-oak$/);
 
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/referenzen\/wohnkueche-in-eiche$/);
   });
 });
@@ -327,10 +328,15 @@ test.describe("a project page", () => {
     ).toBeVisible();
     // The projects are a circle: before the first one comes the last.
     const more = page.getByRole("region", { name: "Weitere Referenzen" });
-    await expect(more.getByRole("link")).toHaveCount(2);
-    await expect(more.getByRole("link").first()).toContainText(
-      "Badmöbel aus Massivholz",
-    );
+    await expect(more.getByRole("listitem").getByRole("link")).toHaveCount(2);
+    await expect(
+      more.getByRole("listitem").getByRole("link").first(),
+    ).toContainText("Badmöbel aus Massivholz");
+    // And the way to all projects in its head (decision 15: the band at the
+    // foot of the page went).
+    await expect(
+      more.getByRole("link", { name: "Alle Referenzen ansehen" }),
+    ).toHaveAttribute("href", "/referenzen");
   });
 });
 
@@ -382,7 +388,8 @@ test.describe("more projects on a project page", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
       const more = page.getByRole("region", { name: region });
-      const links = more.getByRole("link");
+      // The cards; the way to all projects stands in the head (decision 15).
+      const links = more.getByRole("listitem").getByRole("link");
       await expect(links).toHaveCount(labels.length);
       for (const [index, label] of labels.entries()) {
         await expect(links.nth(index)).toContainText(label);

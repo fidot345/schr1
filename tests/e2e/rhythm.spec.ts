@@ -29,6 +29,12 @@ const INNER_PAGES = [
 ] as const;
 
 /**
+ * The sections of the page: in <main>, inside the element that changes
+ * with the page (PageChange, decision 15, session 79).
+ */
+const PAGE_SECTIONS = "main > section, main [data-page-change] > section";
+
+/**
  * Opens a page without motion, so every box is where it stays. On the home
  * page the still picture takes the place of the 3D panel as the page comes
  * to life: the panel it replaces has no box to measure any more.
@@ -40,7 +46,7 @@ async function openAtRest(page: Page, path: string) {
   await expect
     .poll(() =>
       page
-        .locator("main > section")
+        .locator(PAGE_SECTIONS)
         .evaluateAll((sections) =>
           sections.every((section) => getComputedStyle(section).display !== ""),
         ),
@@ -58,7 +64,11 @@ async function openAtRest(page: Page, path: string) {
  */
 const sectionSpaces = (page: Page) =>
   page.evaluate(() => {
-    const sections = [...document.querySelectorAll("main > section")];
+    const sections = [
+      ...document.querySelectorAll(
+        "main > section, main [data-page-change] > section",
+      ),
+    ];
     return sections.slice(1).map((section, index) => {
       const style = getComputedStyle(section);
       const isBand = (element: Element) => element.hasAttribute("data-band");
@@ -146,18 +156,25 @@ test.describe("the rhythm at 1440 px", () => {
     });
   }
 
-  test("the request band uses both halves of the row", async ({ page }) => {
+  test("the footer uses both halves of the row: the pages on the left, the contact and the request on the right", async ({
+    page,
+  }) => {
+    // Until session 79 the band «Erzählen Sie uns von Ihrem Projekt» at the
+    // foot of the pages had the request on the right half; the footer asks
+    // for the project since decision 15.
     await openAtRest(page, "/referenzen");
-    const band = page.getByRole("region", {
-      name: "Erzählen Sie uns von Ihrem Projekt",
-    });
-    const title = await band.getByRole("heading").boundingBox();
-    const button = await band
+    const footer = page.locator("body > footer");
+    const pages = await footer
+      .getByRole("navigation", { name: "Seiten" })
+      .boundingBox();
+    const request = await footer
       .getByRole("link", { name: "Projekt anfragen" })
       .boundingBox();
+    const contact = await footer.getByText("85999 Wendelfing").boundingBox();
 
-    expect(title?.x).toBeLessThan(DESKTOP.width / 2);
-    expect(button?.x).toBeGreaterThan(DESKTOP.width / 2);
+    expect(pages?.x).toBeLessThan(DESKTOP.width / 2);
+    expect(request?.x).toBeGreaterThan(DESKTOP.width / 2);
+    expect(contact?.x).toBeGreaterThan(DESKTOP.width / 2);
   });
 });
 

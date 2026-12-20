@@ -1,3 +1,4 @@
+import { followMenuLink } from "./support/menu";
 import {
   axeViolations,
   openAndScroll,
@@ -293,8 +294,11 @@ test.describe("the imprint", () => {
     const headingBox = await headings.first().boundingBox();
     expect(noteBox?.y).toBeLessThan(headingBox?.y ?? 0);
 
+    // In <main>: the menu (decision 15) has the address in its last line too.
     await expect(
-      page.getByText("Werkstattweg 4, 85999 Wendelfing", { exact: true }),
+      page
+        .locator("main")
+        .getByText("Werkstattweg 4, 85999 Wendelfing", { exact: true }),
     ).toBeVisible();
   });
 
@@ -503,10 +507,10 @@ test.describe("language switch at 1440 px", () => {
   ] as const) {
     test(`${de} and ${en} switch to each other`, async ({ page }) => {
       await page.goto(de);
-      await page.getByRole("link", { name: "EN – English" }).click();
+      await followMenuLink(page, "EN – English");
       await expect(page).toHaveURL(new RegExp(`${en}$`));
 
-      await page.getByRole("link", { name: "DE – Deutsch" }).click();
+      await followMenuLink(page, "DE – Deutsch");
       await expect(page).toHaveURL(new RegExp(`${de}$`));
     });
   }
@@ -537,7 +541,7 @@ test.describe("language switch at 1440 px", () => {
           failed.push(`${response.status()} ${pathname}`);
         }
       });
-      await page.getByRole("link", { name: back }).click();
+      await followMenuLink(page, back);
       await expect(page).toHaveURL(to);
       // Long enough for a loop to show: it made hundreds of requests a second.
       await page.waitForTimeout(2000);
@@ -551,10 +555,7 @@ test.describe("language switch at 1440 px", () => {
         from === "/en"
           ? (["Leistungen", /\/leistungen$/, "Leistungen"] as const)
           : (["Services", /\/en\/services$/, "Services"] as const);
-      await page
-        .locator("body > header nav")
-        .getByRole("link", { name, exact: true })
-        .click();
+      await followMenuLink(page, name);
       await expect(page).toHaveURL(address);
       await expect(page.locator("h1")).toHaveText(title);
       expect(failed).toEqual([]);
@@ -565,11 +566,11 @@ test.describe("language switch at 1440 px", () => {
     page,
   }) => {
     await page.goto("/gibt-es-nicht");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en$/);
 
     await page.goto("/en/nothing-here");
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/:\d+\/$/);
   });
 });

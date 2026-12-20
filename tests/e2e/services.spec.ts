@@ -1,5 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { followMenuLink } from "./support/menu";
 import {
   axeViolations,
   openAndScroll,
@@ -185,10 +186,10 @@ test.describe("language switch on a service page at 1440 px", () => {
 
   test("goes to the same service with the other slug", async ({ page }) => {
     await page.goto("/leistungen/kuechen");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/services\/kitchens$/);
 
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/leistungen\/kuechen$/);
   });
 });

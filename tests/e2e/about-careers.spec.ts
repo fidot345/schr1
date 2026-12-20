@@ -1,5 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { followMenuLink } from "./support/menu";
 import {
   axeViolations,
   openAndScroll,
@@ -229,7 +230,9 @@ test.describe("the about page", () => {
     await page.goto("/ueber-uns");
 
     await page
-      .getByRole("region", { name: "Erzählen Sie uns von Ihrem Projekt" })
+      // The head of the team since decision 15 (the band at the foot of
+      // the page went).
+      .getByRole("region", { name: "Das Team" })
       .getByRole("link", { name: "Offene Stellen ansehen" })
       .click();
     await expect(page).toHaveURL(/\/karriere$/);
@@ -469,12 +472,12 @@ test.describe("language switch at 1440 px", () => {
 
   test("goes to the same job with the other slug", async ({ page }) => {
     await page.goto("/karriere/schreiner");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/careers\/joiner$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Joiner/);
 
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/karriere\/schreiner$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -484,15 +487,15 @@ test.describe("language switch at 1440 px", () => {
 
   test("keeps the apprenticeship and the other two pages", async ({ page }) => {
     await page.goto("/en/careers/apprenticeship-joiner");
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/karriere\/ausbildung-schreiner$/);
 
     await page.goto("/karriere");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/careers$/);
 
     await page.goto("/ueber-uns");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/about$/);
   });
 });
