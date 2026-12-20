@@ -16,10 +16,18 @@ import { LAB_PARAM, type LabChoice, labChoice, writeLab } from "@/lib/perf-lab";
 const RULES = {
   // No layer kept ready for a block that waits to appear.
   layers: "[data-motion], [data-motion] * { will-change: auto !important; }",
+  // A photograph stands where it is, seen in full: it does not appear.
+  photos:
+    '[data-motion="open"] .photo-clip { opacity: 1 !important; animation: none !important; will-change: auto !important; }',
 } as const;
 
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
-const FLAGS = ["reveal", "hover", "layers"] as const;
+const FLAGS = ["reveal", "hover", "layers", "photos"] as const;
+
+/** What the two sides of a switch are called, where "on" and "off" say too little. */
+const SIDES: Partial<Record<(typeof FLAGS)[number], [string, string]>> = {
+  photos: ["fade", "none"],
+};
 
 /** The address of this page with `choice` in it. */
 function addressOf(choice: LabChoice): string {
@@ -81,8 +89,13 @@ export function PerfLab() {
 
   useEffect(() => {
     if (!choice) return;
-    const rules = choice.layers ? "" : RULES.layers;
-    if (!rules.trim()) return;
+    const rules = [
+      choice.layers ? "" : RULES.layers,
+      choice.photos ? "" : RULES.photos,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    if (!rules) return;
     const style = document.createElement("style");
     style.textContent = rules;
     document.head.append(style);
@@ -126,12 +139,12 @@ export function PerfLab() {
             <div key={flag} className="flex flex-wrap items-center gap-1">
               <span className="w-16">{flag}</span>
               <Option
-                label="on"
+                label={SIDES[flag]?.[0] ?? "on"}
                 chosen={choice[flag]}
                 onChoose={() => choose({ [flag]: true })}
               />
               <Option
-                label="off"
+                label={SIDES[flag]?.[1] ?? "off"}
                 chosen={!choice[flag]}
                 onChoose={() => choose({ [flag]: false })}
               />

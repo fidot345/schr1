@@ -30,8 +30,10 @@ type PhotoProps = {
    */
   first?: boolean;
   /**
-   * The photo opens once as it comes into the window (src/lib/motion.ts,
-   * "open"). Not for a photo in a card: there the card opens.
+   * The photo appears once as it comes into the window, by its opacity
+   * alone (src/lib/motion.ts, "open"; decision 16). Not for a photo in a
+   * card: there the card does it. And not for the photo of a first
+   * screen, which stands from the first frame.
    */
   opens?: boolean;
   /** On a dark band: the ground of the frame is dark, too. */

@@ -553,7 +553,7 @@
       }
     },
     "photos": {
-      "note": "A photo stands in a frame of a fixed shape. The first time it comes into the window it opens from below; under the mouse it comes a little closer in a card.",
+      "note": "A photo stands in a frame of a fixed shape. The first time it comes into the window it fades in briefly; under the mouse it comes a little closer in a card.",
       "wide": "Wide 3:2",
       "upright": "Upright 4:5",
       "dark": "On a dark band",

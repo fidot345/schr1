@@ -80,9 +80,9 @@ describe("motion on a page", () => {
       .map(([, selector]) => selector.trim())
       .filter((selector) => selector !== "from");
 
-    // A block, the words of a heading, the two layers of a photo and what
-    // stands under it.
-    expect(hiding).toHaveLength(5);
+    // A block, the words of a heading, and a photo with what stands under
+    // it (decision 16: a photo waits unseen, it is not behind a mask).
+    expect(hiding).toHaveLength(3);
     for (const selector of hiding.flatMap((group) => group.split(","))) {
       expect(selector).toContain('[data-motion-state="waiting"]');
     }
@@ -189,7 +189,6 @@ describe("motion on a page", () => {
       "--motion-rise",
       "--motion-line-delay",
       "--motion-open",
-      "--motion-settle",
       "--motion-follow",
       "--motion-follow-delay",
       "--motion-arrive",
@@ -209,11 +208,14 @@ describe("motion on a page", () => {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace("@media (width >= 48rem)", "");
     expect(rules).not.toMatch(/\d(px|rem|em|ms|s|vh)/);
-    // A share of its own size is no setting: a line or a photo starts
-    // wholly behind its mask — a line further, 135 % since decision 16:
-    // the dots of Ä, Ö and Ü stand above the line's box in Big Shoulders
-    // and showed under the mask at the 115 % of Albert Sans.
-    expect(new Set(rules.match(/\d+%/g))).toEqual(new Set(["100%", "135%"]));
+    // A share of its own size is no setting: a line starts wholly behind
+    // its mask — 135 % since decision 16: the dots of Ä, Ö and Ü stand
+    // above the line's box in Big Shoulders and showed under the mask at
+    // the 115 % of Albert Sans. A photo has no mask any more (decision
+    // 16), so its 100 % went.
+    expect(new Set(rules.match(/\d+%/g))).toEqual(new Set(["135%"]));
+    // The scale a picture settled from went with the opening.
+    expect(css).not.toContain("--motion-settle");
     expect(rules).not.toMatch(/cubic-bezier/);
   });
 
@@ -226,13 +228,16 @@ describe("motion on a page", () => {
     const duration = Number.parseFloat(token("--motion-duration"));
     expect(duration).toBeGreaterThanOrEqual(500);
     expect(duration).toBeLessThanOrEqual(700);
-    // A line of a heading and a photograph come from behind a mask and
-    // take longer for it, but not long (Fedor's decision 11).
-    for (const name of ["--motion-rise", "--motion-open"]) {
-      expect(token(name)).toMatch(/^\d+ms$/);
-      expect(Number.parseFloat(token(name))).toBeGreaterThan(duration);
-      expect(Number.parseFloat(token(name))).toBeLessThanOrEqual(1200);
-    }
+    // A line of a heading comes from behind a mask and takes longer for
+    // it, but not long (Fedor's decision 11).
+    expect(token("--motion-rise")).toMatch(/^\d+ms$/);
+    expect(Number.parseFloat(token("--motion-rise"))).toBeGreaterThan(duration);
+    expect(Number.parseFloat(token("--motion-rise"))).toBeLessThanOrEqual(1200);
+    // A photograph only appears, and quickly: 300 ms at most (decision 16;
+    // it opened from behind a mask in 1100 ms before).
+    expect(token("--motion-open")).toMatch(/^\d+ms$/);
+    expect(Number.parseFloat(token("--motion-open"))).toBeGreaterThan(0);
+    expect(Number.parseFloat(token("--motion-open"))).toBeLessThanOrEqual(300);
 
     expect(token("--motion-shift")).toMatch(/rem$/);
     expect(px("--motion-shift")).toBeGreaterThanOrEqual(16);
@@ -320,17 +325,64 @@ describe("motion on a page", () => {
   });
 });
 
-describe("a photograph that opens", () => {
-  it("settles in a card and by itself: the rule goes by the layer inside the photo", () => {
-    // Review of session 75: the rule asked for a .photo inside the block
-    // that opens, and a photo that opens by itself is that block.
-    const settles = [...css.matchAll(/([^{}]+)\{[^{}]*motion-settle[^{}]*\}/g)]
-      .map(([, selector]) => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim())
-      .filter((selector) => selector.includes("data-motion"));
+describe("a photograph that appears (decision 16, session 80)", () => {
+  /** The rules of the motion for a block whose photo appears. */
+  const rules = [
+    ...motionCss
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ]
+    .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+    .filter(({ selector }) => selector.includes('[data-motion="open"]'));
 
-    expect(settles).toEqual([
-      '[data-motion="open"][data-motion-state="appearing"] .photo-inner img',
+  it("appears by its opacity alone, once: no mask, no shift, no scale", () => {
+    // It opened from the bottom by two transforms, its picture settling
+    // from a scale, until session 80.
+    expect(motionCss).toMatch(
+      /@keyframes motion-open \{\s*from \{\s*opacity: 0;\s*\}\s*\}/,
+    );
+    expect(css).not.toMatch(/motion-open-stay|motion-settle/);
+    expect(script).not.toMatch(/motion-open-stay|motion-settle/);
+
+    const photo = rules.filter(({ selector }) => selector.includes(".photo"));
+    expect(photo.length).toBeGreaterThan(0);
+    for (const { selector, body } of photo) {
+      expect(body, selector).not.toMatch(
+        /transform|translate|scale|rotate|clip-path|mask|inset/,
+      );
+    }
+    // One animation, on the layer inside the photo: so it goes for a photo
+    // in a card and for a photo that is the block itself (review of
+    // session 75). Filled only backwards: nothing of it stays.
+    const appearing = photo.filter(({ body }) => body.includes("animation:"));
+    expect(appearing.map(({ selector }) => selector)).toEqual([
+      '[data-motion="open"][data-motion-state="appearing"] .photo-clip',
     ]);
+    expect(appearing[0]?.body.replace(/\s+/g, " ")).toContain(
+      "animation: motion-open var(--motion-open) ease-out calc(var(--motion-index, 0) * var(--motion-delay)) backwards;",
+    );
+    // It waits unseen, in its place.
+    expect(
+      photo.filter(({ selector }) => selector.includes('"waiting"')),
+    ).toEqual([
+      {
+        selector:
+          '[data-motion="open"][data-motion-state="waiting"] .photo-clip,\n    [data-motion="open"][data-motion-state="waiting"] [data-follows]',
+        body: "\n      opacity: 0;\n    ",
+      },
+    ]);
+  });
+
+  it("is never the photo of a first screen: PageIntro and the home page's first screen let theirs stand", () => {
+    for (const file of [
+      "src/components/ui/PageIntro.tsx",
+      "src/components/home/Hero.tsx",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      const photo = source.match(/<Photo\b[^>]*\/>/s)?.[0] ?? "";
+      expect(photo, file).toContain("first");
+      expect(photo, file).not.toMatch(/\bopens\b/);
+    }
   });
 });
 

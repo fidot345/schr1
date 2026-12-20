@@ -553,7 +553,7 @@
       }
     },
     "photos": {
-      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Wenn es zum ersten Mal ins Fenster kommt, öffnet es sich von unten; unter der Maus kommt es in einer Karte etwas näher.",
+      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Wenn es zum ersten Mal ins Fenster kommt, blendet es kurz ein; unter der Maus kommt es in einer Karte etwas näher.",
       "wide": "Quer 3:2",
       "upright": "Hoch 4:5",
       "dark": "Auf dunklem Band",

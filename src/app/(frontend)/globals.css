@@ -194,9 +194,10 @@
    * the clock too: a block in --motion-duration, rising by --motion-shift,
    * each next item of a row --motion-delay later; the lines of a heading
    * from behind their mask in --motion-rise, each next line
-   * --motion-line-delay later; a photograph opens in --motion-open, its
-   * picture settling from --motion-settle, and what stands under it comes
-   * --motion-follow-delay later, rising by --motion-follow. The words of
+   * --motion-line-delay later; a photograph appears in --motion-open, by
+   * its opacity alone (decision 16, session 80: no mask, no shift, no
+   * scale), and what stands under it comes --motion-follow-delay later,
+   * rising by --motion-follow. The words of
    * the first screen's title arrive from --motion-arrive below their line,
    * each --motion-word-delay after the one before. --motion-answer is how
    * long a card, a button or a link takes to answer the mouse.
@@ -205,8 +206,7 @@
   --motion-delay: 80ms;
   --motion-rise: 900ms;
   --motion-line-delay: 110ms;
-  --motion-open: 1100ms;
-  --motion-settle: 1.08;
+  --motion-open: 300ms;
   --motion-follow: 1rem;
   --motion-follow-delay: 300ms;
   --motion-arrive: 0.18em;
@@ -805,9 +805,10 @@
   /*
    * A photograph in its frame (src/components/ui/Photo.tsx): the frame
    * keeps the place and cuts the photo around its focus. Inside it two
-   * parts, one in the other, for the opening of a photo ("Motion on a
-   * page"): .photo-clip is the window that opens, .photo-inner the ground
-   * the photo lies on, Linie until the file is there.
+   * parts, one in the other: .photo-clip is what appears as a photo comes
+   * into the window ("Motion on a page": by its opacity alone), and
+   * .photo-inner the ground the photo lies on, Linie until the file is
+   * there.
    */
   .photo {
     position: relative;
@@ -1115,9 +1116,9 @@
  * stagger:  each child of the element does so, one after the other in a row;
  * each:     each child does so on its own, for items one under the other;
  * lines:    the lines of a heading rise in from behind their mask;
- * open:     the photograph in the block opens, uncovered from the bottom,
- *           with a slight settle in scale; what is marked data-follows in
- *           the block (the text of a card) follows it, appearing.
+ * open:     the photograph in the block appears, by its opacity alone
+ *           (decision 16); what is marked data-follows in the block (the
+ *           text of a card) follows it, appearing.
  *
  * The first screen is only CSS. A block further down appears once and then
  * stays as it is: a script (src/lib/reveal.ts) says where it stands with
@@ -1160,27 +1161,14 @@
 }
 
 /*
- * A photograph opens: its window comes up from one height below and the
- * photo in it goes down by as much, so the photo stands still and the part
- * of it in the window grows. Two transforms: the browser paints nothing
- * anew in a frame of the opening (session 74; a clip-path would be painted
- * in each).
+ * A photograph appears: its opacity alone, in --motion-open, once
+ * (decision 16, session 80). No mask, no shift and no scale: the opening
+ * from the bottom, with its two transforms and the picture that settled,
+ * went. The photo of a first screen does not appear at all, it stands.
  */
 @keyframes motion-open {
   from {
-    transform: translateY(100%);
-  }
-}
-
-@keyframes motion-open-stay {
-  from {
-    transform: translateY(-100%);
-  }
-}
-
-@keyframes motion-settle {
-  from {
-    transform: scale(var(--motion-settle));
+    opacity: 0;
   }
 }
 
@@ -1250,18 +1238,8 @@
         backwards;
     }
 
-    /*
-     * A photograph waits closed: its window one height down, out of the
-     * frame, the photo up by as much.
-     */
-    [data-motion="open"][data-motion-state="waiting"] .photo-clip {
-      transform: translateY(100%);
-    }
-
-    [data-motion="open"][data-motion-state="waiting"] .photo-inner {
-      transform: translateY(-100%);
-    }
-
+    /* A photograph waits unseen, in its place, and so does what follows it. */
+    [data-motion="open"][data-motion-state="waiting"] .photo-clip,
     [data-motion="open"][data-motion-state="waiting"] [data-follows] {
       opacity: 0;
     }
@@ -1273,27 +1251,21 @@
      * blocks further down have none (session 77, docs/review-s76.md П8).
      */
     [data-motion="lines"][data-motion-soon] .word > span,
-    [data-motion="open"][data-motion-soon]
-      :is(.photo-clip, .photo-inner, [data-follows]) {
+    [data-motion="open"][data-motion-soon] [data-follows] {
       will-change: transform;
     }
 
-    [data-motion="open"][data-motion-state="appearing"] .photo-clip {
-      animation: motion-open var(--motion-open) var(--motion-ease)
-        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
-    }
-
-    [data-motion="open"][data-motion-state="appearing"] .photo-inner {
-      animation: motion-open-stay var(--motion-open) var(--motion-ease)
-        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
+    [data-motion="open"][data-motion-soon] .photo-clip {
+      will-change: opacity;
     }
 
     /*
-     * By .photo-inner, not by .photo: a photo that opens by itself is the
-     * block, a photo in a card stands inside it.
+     * By .photo-clip, not by .photo: a photo that appears by itself is the
+     * block, a photo in a card stands inside it. An even fade: the curve
+     * of the other motions is nearly over after a third of its time.
      */
-    [data-motion="open"][data-motion-state="appearing"] .photo-inner img {
-      animation: motion-settle calc(var(--motion-open) * 1.3) var(--motion-ease)
+    [data-motion="open"][data-motion-state="appearing"] .photo-clip {
+      animation: motion-open var(--motion-open) ease-out
         calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
     }
 
@@ -1394,7 +1366,7 @@
     }
 
     [data-motion-state]:is(:focus-visible, :has(:focus-visible))
-      :is(.word > span, .photo-clip, .photo-inner, [data-follows]) {
+      :is(.word > span, .photo-clip, [data-follows]) {
       opacity: 1;
       transform: none;
       animation: none;

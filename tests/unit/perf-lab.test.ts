@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LAB_DEFAULTS,
@@ -74,6 +75,26 @@ describe("the choice in the address", () => {
       hover: false,
     });
     expect(writeLab({ ...LAB_DEFAULTS, hover: false })).toBe("hover-off");
+  });
+
+  it("switches the appearance of the photographs off: the simple one, or none (session 80, decision 16)", () => {
+    // The site has the simple appearance; the measurement of session 81
+    // says whether it stays.
+    expect(LAB_DEFAULTS.photos).toBe(true);
+    expect(readLab("?lab=photos-off")).toEqual({
+      ...LAB_DEFAULTS,
+      photos: false,
+    });
+    expect(writeLab({ ...LAB_DEFAULTS, photos: false })).toBe("photos-off");
+    expect(writeLab({ ...LAB_DEFAULTS, layers: false, photos: false })).toBe(
+      "layers-off.photos-off",
+    );
+    // Off, a photo stands seen in full wherever it is: the panel's rule.
+    const panel = readFileSync("src/components/lab/PerfLab.tsx", "utf8");
+    expect(panel.replace(/\s+/g, " ")).toContain(
+      `photos: '[data-motion="open"] .photo-clip { opacity: 1 !important; animation: none !important; will-change: auto !important; }'`,
+    );
+    expect(panel).toMatch(/photos: \["fade", "none"\]/);
   });
 });
 

@@ -36,6 +36,12 @@ export type LabChoice = {
   scene: "rest" | "once" | "off";
   /** will-change on the blocks that wait to appear. */
   layers: boolean;
+  /**
+   * A photograph appears as it comes into the window, by its opacity in
+   * 300 ms (decision 16, session 80); off, it stands there without
+   * appearing. The measurement of session 81 decides which stays.
+   */
+  photos: boolean;
 };
 
 export const LAB_DEFAULTS: LabChoice = {
@@ -43,12 +49,13 @@ export const LAB_DEFAULTS: LabChoice = {
   hover: true,
   scene: "rest",
   layers: true,
+  photos: true,
 };
 
 /** The name of the choice in the address. */
 export const LAB_PARAM = "lab";
 
-const SWITCHES = ["reveal", "hover", "layers"] as const;
+const SWITCHES = ["reveal", "hover", "layers", "photos"] as const;
 
 /**
  * The choice an address carries: ?lab=reveal-off.layers-off.scene-once.
