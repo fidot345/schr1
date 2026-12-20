@@ -407,7 +407,8 @@
     "menuLabel": "Main menu",
     "menuButton": "Menu",
     "menuClose": "Close",
-    "cta": "Request a project"
+    "cta": "Request a project",
+    "ctaShort": "Request"
   },
   "MobileActionBar": {
     "label": "Quick contact",

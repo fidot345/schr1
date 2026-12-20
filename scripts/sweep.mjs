@@ -28,7 +28,7 @@
  * - the answer of the page itself: 404 for the one missing address, 200 for
  *   every other one;
  * - the language switch: to the same page in the other language and back,
- *   through the phone menu where the header has no switch.
+ *   through the menu, which has the switch at every width (decision 15).
  * The result goes to <out>/sweep.json, the pictures to
  * <out>/<browser>/<size>/<page>.png; a summary is printed for people.
  */
@@ -180,7 +180,7 @@ function lookAtScreen() {
     if (
       !element ||
       element.closest(
-        "[data-sticky-bar], script, style, noscript, .sr-only, [hidden], dialog:not([open])",
+        "[data-sticky-bar], script, style, noscript, .sr-only, [hidden], dialog:not([open]), [popover]:not(:popover-open)",
       )
     ) {
       continue;
@@ -331,22 +331,23 @@ function lookAtPage() {
 }
 
 /** Goes to the same page in the other language and back; says what went wrong. */
-async function switchLanguage(page, path, size) {
+async function switchLanguage(page, path) {
   const target = OTHER_LANGUAGE[path];
   const english = path.startsWith("/en");
   const there = english ? "DE – Deutsch" : "EN – English";
   const back = english ? "EN – English" : "DE – Deutsch";
   const menu = english ? "Menu" : "Menü";
   const problems = [];
+  // The switch is in the menu at every width since decision 15 (session
+  // 79): the menu opens over the whole window from "Menü" of the header.
   const click = async (name, menuName) => {
-    if (size.width < 1280) {
-      await page.getByRole("button", { name: menuName, exact: true }).click();
-      const dialog = page.getByRole("dialog");
-      await dialog.waitFor({ state: "visible", timeout: 5000 });
-      await dialog.getByRole("link", { name }).click();
-    } else {
-      await page.locator("body > header").getByRole("link", { name }).click();
-    }
+    await page
+      .locator("body > header")
+      .getByRole("button", { name: menuName, exact: true })
+      .click();
+    const menu = page.getByRole("dialog");
+    await menu.waitFor({ state: "visible", timeout: 5000 });
+    await menu.getByRole("link", { name }).click();
   };
   try {
     await click(there, menu);
@@ -480,7 +481,7 @@ async function sweepPage(browser, name, size, path) {
       await page.screenshot({ path: result.shot, fullPage: true });
       result.shotOf = await page.evaluate(() => location.pathname);
     }
-    result.languageSwitch = await switchLanguage(page, path, size);
+    result.languageSwitch = await switchLanguage(page, path);
   } catch (error) {
     result.failed = String(error).split("\n")[0];
   }

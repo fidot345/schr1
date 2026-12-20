@@ -298,7 +298,9 @@ describe("motion on a page", () => {
       "src/components/layout/Header.tsx",
       "src/components/layout/LocaleSwitcher.tsx",
       "src/components/layout/MobileActionBar.tsx",
-      "src/components/layout/MobileMenu.tsx",
+      // The menu over the whole window (decision 15): no reveal of its own,
+      // only its 200 ms of opacity as it opens (globals.css, .site-menu).
+      "src/components/layout/SiteMenu.tsx",
       "src/components/layout/SkipLink.tsx",
       "src/components/layout/VacationBanner.tsx",
       "src/components/wardrobe",

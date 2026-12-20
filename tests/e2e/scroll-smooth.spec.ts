@@ -166,13 +166,23 @@ test("no script scrolls the page and no frame loop runs at rest, also after five
   expect(fresh.smoothScrolls).toBe(0);
   expect(fresh.frameLoops).toBe(0);
 
-  const nav = page.getByRole("banner").getByRole("navigation").first();
+  // The pages are in the menu at every width (decision 15, session 79).
+  const menuNav = async () => {
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: "Menü", exact: true })
+      .click();
+    return page
+      .getByRole("dialog", { name: "Menü" })
+      .getByRole("navigation", { name: "Hauptmenü" });
+  };
   for (const [name, path] of [
     ["Leistungen", "/leistungen"],
     ["Referenzen", "/referenzen"],
     ["Über uns", "/ueber-uns"],
     ["Kontakt", "/kontakt"],
   ] as const) {
+    const nav = await menuNav();
     await nav.getByRole("link", { name, exact: true }).click();
     await page.waitForURL(`**${path}`);
     const there = await machinesAtRest(page);

@@ -407,7 +407,8 @@
     "menuLabel": "Hauptmenü",
     "menuButton": "Menü",
     "menuClose": "Schließen",
-    "cta": "Projekt anfragen"
+    "cta": "Projekt anfragen",
+    "ctaShort": "Anfrage"
   },
   "MobileActionBar": {
     "label": "Schnellkontakt",

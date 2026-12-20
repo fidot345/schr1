@@ -43,13 +43,7 @@ export default async function SiteLayout({
         from={vacation?.from}
         to={vacation?.until}
       />
-      <Header
-        companyName={company.name}
-        brandName={company.logoWord}
-        phone={company.phone}
-        openingHours={openingHours}
-        translatedSlugs={translatedSlugs}
-      />
+      <Header company={company} translatedSlugs={translatedSlugs} />
       <main id="main" className="flex-1">
         {children}
       </main>

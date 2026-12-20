@@ -217,6 +217,23 @@ test.describe("forms", () => {
   });
 });
 
+/*
+ * The menu opens over the whole window from "Menü" at every width since
+ * decision 15 (session 79); until then the header of a computer had the
+ * row of links that these tests read.
+ */
+const openMenu = async (page: Page, english = false) => {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: english ? "Menu" : "Menü", exact: true })
+    .click();
+  const menu = page.getByRole("dialog");
+  await expect(menu).toBeVisible();
+  return menu.getByRole("navigation", {
+    name: english ? "Main menu" : "Hauptmenü",
+  });
+};
+
 test.describe("the menu marks the current page", () => {
   for (const [path, name, current] of [
     ["/leistungen", "Leistungen", "page"],
@@ -227,9 +244,7 @@ test.describe("the menu marks the current page", () => {
     test(`${path}: ${name}`, async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await page.goto(path);
-      const menu = page.getByRole("navigation", {
-        name: path.startsWith("/en") ? "Main menu" : "Hauptmenü",
-      });
+      const menu = await openMenu(page, path.startsWith("/en"));
 
       const marked = menu.locator("[aria-current]");
       await expect(marked).toHaveCount(1);
@@ -266,11 +281,12 @@ test.describe("the menu marks the current page", () => {
   }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
-    const menu = page.getByRole("navigation", { name: "Hauptmenü" });
+    const menu = await openMenu(page);
     await expect(menu.locator("[aria-current]")).toHaveCount(0);
 
     await menu.getByRole("link", { name: "Kontakt" }).click();
     await expect(page).toHaveURL(/\/kontakt$/);
-    await expect(menu.locator("[aria-current]")).toHaveText("Kontakt");
+    const again = await openMenu(page);
+    await expect(again.locator("[aria-current]")).toHaveText("Kontakt");
   });
 });

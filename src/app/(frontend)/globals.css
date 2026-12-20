@@ -444,6 +444,22 @@
 }
 
 /*
+ * The colours of the open menu (SiteMenu, decision 15): Tannengrün with
+ * paper text; its request button is paper with green text, Moos under the
+ * mouse.
+ */
+@utility bar-green {
+  --bar-ink: var(--color-papier);
+  --bar-muted: var(--color-salbei);
+  --bar-accent: var(--color-papier);
+  --bar-ground: var(--color-tannengruen);
+  --bar-action: var(--color-papier);
+  --bar-action-ink: var(--color-tannengruen);
+  --bar-action-hover: var(--color-moos);
+  --bar-action-hover-ink: var(--color-tannengruen-dunkel);
+}
+
+/*
  * The company's word across the footer (decision 15, session 79): its size
  * a share of the footer's width (cqi of the @container around it), so
  * TANNRIEDER fills the row at every width. Set once by the width, it does
@@ -587,6 +603,47 @@
 }
 
 @layer components {
+  /*
+   * The menu over the whole window (SiteMenu, a native popover, decision
+   * 15): the browser's popover box laid flat over everything, on
+   * Tannengrün, scrolling on its own. It comes and goes in 200 ms of
+   * opacity (AGENTS.md rule 13: the menu opens in 150 to 300 ms), at once
+   * with reduced motion; at rest it is opaque.
+   */
+  .site-menu {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--color-papier);
+    background-color: var(--color-tannengruen);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu {
+      transition:
+        opacity 200ms ease-out,
+        display 200ms allow-discrete,
+        overlay 200ms allow-discrete;
+    }
+
+    .site-menu:not(:popover-open) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      .site-menu:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+
   /*
    * A photograph in its frame (src/components/ui/Photo.tsx): the frame
    * keeps the place and cuts the photo around its focus. Inside it two

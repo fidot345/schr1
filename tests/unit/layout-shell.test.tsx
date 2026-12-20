@@ -111,21 +111,17 @@ const site = SITE.de;
 
 describe("Header", () => {
   route.pathname = "/";
-  const html = render(
-    <Header
-      companyName={site.company.name}
-      brandName={site.company.logoWord}
-    />,
-  );
+  const html = render(<Header company={site.company} />);
+  /** The menu: the popover that "Menü" opens. */
+  const menuOf = (page: string) => tagWithId(page, "menu");
+  const insideMenu = (page: string) =>
+    page.slice(page.indexOf('<div id="menu"'));
+  const beforeMenu = (page: string) =>
+    page.slice(0, page.indexOf('<div id="menu"'));
 
   it("is a sticky <header> with a Linie line, as high as --header-height", () => {
     route.pathname = "/leistungen";
-    const inner = render(
-      <Header
-        companyName={site.company.name}
-        brandName={site.company.logoWord}
-      />,
-    );
+    const inner = render(<Header company={site.company} />);
     route.pathname = "/";
     const header = openingTag(inner, /<header [^>]*>/);
     expect(classesOf(header)).toEqual(
@@ -167,14 +163,23 @@ describe("Header", () => {
     expect(classesOf(header)).toContain(
       "noscript:[--focus-ring-color:var(--color-tannengruen)]",
     );
-    // What stands in the bar reads the colours of the bar.
-    for (const name of ["ink", "muted", "accent", "ground"]) {
-      expect(css).toMatch(
-        new RegExp(`@utility bar-over \\{[^}]*--bar-${name}:[^}]*\\}`),
-      );
-      expect(css).toMatch(
-        new RegExp(`@utility bar-solid \\{[^}]*--bar-${name}:[^}]*\\}`),
-      );
+    // What stands in the bar reads the colours of the bar, the open menu's
+    // as well (decision 15).
+    for (const name of [
+      "ink",
+      "muted",
+      "accent",
+      "ground",
+      "action",
+      "action-ink",
+      "action-hover",
+      "action-hover-ink",
+    ]) {
+      for (const bar of ["bar-over", "bar-solid", "bar-green"]) {
+        expect(css).toMatch(
+          new RegExp(`@utility ${bar} \\{[^}]*--bar-${name}:[^}]*\\}`),
+        );
+      }
     }
   });
 
@@ -188,16 +193,75 @@ describe("Header", () => {
     expect(html).toMatch(/xl:hidden[^>]*><svg[^>]*width="21"/);
   });
 
-  it("has the main menu of five items in a row from xl", () => {
-    const nav = openingTag(html, /<nav aria-label="Hauptmenü"[^>]*>/);
-    expect(classesOf(nav)).toEqual(
-      expect.arrayContaining(["ml-auto", "hidden", "xl:block"]),
+  it("has the logo, the request button and 'Menü' in its row at every width, and no menu of its own", () => {
+    // Decision 15 (session 79): the pages and the language are in the menu.
+    const row = beforeMenu(html);
+    expect(row).not.toMatch(/<nav /);
+    expect(row).not.toContain("hidden xl:block");
+    const button = openingTag(
+      row,
+      /<a href="\/anfrage" class="[^"]*min-h-12[^"]*">/,
     );
-    const row = html.slice(html.indexOf(nav), html.indexOf("</nav>"));
+    expect(button).not.toBe("");
+    // Filled with the action colour of the bar: Tannengrün on paper,
+    // paper over the first screen (decision 15).
+    expect(classesOf(button)).toEqual(
+      expect.arrayContaining(["bg-(--bar-action)", "text-(--bar-action-ink)"]),
+    );
+    // Said shorter on a phone, as the phone bar says it.
+    expect(row).toMatch(
+      /<span class="sm:hidden">Anfrage<\/span><span class="max-sm:hidden">Projekt anfragen<\/span><\/a>/,
+    );
+    expect(row).toMatch(/<\/svg>Menü<\/button>/);
+  });
+
+  it("opens the menu from 'Menü' as a native popover, without JavaScript", () => {
+    const button = openingTag(html, /<button [^>]*>/);
+    expect(button).toContain('type="button"');
+    // React writes popoverTarget; HTML reads attribute names in any case.
+    expect(button).toMatch(/ popovertarget="menu"/i);
+    expect(button).toContain('aria-controls="menu"');
+    // Unknown on the server: the browser says it for the popover until
+    // the script takes over.
+    expect(button).not.toContain("aria-expanded");
+    expect(classesOf(button)).toEqual(
+      expect.arrayContaining(["min-h-11", "text-(--bar-ink)"]),
+    );
+    expect(classesOf(button)).not.toContain("xl:hidden");
+
+    const menu = menuOf(html);
+    expect(menu).toMatch(/^<div /);
+    expect(menu).toContain('popover="auto"');
+    expect(menu).toContain('role="dialog"');
+    expect(menu).toContain('aria-modal="true"');
+    expect(menu).toContain('aria-label="Menü"');
+    // On Tannengrün at every width, whatever the bar behind it looks like.
+    expect(classesOf(menu)).toEqual(
+      expect.arrayContaining(["site-menu", "bar-green", "focus-ring-light"]),
+    );
+    expect(classesOf(menu)).not.toContain("xl:hidden");
+    // A display class would override the display:none of a closed popover.
+    expect(
+      classesOf(menu).filter((name) =>
+        /^(block|flex|grid|inline|inline-block|inline-flex)$/.test(name),
+      ),
+    ).toEqual([]);
+    expect(css).toMatch(
+      /\.site-menu \{[^}]*background-color: var\(--color-tannengruen\);/,
+    );
+    // "Schließen" closes it the same way.
+    expect(insideMenu(html)).toMatch(
+      /<button type="button"[^>]*popovertarget="menu" popovertargetaction="hide"[^>]*>.*?<\/svg>Schließen<\/button>/i,
+    );
+  });
+
+  it("fills the menu with the pages in the large type, the request button and DE | EN", () => {
+    const menu = insideMenu(html);
+    const nav = menu.slice(menu.indexOf('<nav aria-label="Hauptmenü"'));
     expect(
       [
-        ...row.matchAll(
-          /<a href="([^"]+)"[^>]*><span class="link-line[^"]*">([^<]+)<\/span><\/a>/g,
+        ...nav.matchAll(
+          /<a href="([^"]+)" class="[^"]*text-h1[^"]*"><span class="link-line[^"]*">([^<]+)<\/span><\/a>/g,
         ),
       ].map((m) => [m[1], m[2]]),
     ).toEqual([
@@ -208,101 +272,37 @@ describe("Header", () => {
       ["/kontakt", "Kontakt"],
     ]);
     expect(MAIN_NAVIGATION).toHaveLength(5);
-  });
-
-  it("has DE | EN and the 48px request button in a group shown from xl", () => {
-    expect(html).toMatch(/class="hidden items-center gap-6 xl:flex"/);
-    const button = openingTag(
-      html,
-      /<a href="\/anfrage" class="[^"]*min-h-12[^"]*">/,
-    );
-    expect(button).not.toBe("");
-    // Filled with the action colour of the bar: Tannengrün on paper,
-    // paper over the first screen (decision 15).
-    expect(classesOf(button)).toEqual(
-      expect.arrayContaining(["bg-(--bar-action)", "text-(--bar-action-ink)"]),
-    );
-    expect(html).toMatch(/>Projekt anfragen<\/a>/);
-  });
-
-  it("has a 'Menü' button in the ink of the bar below xl that controls the closed dialog", () => {
-    const button = openingTag(html, /<button [^>]*>/);
-    expect(button).toContain('type="button"');
-    expect(button).toContain('aria-expanded="false"');
-    expect(classesOf(button)).toEqual(
-      expect.arrayContaining(["min-h-11", "text-(--bar-ink)", "xl:hidden"]),
-    );
-    expect(html).toMatch(/<\/svg>Menü<\/button>/);
-
-    const dialogId = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "";
-    const dialog = tagWithId(html, dialogId);
-    expect(dialog).toMatch(/^<dialog /);
-    expect(dialog).not.toMatch(/\sopen[\s=>]/);
-    expect(dialog).toContain('aria-label="Menü"');
-    expect(classesOf(dialog)).toEqual(
-      // Always on paper, also when the bar behind it lies over the dark;
-      // it scrolls on its own and hands no scroll on to the page.
-      expect.arrayContaining([
-        "overflow-y-auto",
-        "overscroll-contain",
-        "bg-papier",
-        "bar-solid",
-        "size-full",
-        "xl:hidden",
-      ]),
-    );
-    // A display class would override the display:none of a closed dialog.
-    expect(
-      classesOf(dialog).filter((name) =>
-        /^(block|flex|grid|inline|inline-block|inline-flex)$/.test(name),
-      ),
-    ).toEqual([]);
-  });
-
-  it("fills the dialog with the top row, the menu in the size of a heading, DE | EN and the request button", () => {
-    const dialog = html.slice(html.indexOf("<dialog"));
-    expect(dialog).toMatch(/<\/svg>Schließen<\/button>/);
-    expect(dialog).toContain("divide-y divide-linie");
-    for (const item of MAIN_NAVIGATION) {
-      expect(dialog).toMatch(
-        new RegExp(`<a href="${item.href}" class="[^"]*text-h2`),
-      );
-    }
-    expect(dialog).toContain('<nav aria-label="Sprache im Menü"');
-    // The request button ends with an arrow.
-    expect(dialog).toMatch(
-      /<a href="\/anfrage" class="[^"]*w-full[^"]*">Projekt anfragen<svg [^>]*class="[^"]*arrow-shift/,
+    expect(menu).toContain('<nav aria-label="Sprache im Menü"');
+    // The request button, paper on the green, ends with an arrow.
+    expect(menu).toMatch(
+      /<a href="\/anfrage" class="[^"]*bg-\(--bar-action\)[^"]*">Projekt anfragen<svg [^>]*class="[^"]*arrow-shift/,
     );
   });
 
-  it("puts the phone and the opening hours under the request button of the open menu", () => {
-    // docs/design-audit.md, G10 (session 78): the bar with "Anrufen" lies
-    // under the open menu, and the screen had room to spare under it.
-    const withContact = render(
+  it("ends the menu with a line of the phone and the address", () => {
+    const menu = insideMenu(html);
+    const foot = menu.slice(menu.indexOf("border-t border-linie-gruen"));
+    expect(foot).toMatch(/<a href="tel:\+?\d+"[^>]*>089 99998 412<\/a>/);
+    expect(foot).toContain("Werkstattweg 4, 85999 Wendelfing");
+    // Not in the header's row.
+    expect(beforeMenu(html)).not.toContain("tel:");
+
+    // Without them in SiteSettings, nothing is left of the line.
+    const bare = render(
       <Header
-        companyName={site.company.name}
-        brandName={site.company.logoWord}
-        phone={site.company.phone}
-        openingHours={site.openingHours}
+        company={{
+          ...site.company,
+          phone: null,
+          street: null,
+          postalCode: null,
+          city: null,
+        }}
       />,
     );
-    const dialog = withContact.slice(withContact.indexOf("<dialog"));
-    const after = dialog.slice(dialog.indexOf(">Projekt anfragen<"));
-
-    expect(after).toMatch(/<a href="tel:\+?\d+" class="[^"]*text-tel[^"]*">/);
-    expect(after).toContain(`>${site.company.phone}</a>`);
-    for (const row of site.openingHours) {
-      expect(after).toContain(`${row.days} ${row.hours} Uhr`);
-    }
-    // Only in the phone menu: the header row from xl shows neither.
-    expect(withContact.slice(0, withContact.indexOf("<dialog"))).not.toContain(
-      "tel:",
-    );
-    // Without them in SiteSettings, nothing is left of the block.
-    expect(html.slice(html.indexOf("<dialog"))).not.toContain("tel:");
+    expect(insideMenu(bare)).not.toContain("border-t border-linie-gruen");
   });
 
-  it("marks the current page in both menus, with a line and aria-current", () => {
+  it("marks the current page in the menu, with a line and aria-current", () => {
     expect(html).not.toMatch(/<a [^>]*aria-current/);
 
     for (const [pathname, current] of [
@@ -310,23 +310,19 @@ describe("Header", () => {
       ["/leistungen/[slug]", "true"],
     ]) {
       route.pathname = pathname;
-      const page = render(
-        <Header companyName="Schreinerei Tannrieder" brandName="Tannrieder" />,
-      );
+      const page = render(<Header company={site.company} />);
       route.pathname = "/";
 
       const links = page.match(/<a [^>]*aria-current[^>]*>/g) ?? [];
-      expect(links).toHaveLength(2);
-      for (const link of links) {
-        expect(link).toContain(`href="/leistungen" aria-current="${current}"`);
-      }
+      expect(links).toHaveLength(1);
+      expect(links[0]).toContain(
+        `href="/leistungen" aria-current="${current}"`,
+      );
       // The line under a menu item is drawn for the mouse and stays under
       // the current page.
-      expect(
-        page.match(
-          /<a [^>]*aria-current[^>]*><span class="link-line \[--link-rest:transparent\]">Leistungen<\/span>/g,
-        ),
-      ).toHaveLength(2);
+      expect(page).toMatch(
+        /<a [^>]*aria-current[^>]*><span class="link-line \[--link-rest:transparent\]">Leistungen<\/span>/,
+      );
     }
     expect(css).toMatch(
       /\[aria-current\] > \.link-line::after \{\s*transform: none;/,
@@ -334,15 +330,13 @@ describe("Header", () => {
   });
 
   it("is in English on /en", () => {
-    const english = render(
-      <Header companyName="Schreinerei Tannrieder" brandName="Tannrieder" />,
-      "en",
-    );
+    const english = render(<Header company={site.company} />, "en");
     expect(english).toContain('aria-label="Schreinerei Tannrieder, home page"');
     expect(english).toContain('<nav aria-label="Main menu"');
     expect(english).toMatch(/<\/svg>Menu<\/button>/);
     expect(english).toMatch(/<\/svg>Close<\/button>/);
-    expect(english).toMatch(/>Request a project<\/a>/);
+    expect(english).toMatch(/>Request a project<\/span><\/a>/);
+    expect(english).toMatch(/<span class="sm:hidden">Request<\/span>/);
     expect(english).toMatch(/>Services<\/span><\/a>/);
   });
 });

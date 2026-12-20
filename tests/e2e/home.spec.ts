@@ -271,43 +271,197 @@ test.describe("content from Payload", () => {
 
 // That no page scrolls sideways on a phone: page-width.spec.ts.
 
-test.describe("phone menu at 390 px", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+/*
+ * The menu of the site (decision 15, session 79; a phone menu until then):
+ * at every width the header has the logo, the request button and "Menü",
+ * and the menu opens over the whole window on Tannengrün. A native
+ * popover: without JavaScript it opens and closes too; with it the focus
+ * stays inside and the page behind stands.
+ */
+for (const { name, width, height } of [
+  { name: "390 px", width: 390, height: 844 },
+  { name: "1440 px", width: 1440, height: 900 },
+]) {
+  test.describe(`the menu at ${name}`, () => {
+    test.use({ viewport: { width, height } });
 
-  test("opens and closes with the keyboard", async ({ page }) => {
+    test("the header has the logo, the request button and Menü, and no menu of its own", async ({
+      page,
+    }) => {
+      await page.goto("/leistungen");
+      const header = page.getByRole("banner");
+      await expect(
+        header.getByRole("link", { name: /zur Startseite/ }),
+      ).toBeVisible();
+      await expect(
+        header.getByRole("link", {
+          name: width < 640 ? "Anfrage" : "Projekt anfragen",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        header.getByRole("button", { name: "Menü", exact: true }),
+      ).toBeVisible();
+      // The pages and the language are in the menu, not in the bar.
+      await expect(header.getByRole("navigation")).toHaveCount(0);
+    });
+
+    test("opens with the keyboard over the whole window on green; Tab stays inside, Esc closes", async ({
+      page,
+    }) => {
+      await page.goto("/leistungen");
+      const menuButton = page
+        .getByRole("banner")
+        .getByRole("button", { name: "Menü", exact: true });
+      const menu = page.getByRole("dialog", { name: "Menü" });
+      await expect(menu).toBeHidden();
+
+      // Enter opens it; focus moves to "Schließen" and stays inside the menu.
+      await menuButton.focus();
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeVisible();
+      await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+      await expect(
+        menu.getByRole("button", { name: "Schließen" }),
+      ).toBeFocused();
+
+      // Over the whole window, opaque, on Tannengrün.
+      await expect
+        .poll(() =>
+          menu.evaluate((element) => getComputedStyle(element).opacity),
+        )
+        .toBe("1");
+      expect(await menu.boundingBox()).toEqual({
+        x: 0,
+        y: 0,
+        width,
+        height,
+      });
+      expect(
+        await menu.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        ),
+      ).toBe("rgb(31, 69, 55)");
+
+      // The pages in the large type, the current one marked; the language,
+      // the request and a line with the phone and the address.
+      const nav = menu.getByRole("navigation", { name: "Hauptmenü" });
+      for (const item of [
+        "Leistungen",
+        "Referenzen",
+        "Über uns",
+        "Karriere",
+        "Kontakt",
+      ]) {
+        await expect(
+          nav.getByRole("link", { name: item, exact: true }),
+        ).toBeVisible();
+      }
+      await expect(
+        nav.getByRole("link", { name: "Leistungen", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
+      const size = await nav
+        .getByRole("link", { name: "Referenzen", exact: true })
+        .evaluate((link) => Number.parseFloat(getComputedStyle(link).fontSize));
+      expect(size).toBeGreaterThanOrEqual(40);
+      await expect(
+        menu.getByRole("navigation", { name: "Sprache im Menü" }),
+      ).toBeVisible();
+      await expect(
+        menu.getByRole("link", { name: "Projekt anfragen" }),
+      ).toBeVisible();
+      await expect(
+        menu.getByRole("link", { name: "089 99998 412" }),
+      ).toBeVisible();
+      await expect(menu.getByText(/85999 Wendelfing/)).toBeVisible();
+
+      // The page behind stands; Tab and Shift+Tab stay inside.
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).overflow,
+        ),
+      ).toBe("hidden");
+      for (const key of [
+        ...Array<string>(12).fill("Tab"),
+        ...Array<string>(4).fill("Shift+Tab"),
+      ]) {
+        await page.keyboard.press(key);
+        expect(
+          await menu.evaluate((element) =>
+            element.contains(document.activeElement),
+          ),
+        ).toBe(true);
+      }
+
+      // Esc closes it and gives the focus back to "Menü".
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(menuButton).toBeFocused();
+      await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+      expect(
+        await page.evaluate(() => document.documentElement.style.overflow),
+      ).toBe("");
+
+      // Space opens it again, Enter on "Schließen" closes it.
+      await page.keyboard.press("Space");
+      await expect(menu).toBeVisible();
+      await menu.getByRole("button", { name: "Schließen" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeHidden();
+      await expect(menuButton).toBeFocused();
+    });
+
+    test("a link of the menu leads to its page and closes the menu", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: "Menü", exact: true })
+        .click();
+      const menu = page.getByRole("dialog", { name: "Menü" });
+      await menu
+        .getByRole("navigation", { name: "Hauptmenü" })
+        .getByRole("link", { name: "Referenzen", exact: true })
+        .click();
+      await page.waitForURL("**/referenzen");
+      await expect(menu).toBeHidden();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.style.overflow),
+      ).toBe("");
+    });
+  });
+}
+
+test.describe("the menu without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("opens from Menü, closes with Esc and Schließen, and its links lead to their pages", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const menuButton = page.getByRole("button", { name: "Menü" });
+    const menuButton = page
+      .getByRole("banner")
+      .getByRole("button", { name: "Menü", exact: true });
     const menu = page.getByRole("dialog", { name: "Menü" });
     await expect(menu).toBeHidden();
-
-    // Enter opens it; focus moves to "Schließen" and stays inside the menu.
-    await menuButton.focus();
-    await page.keyboard.press("Enter");
+    await menuButton.click();
     await expect(menu).toBeVisible();
-    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("button", { name: "Schließen" })).toBeFocused();
-    for (let tab = 0; tab < 10; tab += 1) {
-      await page.keyboard.press("Tab");
-      expect(
-        await menu.evaluate((dialog) =>
-          dialog.contains(document.activeElement),
-        ),
-      ).toBe(true);
-    }
-
-    // Esc closes it and gives the focus back to "Menü".
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
-    await expect(menuButton).toBeFocused();
-    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
 
-    // Space opens it again, Enter on "Schließen" closes it.
-    await page.keyboard.press("Space");
-    await expect(menu).toBeVisible();
-    await page.getByRole("button", { name: "Schließen" }).focus();
-    await page.keyboard.press("Enter");
+    await menuButton.click();
+    await menu.getByRole("button", { name: "Schließen" }).click();
     await expect(menu).toBeHidden();
-    await expect(menuButton).toBeFocused();
+
+    await menuButton.click();
+    await menu
+      .getByRole("navigation", { name: "Hauptmenü" })
+      .getByRole("link", { name: "Kontakt", exact: true })
+      .click();
+    await page.waitForURL("**/kontakt");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });
 
