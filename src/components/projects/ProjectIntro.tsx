@@ -3,11 +3,15 @@ import { PageIntro } from "@/components/ui/PageIntro";
 import { TextLink } from "@/components/ui/TextLink";
 import type { ProjectDetail } from "@/lib/content";
 import { photoFor } from "@/lib/photos";
+import { projectPhotoName } from "@/lib/view-transitions";
 
 type ProjectIntroProps = Pick<
   ProjectDetail,
   "title" | "facts" | "service" | "visual"
->;
+> & {
+  /** The slug of the page's language: the name its photo shares with its card. */
+  slug: string;
+};
 
 /**
  * The top of a project page, BRIEF.md section 2, the first page of a short
@@ -21,6 +25,7 @@ export function ProjectIntro({
   facts,
   service,
   visual,
+  slug,
 }: ProjectIntroProps) {
   const t = useTranslations("ProjectPage");
   const photo = photoFor("project", visual);
@@ -34,6 +39,7 @@ export function ProjectIntro({
         year: String(facts.year),
       })}
       photo={photo}
+      photoTransition={projectPhotoName(slug)}
     >
       {service ? (
         <p className="text-schiefer">

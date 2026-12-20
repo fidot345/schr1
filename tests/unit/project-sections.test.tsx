@@ -287,6 +287,7 @@ describe("ProjectIntro", () => {
         facts={facts}
         service={{ title: "Küchen", slug: "kuechen" }}
         visual="kueche"
+        slug="wohnkueche-in-eiche"
       />,
     );
 
@@ -307,6 +308,7 @@ describe("ProjectIntro", () => {
         facts={facts}
         service={null}
         visual="kueche"
+        slug="wohnkueche-in-eiche"
       />,
     );
 
@@ -322,6 +324,7 @@ describe("ProjectIntro", () => {
             facts={facts}
             service={null}
             visual="kueche"
+            slug="wohnkueche-in-eiche"
           />,
           "en",
         ),
@@ -336,6 +339,7 @@ describe("ProjectIntro", () => {
         facts={facts}
         service={null}
         visual={null}
+        slug="wohnkueche-in-eiche"
       />,
     );
 

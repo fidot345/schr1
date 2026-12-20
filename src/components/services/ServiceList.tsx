@@ -4,8 +4,10 @@ import { Container } from "@/components/ui/Container";
 import { Mass } from "@/components/ui/Mass";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { Photo } from "@/components/ui/Photo";
+import { SharedPhoto } from "@/components/ui/SharedPhoto";
 import type { ServiceCard } from "@/lib/content";
 import { photoFor } from "@/lib/photos";
+import { servicePhotoName } from "@/lib/view-transitions";
 
 type ServiceListProps = {
   services: ServiceCard[];
@@ -49,14 +51,18 @@ export function ServiceList({ services }: ServiceListProps) {
                     className="grid content-start gap-6 text-graphit no-underline hover:text-graphit"
                   >
                     {photo ? (
-                      <Photo
-                        photo={photo}
-                        sizes="(min-width: 48rem) 45vw, 100vw"
-                        className="aspect-4/5"
-                        // No photo in the first screen above it: the first
-                        // card's is the page's largest picture (rule 5).
-                        first={index === 0}
-                      />
+                      // It flows into the first screen of the service when
+                      // the card is followed (decision 15).
+                      <SharedPhoto name={servicePhotoName(service.slug)}>
+                        <Photo
+                          photo={photo}
+                          sizes="(min-width: 48rem) 45vw, 100vw"
+                          className="aspect-4/5"
+                          // No photo in the first screen above it: the first
+                          // card's is the page's largest picture (rule 5).
+                          first={index === 0}
+                        />
+                      </SharedPhoto>
                     ) : null}
                     <div data-follows="">
                       <p className="mb-4 flex items-center gap-4 text-label text-schiefer tabular-nums">

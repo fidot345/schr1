@@ -1224,3 +1224,74 @@
     scroll-behavior: auto;
   }
 }
+
+/*
+ * Changes of page (decision 15, session 79; src/lib/view-transitions.ts).
+ * When a link of the site changes the page, the page that leaves fades out
+ * in 150 ms and the new one rises in by 12 px and fades in, 250 ms after a
+ * pause of 100 ms (PageChange); the header, the footer and the ground cross
+ * over in 250 ms. A photo that flows from its card into its page
+ * (SharedPhoto) moves and grows by a transform in 400 ms, from the card's
+ * top left corner; its two pictures fill it without being stretched and
+ * cross over. Only opacity and transform, nothing longer than 400 ms; with
+ * reduced motion nothing moves. The layer of the transition lets the mouse
+ * through to the page. These style the browser's own pseudo-elements of a
+ * view transition, outside the page's layers.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+}
+
+::view-transition-old(.page-out) {
+  animation: 150ms ease-in both page-out;
+}
+
+::view-transition-new(.page-in) {
+  animation: 250ms var(--motion-ease) 100ms both page-in;
+}
+
+::view-transition-group(.photo-morph) {
+  animation-duration: 400ms;
+  transform-origin: 0 0;
+}
+
+::view-transition-image-pair(.photo-morph) {
+  overflow: clip;
+}
+
+::view-transition-old(.photo-morph),
+::view-transition-new(.photo-morph) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+/*
+ * With reduced motion no change of page moves: :root makes these win over
+ * the named rules above (a pseudo-element of any name counts for nothing).
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root::view-transition-group(*),
+  :root::view-transition-image-pair(*),
+  :root::view-transition-old(*),
+  :root::view-transition-new(*) {
+    animation: none;
+  }
+}

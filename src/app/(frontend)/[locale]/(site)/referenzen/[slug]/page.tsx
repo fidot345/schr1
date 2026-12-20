@@ -103,6 +103,7 @@ export default async function ProjectPage({ params }: PageProps) {
         facts={project.facts}
         service={project.service}
         visual={project.visual}
+        slug={slug}
       />
       <ProjectStory challenge={project.challenge} solution={project.solution} />
       <ProjectFacts facts={project.facts} />

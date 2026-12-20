@@ -4,6 +4,7 @@ import type { Photo as PhotoEntry } from "@/lib/photos";
 import { Container } from "./Container";
 import { Photo } from "./Photo";
 import { Section } from "./Section";
+import { SharedPhoto } from "./SharedPhoto";
 import { Words, wordsLabel } from "./Words";
 
 type PageIntroProps = {
@@ -25,6 +26,11 @@ type PageIntroProps = {
    * the others, never lazily (`first`).
    */
   photo?: PhotoEntry | null;
+  /**
+   * The name the photo carries through a change of page, from its card
+   * (src/lib/view-transitions.ts): a project's and a service's photo.
+   */
+  photoTransition?: string;
   /** What follows the lead: buttons, links, a list of facts. */
   children?: ReactNode;
   /** The space under the first screen: none, when a band follows at once. */
@@ -46,7 +52,9 @@ type PageIntroProps = {
  * its place is kept before the file comes (CLS 0), and the file is the
  * one for the window's width (sizes 100vw); what stays in the picture is
  * the focus of the registry. A page without a photo has the large title
- * alone. The title comes in word by word, the rest rises in after it
+ * alone. A project's and a service's photo flow in from their card as the
+ * page changes (photoTransition, SharedPhoto). The title comes in word by
+ * word, the rest rises in after it
  * (AGENTS.md rule 13: by CSS alone, from the first frame); the photo
  * stands.
  */
@@ -57,6 +65,7 @@ export function PageIntro({
   heading,
   lead,
   photo,
+  photoTransition,
   children,
   bottom = "default",
   after,
@@ -123,12 +132,14 @@ export function PageIntro({
         </div>
       </Container>
       {photo ? (
-        <Photo
-          photo={photo}
-          sizes="100vw"
-          className="mt-10 aspect-3/2 md:mt-14 md:aspect-2/1 xl:aspect-12/5"
-          first
-        />
+        <SharedPhoto name={photoTransition}>
+          <Photo
+            photo={photo}
+            sizes="100vw"
+            className="mt-10 aspect-3/2 md:mt-14 md:aspect-2/1 xl:aspect-12/5"
+            first
+          />
+        </SharedPhoto>
       ) : null}
       {after}
     </Section>

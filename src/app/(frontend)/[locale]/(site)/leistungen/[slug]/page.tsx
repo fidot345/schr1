@@ -96,6 +96,7 @@ export default async function ServicePage({ params }: PageProps) {
         intro={service.intro}
         visual={service.visual}
         requestType={projectTypeOfService(service.slugs.de)}
+        slug={slug}
       />
       <ServiceOverview
         included={service.included}

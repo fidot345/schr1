@@ -2,9 +2,11 @@ import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
 import { Mass } from "@/components/ui/Mass";
 import { Photo } from "@/components/ui/Photo";
+import { SharedPhoto } from "@/components/ui/SharedPhoto";
 import { cn } from "@/lib/cn";
 import type { ProjectCard as ProjectCardData } from "@/lib/content";
 import { photoFor } from "@/lib/photos";
+import { projectPhotoName } from "@/lib/view-transitions";
 
 type ProjectCardProps = {
   project: ProjectCardData;
@@ -20,6 +22,11 @@ type ProjectCardProps = {
   sizes?: string;
   /** The page's first photo: fetched at once, never lazily (rule 5). */
   first?: boolean;
+  /**
+   * The photo flows into the first screen of the project when the card is
+   * followed (the list of /referenzen, decision 15; SharedPhoto).
+   */
+  flows?: boolean;
 };
 
 /**
@@ -39,6 +46,7 @@ export function ProjectCard({
   shape = "aspect-3/2",
   sizes = "(min-width: 64rem) 33vw, (min-width: 48rem) 50vw, 100vw",
   first = false,
+  flows = false,
 }: ProjectCardProps) {
   const t = useTranslations("ProjectCard");
   const photo = photoFor("project", project.visual);
@@ -56,12 +64,14 @@ export function ProjectCard({
       )}
     >
       {photo ? (
-        <Photo
-          photo={photo}
-          sizes={wide ? "(min-width: 48rem) 50vw, 100vw" : sizes}
-          className={shape}
-          first={first}
-        />
+        <SharedPhoto name={flows ? projectPhotoName(project.slug) : undefined}>
+          <Photo
+            photo={photo}
+            sizes={wide ? "(min-width: 48rem) 50vw, 100vw" : sizes}
+            className={shape}
+            first={first}
+          />
+        </SharedPhoto>
       ) : null}
       <div data-follows="">
         {label ? (

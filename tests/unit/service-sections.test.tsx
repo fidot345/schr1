@@ -123,6 +123,7 @@ describe("ServiceIntro", () => {
       intro={["Erster Absatz.", "Zweiter Absatz."]}
       visual="kueche"
       requestType={null}
+      slug="kuechen"
     />,
   );
 
@@ -141,6 +142,7 @@ describe("ServiceIntro", () => {
         intro={["Erster Absatz."]}
         visual="kueche"
         requestType="kueche"
+        slug="kuechen"
       />,
     );
 
@@ -162,6 +164,7 @@ describe("ServiceIntro", () => {
         intro={["First paragraph."]}
         visual="kueche"
         requestType={null}
+        slug="kuechen"
       />,
       "en",
     );
@@ -171,6 +174,7 @@ describe("ServiceIntro", () => {
         intro={["Erster Absatz."]}
         visual={null}
         requestType={null}
+        slug="kuechen"
       />,
     );
 
