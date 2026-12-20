@@ -89,19 +89,19 @@ const TEXT_SCALE: readonly TextStep[] = [
   {
     token: "display",
     font: ALBERT,
-    spec: "46–120px · 1 · 300",
+    spec: "46–120px · 1 · 400",
     className: "text-display",
   },
   {
     token: "h1",
     font: ALBERT,
-    spec: "40–80px · 1.05 · 300",
+    spec: "40–80px · 1.05 · 400",
     className: "text-h1",
   },
   {
     token: "h2",
     font: ALBERT,
-    spec: "32–56px · 1.1 · 300",
+    spec: "36–72px · 1.05 · 400",
     className: "text-h2",
   },
   {
