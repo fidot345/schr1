@@ -1251,8 +1251,8 @@
  * pause of 100 ms (PageChange); the header, the footer and the ground cross
  * over in 250 ms. A photo that flows from its card into its page
  * (SharedPhoto) moves and grows by a transform in 400 ms, from the card's
- * top left corner; its two pictures fill it without being stretched and
- * cross over. Only opacity and transform, nothing longer than 400 ms; with
+ * top left corner; the card's picture gives way to the large one in the
+ * first 200 ms, neither of them stretched. Only opacity and transform, nothing longer than 400 ms; with
  * reduced motion nothing moves. The layer of the transition lets the mouse
  * through to the page. These style the browser's own pseudo-elements of a
  * view transition, outside the page's layers.
@@ -1279,11 +1279,17 @@
   transform-origin: 0 0;
 }
 
-::view-transition-image-pair(.photo-morph) {
-  overflow: clip;
+/*
+ * The card's picture keeps its own shape as it starts to grow (a tall
+ * card of a service would otherwise be cut to the wide shape of the first
+ * screen in the first frame) and gives way to the large one within 200 ms;
+ * the large one fills the frame it lands in.
+ */
+::view-transition-old(.photo-morph),
+::view-transition-new(.photo-morph) {
+  animation-duration: 200ms;
 }
 
-::view-transition-old(.photo-morph),
 ::view-transition-new(.photo-morph) {
   height: 100%;
   object-fit: cover;

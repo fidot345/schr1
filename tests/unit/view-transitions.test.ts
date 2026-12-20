@@ -132,12 +132,17 @@ describe("the rules of a change of page (globals.css)", () => {
     );
   });
 
-  it("grow the photo from its top left corner, filling it without stretching", () => {
+  it("grow the photo from its top left corner, the card's picture in its own shape giving way to the large one in 200 ms", () => {
     expect(block).toMatch(
       /::view-transition-group\(\.photo-morph\) \{[^}]*transform-origin: 0 0;/,
     );
     expect(block).toMatch(
       /::view-transition-new\(\.photo-morph\) \{[^}]*object-fit: cover;/,
     );
+    expect(block).toMatch(
+      /::view-transition-old\(\.photo-morph\),\s*::view-transition-new\(\.photo-morph\) \{\s*animation-duration: 200ms;/,
+    );
+    // The old picture is not cut to the frame it flies in.
+    expect(block).not.toMatch(/::view-transition-image-pair\(\.photo-morph\)/);
   });
 });
