@@ -6,11 +6,13 @@ import { RequestCta } from "@/components/sections/RequestCta";
 import { ServiceIntro } from "@/components/services/ServiceIntro";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
 import { ServiceProjects } from "@/components/services/ServiceProjects";
+import { DetailStrip } from "@/components/ui/DetailStrip";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import { getService, getServices } from "@/lib/content";
+import { photoOf } from "@/lib/photos";
 import { projectTypeOfService } from "@/lib/request-schema";
 
 type PageProps = {
@@ -66,8 +68,9 @@ export async function generateMetadata({
  * A service, BRIEF.md section 2: title and introduction with the picture,
  * what is included, the materials and how long it takes, projects of this
  * type and the request button, which opens the form with the kind of work
- * of this service chosen. The "Bilder" section is gone with the photos
- * (docs/css-visuals-analysis.md, 2.4): the projects below show the work.
+ * of this service chosen. Its photos (docs/photos.md, session 77): its
+ * own at the top, two details of the trade (15 and 16) in a strip, and
+ * the photos of its projects in their cards.
  */
 export default async function ServicePage({ params }: PageProps) {
   const { locale, slug } = await params;
@@ -102,6 +105,7 @@ export default async function ServicePage({ params }: PageProps) {
         materials={service.materials}
         duration={service.duration}
       />
+      <DetailStrip items={[{ photo: photoOf(15) }, { photo: photoOf(16) }]} />
       <ServiceProjects projects={service.projects} />
       <RequestCta link={{ href: "/leistungen", label: t("allServices") }} />
     </>

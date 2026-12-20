@@ -119,15 +119,17 @@ export const textListField = ({
 });
 
 /**
- * Names of the motifs in the admin panel's select, in German and English.
- * Keyed by VisualMotif, so a new motif in src/lib/visuals.ts cannot miss
- * its name here. The captions for visitors live in messages (Visuals.*).
+ * Names of the keys in the admin panel's select, in German and English:
+ * what a service or a project is, so the key picks its photograph
+ * (src/lib/photos.ts). Keyed by VisualMotif, so a new key in
+ * src/lib/visuals.ts cannot miss its name here. The alt texts for
+ * visitors live in messages (Photos.*).
  */
 export const VISUAL_MOTIF_LABELS: Record<
   VisualMotif,
   { de: string; en: string }
 > = {
-  werkbank: { de: "Werkbank mit Säge", en: "Workbench with saw" },
+  werkbank: { de: "Werkbank", en: "Workbench" },
   kueche: { de: "Küche", en: "Kitchen" },
   schrank: { de: "Einbauschrank", en: "Built-in wardrobe" },
   tuer: { de: "Holztür", en: "Wooden door" },
@@ -149,27 +151,30 @@ const validateVisual =
   (required: boolean): SelectFieldSingleValidation =>
   (value) => {
     if (value === null || value === undefined || value === "") {
-      return required ? "Bitte eine Zeichnung auswählen." : true;
+      return required ? "Bitte ein Bild auswählen." : true;
     }
-    return isVisualMotif(value) || "Diese Zeichnung gibt es nicht.";
+    return isVisualMotif(value) || "Dieses Bild gibt es nicht.";
   };
 
 /**
- * The picture of a page or a card: a motif drawn in code (CodeVisual), one
- * for both languages, AGENTS.md rule 5. There are no photo fields: the
- * drawing is the only picture (docs/css-visuals-analysis.md, 3.4).
+ * The picture of a service or a project: a key that picks its photograph
+ * from the site's register (src/lib/photos.ts, photoFor), one for both
+ * languages, AGENTS.md rule 5. Until session 78 the key picked a drawing
+ * in code; the keys and the column stayed (docs/upgrade-brief.md,
+ * `<technology>`), only the label and the description changed, which are
+ * no schema. There are no upload fields: the photos are files of the site.
  */
 export const visualField = ({
   required = false,
   description,
 }: {
   required?: boolean;
-  /** Where the drawing appears, in German and English. */
+  /** What the field picks and where it shows, in German and English. */
   description: { de: string; en: string };
 }): SelectField => ({
   name: "visual",
   type: "select",
-  label: { de: "Zeichnung", en: "Drawing" },
+  label: { de: "Bild", en: "Photo" },
   options: VISUAL_MOTIFS.map((motif) => ({
     value: motif,
     label: VISUAL_MOTIF_LABELS[motif],

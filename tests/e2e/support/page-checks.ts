@@ -36,7 +36,12 @@ export function watchConsole(page: Page): string[] {
 
 /**
  * Opens a page and goes down it once. Links are prefetched when they come into
- * view, so a request that fails below the fold shows up too. Ends at the top.
+ * view, so a request that fails below the fold shows up too. Ends at the top,
+ * with the colours at rest: back over the dark first screen of the home page
+ * the header changes its colours in 200 ms (HeaderBar), a frame or two after
+ * the scroll, and a check of the contrast would catch a colour on its way.
+ * It did once in sixteen runs, since the 3D scene gets ready while the page
+ * stands and so keeps the page busy at this very moment (session 76).
  */
 export async function openAndScroll(page: Page, path: string) {
   await page.goto(path);
@@ -50,6 +55,19 @@ export async function openAndScroll(page: Page, path: string) {
   // The prefetches start right after the links come into view.
   await page.waitForTimeout(500);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(async () => {
+    const frame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await frame();
+    await frame();
+    await frame();
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((transition) => transition.finished.catch(() => undefined)),
+    );
+  });
 }
 
 /*

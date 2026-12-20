@@ -1,8 +1,10 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CodeVisual } from "@/components/ui/CodeVisual";
+import { Mass } from "@/components/ui/Mass";
+import { Photo } from "@/components/ui/Photo";
 import { cn } from "@/lib/cn";
 import type { ProjectCard as ProjectCardData } from "@/lib/content";
+import { photoFor } from "@/lib/photos";
 
 type ProjectCardProps = {
   project: ProjectCardData;
@@ -10,25 +12,36 @@ type ProjectCardProps = {
   headingLevel: "h2" | "h3";
   /** A line above the title, "Nächste Referenz". */
   label?: string;
-  /** From md the picture on the left and the text beside it, for a card alone in its row. */
+  /** From md the photo on the left and the text beside it, for a card alone in its row. */
   wide?: boolean;
+  /** The shape of the photo's frame; 3:2 by default. */
+  shape?: string;
+  /** The widths the photo takes. */
+  sizes?: string;
+  /** The page's first photo: fetched at once, never lazily (rule 5). */
+  first?: boolean;
 };
 
 /**
- * A small project card of "Ausgewählte Projekte" (01e): a 4:3 picture
- * drawn in code, the title and the line of facts; the whole card is the
- * link to the project. The picture is decorative: the card's heading names
- * the project, and the link keeps a short name. A wide card has the whole
- * row: from md the picture takes the left half and the text the right one,
- * with the title a step larger.
+ * A project card in «Werkstatt im Licht» (session 77), as on the home
+ * page: a photograph (the project's `visual` key, src/lib/photos.ts), the
+ * title and the line of facts over a dimension line; the whole card is the
+ * link to the project, and the card opens once as it comes into the window
+ * (the photo from the bottom, the text after it). The photo says what it
+ * shows; the heading names the project. A wide card has the whole row:
+ * from md the photo takes the left half and the text the right one.
  */
 export function ProjectCard({
   project,
   headingLevel: Heading,
   label,
   wide = false,
+  shape = "aspect-3/2",
+  sizes = "(min-width: 64rem) 33vw, (min-width: 48rem) 50vw, 100vw",
+  first = false,
 }: ProjectCardProps) {
   const t = useTranslations("ProjectCard");
+  const photo = photoFor("project", project.visual);
 
   return (
     <AppLink
@@ -36,30 +49,32 @@ export function ProjectCard({
         pathname: "/referenzen/[slug]",
         params: { slug: project.slug },
       }}
+      data-motion="open"
       className={cn(
-        "group flex flex-col gap-4 text-graphit no-underline",
-        wide && "md:grid md:grid-cols-2 md:items-center md:gap-12",
+        "grid content-start gap-5 text-graphit no-underline hover:text-graphit",
+        wide && "md:grid-cols-2 md:items-center md:gap-x-gap",
       )}
     >
-      <CodeVisual
-        motif={project.visual}
-        frameClassName="aspect-4/3"
-        decorative
-      />
-      <div>
+      {photo ? (
+        <Photo
+          photo={photo}
+          sizes={wide ? "(min-width: 48rem) 50vw, 100vw" : sizes}
+          className={shape}
+          first={first}
+        />
+      ) : null}
+      <div data-follows="">
         {label ? (
-          <p className="mb-1.5 text-small text-schiefer">{label}</p>
+          <p className="mb-2 text-label text-schiefer">{label}</p>
         ) : null}
-        <Heading
-          className={cn(
-            "soft-colors font-display group-hover:text-tannengruen-dunkel group-hover:underline",
-            wide ? "text-h3" : "text-h4",
-          )}
-        >
-          {project.title}
+        <Heading className="text-h3">
+          <span className="link-line [--link-rest:transparent]">
+            {project.title}
+          </span>
         </Heading>
-        <p className="mt-1.5 text-small text-schiefer">
+        <p className="mt-3 grid gap-2.5 text-small text-schiefer">
           {t("meta", { objectType: project.objectType, year: project.year })}
+          <Mass className="max-w-44 text-tannengruen" />
         </p>
       </div>
     </AppLink>

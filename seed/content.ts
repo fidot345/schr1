@@ -1,7 +1,8 @@
 /*
  * npm run seed: fills the database with the demo content (BRIEF.md
- * section 2) in German and English. Pictures are motifs drawn in code
- * (CodeVisual, field `visual`); the seed uploads no files.
+ * section 2) in German and English. A service or a project picks its
+ * photograph by the key of its field `visual` (src/lib/photos.ts); the
+ * photos are files of the site, the seed uploads none.
  *
  * Safe to run again: every document is found by a stable key and updated
  * instead of created twice. Demo documents are reset to the values below,

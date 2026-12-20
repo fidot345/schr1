@@ -2,9 +2,10 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import type { Group, Mesh, MeshStandardMaterial } from "three";
+import { placePart } from "./flight";
 import { isWood, layGrain, TILE } from "./grain";
 import { barHandle, type HandlePiece } from "./handle";
-import { EDGE, type PartMotion, placePart, type WardrobePart } from "./parts";
+import { EDGE, type PartMotion, type WardrobePart } from "./parts";
 
 /** Segments round the hanging rail and the bar of a handle. */
 const ROD_SEGMENTS = 24;

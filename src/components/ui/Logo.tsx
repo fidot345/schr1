@@ -71,7 +71,9 @@ type LogoProps = {
   /**
    * full: the header from 1280px, with the descriptor above the name.
    * compact: the phone header, without the descriptor.
-   * light: for the Graphit footer.
+   * light: for the dark footer.
+   * In the header the mark and the name take the bar's colours (--bar-*,
+   * HeaderBar): Tannengrün and ink on paper, paper over the first screen.
    */
   variant?: LogoVariant;
   /** The word next to the mark, "Tannrieder": the logo word from SiteSettings. */
@@ -82,9 +84,9 @@ type LogoProps = {
 };
 
 /*
- * The only place where the logo sizes live (docs/REDESIGN.md, "Шкала текста":
- * the logo is the one exception to the scale): 28px and 24px for the name,
- * and the mark in 30x34, 24x27 and 26x30.
+ * The only place where the logo sizes live (the logo is the one exception
+ * to the type scale): 22px for the name, 20px in the phone header, and the
+ * mark in 24x27 and 21x24.
  */
 export function Logo({
   variant = "full",
@@ -95,17 +97,21 @@ export function Logo({
   if (variant === "full") {
     return (
       <span className={cn("inline-flex items-center gap-3", className)}>
-        <LogoGlyph width={30} height={34} className="text-tannengruen" />
-        <span className="flex flex-col leading-[1.05]">
+        <LogoGlyph
+          width={24}
+          height={27}
+          className="text-(--bar-accent,var(--color-tannengruen))"
+        />
+        <span className="flex flex-col leading-none">
           {descriptor ? (
             <>
-              <span className="text-xs leading-[1.05] text-schiefer">
+              <span className="mb-1 text-[0.75rem] leading-none font-medium tracking-[0.02em] text-(--bar-muted,var(--color-schiefer))">
                 {descriptor}
               </span>
               {/* A space for assistive technology: "Schreinerei Tannrieder", not "SchreinereiTannrieder". */}{" "}
             </>
           ) : null}
-          <span className="font-display text-[1.75rem] leading-[1.05] font-semibold text-tannengruen">
+          <span className="text-[1.375rem] leading-none tracking-[-0.01em] text-(--bar-ink,var(--color-graphit))">
             {name}
           </span>
         </span>
@@ -124,9 +130,11 @@ export function Logo({
       )}
     >
       <LogoGlyph
-        width={light ? 26 : 24}
-        height={light ? 30 : 27}
-        className={light ? "text-moos" : "text-tannengruen"}
+        width={light ? 24 : 21}
+        height={light ? 27 : 24}
+        className={
+          light ? "text-papier" : "text-(--bar-accent,var(--color-tannengruen))"
+        }
       />
       {/*
         In the phone header a name too long for the row wraps, in lines as
@@ -135,10 +143,10 @@ export function Logo({
       */}
       <span
         className={cn(
-          "font-display text-[1.5rem] font-semibold",
+          "tracking-[-0.01em]",
           light
-            ? "text-weiss"
-            : "leading-[1.05] wrap-anywhere text-tannengruen",
+            ? "text-[1.375rem] text-papier"
+            : "text-[1.25rem] leading-[1.05] wrap-anywhere text-(--bar-ink,var(--color-graphit))",
         )}
       >
         {name}

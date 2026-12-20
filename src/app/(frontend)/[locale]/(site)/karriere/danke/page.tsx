@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { NextSteps } from "@/components/form/NextSteps";
-import { ButtonLink } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
+import { ThanksPage } from "@/components/sections/ThanksPage";
 import { TextLink } from "@/components/ui/TextLink";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import { getSiteSettings } from "@/lib/content";
 import { telHref } from "@/lib/phone";
+import { photoOf } from "@/lib/photos";
 import { robotsMetadata } from "@/lib/seo";
 
 type PageProps = {
@@ -61,45 +59,21 @@ export default async function CareersThanksPage({ params }: PageProps) {
   const tel = telHref(company.phone);
 
   return (
-    <Section
-      labelledBy="danke-titel"
-      topSpace="none"
-      className="pt-10 pb-16 md:pt-14 md:pb-24"
-    >
-      <Container
-        data-motion="enter-stagger"
-        className="flex flex-wrap items-start gap-14"
-      >
-        <div className="min-w-0 flex-[7_1_480px]">
-          <h1 id="danke-titel" className="font-display text-h1">
-            {t("title")}
-          </h1>
-          <p className="mt-6 max-w-[34em] text-lead">{t("text")}</p>
-          {tel && company.phone ? (
-            <p className="mt-4 max-w-[34em]">
-              {t.rich("call", {
-                phone: company.phone,
-                link: (chunks) => <TextLink href={tel}>{chunks}</TextLink>,
-              })}
-            </p>
-          ) : null}
-          <div className="mt-8 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-6">
-            <ButtonLink href="/" className="w-full md:w-auto">
-              {t("home")}
-            </ButtonLink>
-            <TextLink href="/ueber-uns">{t("team")}</TextLink>
-          </div>
-        </div>
-        <aside
-          aria-labelledby="danke-danach"
-          className="min-w-0 flex-[4_1_300px]"
-        >
-          <NextSteps
-            headingId="danke-danach"
-            steps={[steps("first"), steps("second"), steps("third")]}
-          />
-        </aside>
-      </Container>
-    </Section>
+    <ThanksPage
+      title={t("title")}
+      text={t("text")}
+      call={
+        tel && company.phone
+          ? t.rich("call", {
+              phone: company.phone,
+              link: (chunks) => <TextLink href={tel}>{chunks}</TextLink>,
+            })
+          : null
+      }
+      home={t("home")}
+      link={<TextLink href="/ueber-uns">{t("team")}</TextLink>}
+      steps={[steps("first"), steps("second"), steps("third")]}
+      photo={photoOf(16)}
+    />
   );
 }

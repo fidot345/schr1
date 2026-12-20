@@ -1,11 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
 import {
-  expectCardDrawings,
-  expectDrawing,
-  expectOnlyDrawings,
-} from "./support/drawings";
-import {
   axeViolations,
   openAndScroll,
   watchConsole,
@@ -15,32 +10,30 @@ import { expect, test } from "./support/test";
 /*
  * The home page on a desktop and on a phone: no console messages, no axe
  * violations, the phone menu works with the keyboard, and nothing comes from
- * another domain or sets a cookie. docs/REDESIGN.md, session 6. And it shows
- * the content of Payload: the pictures drawn in code with their captions
- * from messages, the texts of the seed (seed/data.ts) in both languages, no
- * placeholder text. Since session D4 no photo from Payload is left on the
- * page (docs/css-visuals-analysis.md, 4); the finished wardrobe follows in D5.
+ * another domain or sets a cookie. And it shows the content of Payload: the
+ * texts of the seed (seed/data.ts) in both languages, no placeholder text.
+ * Since session 75 its pictures are the photographs of docs/photos.md
+ * (decision 7 of docs/upgrade-brief.md), each with its alt text from
+ * messages, and the first frame of the 3D scene as its still picture.
  */
 
 /**
- * The pictures drawn in code on the home page, by the section they are in
- * (its aria-labelledby): the images with their caption, and how many
- * decorative ones the cards have.
+ * The photographs of the home page by the section they stand in (its
+ * aria-labelledby), in the order of the page: the numbers of
+ * src/lib/photos.ts. The projects are those of the seed.
  */
-const IMAGES = {
-  de: {
-    "hero-titel": de.Visuals.werkbank,
-    "jobs-titel": de.Visuals.werkbank,
-    "familie-titel": de.Visuals.werkbank,
-  },
-  en: {
-    "hero-titel": en.Visuals.werkbank,
-    "jobs-titel": en.Visuals.werkbank,
-    "familie-titel": en.Visuals.werkbank,
-  },
+const PHOTOS = {
+  "hero-titel": ["01"],
+  "leistungen-titel": ["04", "05", "06", "07"],
+  "projekte-titel": ["08", "11", "09"],
+  "ablauf-titel": ["18"],
+  "jobs-titel": ["03"],
+  "familie-titel": ["02"],
 } as const;
 
-const DECORATIVE = { "leistungen-titel": 4, "projekte-titel": 3 } as const;
+/** A picture of the site: a file of the build, sized by next/image. */
+const OWN_PICTURE =
+  /^\/_next\/image\?url=%2F_next%2Fstatic%2Fmedia%2F[^&]+&w=\d+&q=\d+$/;
 
 /** Words of the photo stand-ins and of placeholder text that must be gone. */
 const PLACEHOLDER = /Platzhalter|Placeholder|Foto:|Photo:|Lorem|ipsum/i;
@@ -76,46 +69,84 @@ for (const { name, width, height } of VIEWPORTS) {
 
 test.describe("content from Payload", () => {
   for (const { name, width, height } of VIEWPORTS) {
-    test(`no photo from Payload is left at ${name}`, async ({ page }) => {
+    test(`every picture is a file of the build, none from Payload or another place, at ${name}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       for (const path of HOME_PAGES) {
         await openAndScroll(page, path);
 
-        await expectOnlyDrawings(page.locator("main"));
+        const sources = await page
+          .locator("main img")
+          .evaluateAll((images) =>
+            images.map((image) => image.getAttribute("src") ?? ""),
+          );
+        expect(sources.length).toBeGreaterThan(10);
+        for (const source of sources) {
+          expect(source).toMatch(OWN_PICTURE);
+        }
         await expect(page.locator('main img[src*="/api/media/"]')).toHaveCount(
           0,
         );
+        // No drawing in code is left on the home page.
+        await expect(page.locator('main img[src^="/visuals/"]')).toHaveCount(0);
+        // And no blurred stand-in travels in the HTML: next/image gets the
+        // address and the size of a photo only (review of session 75).
+        const html = await (await page.request.get(path)).text();
+        expect(html).not.toContain("blurDataURL");
+        expect(html).not.toContain("data:image/");
       }
     });
   }
 
   for (const path of HOME_PAGES) {
-    test(`${path} draws every picture in code`, async ({ page }) => {
+    test(`${path} shows the photographs of its blocks, none twice`, async ({
+      page,
+    }) => {
       await page.goto(path);
-      const section = (id: string) =>
-        page.locator(`section[aria-labelledby="${id}"]`);
+      const messages = path === "/" ? de : en;
+      const shown: string[] = [];
 
-      // First screen, careers and about: one image each, the file of its
-      // drawing with its caption from messages, in a frame of the photo's
-      // size.
-      for (const [id, caption] of Object.entries(
-        IMAGES[path === "/" ? "de" : "en"],
-      )) {
-        await expectDrawing(section(id), caption);
+      for (const [id, numbers] of Object.entries(PHOTOS)) {
+        const frames = page.locator(
+          `section[aria-labelledby="${id}"] [data-photo]`,
+        );
+        await expect(frames).toHaveCount(numbers.length);
+        for (const [index, number] of numbers.entries()) {
+          const frame = frames.nth(index);
+          await expect(frame).toHaveAttribute(
+            "data-photo",
+            String(Number(number)),
+          );
+          // The alt text of the photo, from messages; the frame holds the
+          // place before the file arrives.
+          await expect(frame.locator("img")).toHaveAttribute(
+            "alt",
+            messages.Photos[number],
+          );
+          await expect(frame.locator("img")).toHaveAttribute(
+            "decoding",
+            "async",
+          );
+          shown.push(number);
+        }
       }
-      // Only the first screen's picture loads first.
+      expect(new Set(shown).size).toBe(shown.length);
+      await expect(page.locator("main [data-photo]")).toHaveCount(shown.length);
+
+      // Only the first screen's photo loads first, the others when the
+      // page comes near them.
       await expect(page.locator('main img[fetchpriority="high"]')).toHaveCount(
         1,
       );
       await expect(
-        section("hero-titel").locator('img[fetchpriority="high"]'),
+        page.locator(
+          'section[aria-labelledby="hero-titel"] img[fetchpriority="high"]',
+        ),
       ).toHaveCount(1);
-
-      // The cards of the services and the projects: decorative drawings,
-      // the heading names each link.
-      for (const [id, cards] of Object.entries(DECORATIVE)) {
-        await expectCardDrawings(section(id), cards);
-      }
+      await expect(
+        page.locator('main [data-photo] img[loading="lazy"]'),
+      ).toHaveCount(shown.length - 1);
     });
   }
 
@@ -124,13 +155,15 @@ test.describe("content from Payload", () => {
       page,
     }) => {
       await page.goto(path);
+      const messages = path === "/" ? de : en;
 
       await expect(page.locator(".photo-placeholder")).toHaveCount(0);
-      // Every drawing that is an image is named by its caption from
-      // messages, which says it is a drawing and never a stand-in.
-      const captions = Object.values(
-        (path === "/" ? de : en).Visuals,
-      ) as string[];
+      // Every image is named by its text from messages: a photo by what
+      // it shows, the still picture of the scene by its own line.
+      const captions = [
+        ...Object.values(messages.Photos),
+        messages.HomePage.sceneImageAlt,
+      ] as string[];
       const labels = await page
         .locator("main img:not([alt=''])")
         .evaluateAll((images) =>
@@ -141,9 +174,9 @@ test.describe("content from Payload", () => {
         expect(captions).toContain(label);
         expect(label).not.toMatch(PLACEHOLDER);
       }
-      // The text of the page, without the scripts that carry all messages
-      // and without <noscript>: with JavaScript on, the still picture of
-      // the scene is raw markup there.
+      // The text of the page, without its scripts and without <noscript>:
+      // with JavaScript on, the still picture of the scene is raw markup
+      // there.
       const text = await page.evaluate(() => {
         const body = document.body.cloneNode(true) as HTMLElement;
         for (const element of body.querySelectorAll("script, noscript")) {

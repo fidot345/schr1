@@ -1,30 +1,45 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next, Zilla_Slab } from "next/font/google";
+import { Albert_Sans, Instrument_Serif } from "next/font/google";
 import { notFound } from "next/navigation";
-import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { PageScroll } from "@/components/layout/PageScroll";
 import { ScrollReveal } from "@/components/layout/ScrollReveal";
 import { SkipLink } from "@/components/layout/SkipLink";
-import { SmoothScroll } from "@/components/layout/SmoothScroll";
+import { ClientMessages, SHELL_MESSAGES } from "@/i18n/ClientMessages";
 import { routing } from "@/i18n/routing";
 import { robotsMetadata, siteUrl } from "@/lib/seo";
 import "../globals.css";
 
-const zillaSlab = Zilla_Slab({
+/*
+ * The two fonts of the look (Fedor's decision 11), both under the SIL Open
+ * Font License 1.1 (docs/credits.md). next/font fetches the files while the
+ * site is built and serves them from our own domain; the browser never asks
+ * Google (AGENTS.md rule 6).
+ *
+ * Albert Sans is one variable file for every weight: 300 for display and
+ * headings, 400 for text, 500 for buttons and labels.
+ */
+const albertSans = Albert_Sans({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-zilla-slab",
+  variable: "--font-albert",
   display: "swap",
 });
 
-const atkinson = Atkinson_Hyperlegible_Next({
+/*
+ * Instrument Serif Italic for the few italic words: the intro statement and
+ * the first words of the facts under the first screen, nowhere else. Not
+ * fetched ahead: the words stand below the title and may arrive a moment
+ * later.
+ */
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-atkinson",
+  weight: "400",
+  style: "italic",
+  variable: "--font-instrument",
   display: "swap",
-  // No metrics for this family in next/font; the fallback face is in globals.css.
-  adjustFontFallback: false,
+  preload: false,
 });
 
 type LayoutProps = {
@@ -71,6 +86,15 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   }
   setRequestLocale(locale);
 
+  // The smoothness lab (src/lib/perf-lab.ts): only a local build made with
+  // PERF_LAB=true has the panel. Every other build cuts this branch out,
+  // and the panel's file with it.
+  let lab: ReactNode = null;
+  if (process.env.PERF_LAB === "true") {
+    const { PerfLab } = await import("@/components/lab/PerfLab");
+    lab = <PerfLab />;
+  }
+
   /*
    * <body> holds the skip link and then the page shell: VacationBanner,
    * Header, <main id="main">, Footer, MobileActionBar, in that order and as
@@ -82,14 +106,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   return (
     <html
       lang={locale}
-      className={`${zillaSlab.variable} ${atkinson.variable}`}
+      className={`${albertSans.variable} ${instrumentSerif.variable}`}
     >
       <body className="flex min-h-dvh flex-col">
         <SkipLink />
-        <NextIntlClientProvider>
-          <SmoothScroll>{children}</SmoothScroll>
-        </NextIntlClientProvider>
+        {/* Only what the shell's client components read; a form adds its own. */}
+        <ClientMessages namespaces={SHELL_MESSAGES}>
+          <PageScroll>{children}</PageScroll>
+        </ClientMessages>
         <ScrollReveal />
+        {lab}
       </body>
     </html>
   );

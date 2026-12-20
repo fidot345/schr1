@@ -45,7 +45,7 @@ export function Field({
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="block text-ui font-bold">
+      <label htmlFor={id} className="block text-ui font-medium">
         {label}
         {optional && (
           <>

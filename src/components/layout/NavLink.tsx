@@ -18,11 +18,11 @@ type NavLinkProps = {
 };
 
 /**
- * An item of the main menu. The page the visitor is on has a 2px
- * Tannengrün line under its name and aria-current="page"; on a page below
- * it (a service, a project, a job) the item has the same line and
- * aria-current="true". The line is the link's underline, so the item keeps
- * its size and the line stays in forced colors.
+ * An item of the main menu, in the colour of the bar it stands in. A line
+ * draws under its name on hover (globals.css, .link-line). The page the
+ * visitor is on keeps that line and has aria-current="page"; on a page
+ * below it (a service, a project, a job) the item keeps the line too, with
+ * aria-current="true".
  */
 export function NavLink({ href, className, children }: NavLinkProps) {
   const pathname = useRoutePathname();
@@ -32,11 +32,11 @@ export function NavLink({ href, className, children }: NavLinkProps) {
       href={href}
       aria-current={menuCurrent(href, pathname)}
       className={cn(
-        "text-graphit no-underline hover:text-tannengruen-dunkel hover:underline aria-[current]:underline aria-[current]:decoration-tannengruen aria-[current]:decoration-2 aria-[current]:underline-offset-8",
+        "text-(--bar-ink) no-underline hover:text-(--bar-ink)",
         className,
       )}
     >
-      {children}
+      <span className="link-line [--link-rest:transparent]">{children}</span>
     </Link>
   );
 }

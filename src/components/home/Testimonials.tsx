@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
+import { Mass } from "@/components/ui/Mass";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { TestimonialItem } from "@/lib/content";
@@ -10,11 +11,11 @@ type TestimonialsProps = {
 };
 
 /**
- * "Was Kunden sagen", mockup 01i: the quotes in a row, each under a 2px
- * Tannengrün line. The quotation marks come from messages, so each language
- * has its own. From lg as many columns as fit, 280px wide at least; below
- * lg one under the other, so none stands alone in a row. No section without
- * testimonials.
+ * "Was Kunden sagen": the quotes in a row, each under a thin line, with
+ * who said it after a short dimension line. The quotation marks come from
+ * messages, so each language has its own. From lg as many columns as
+ * quotes; below lg one under the other, so none stands alone in a row. No
+ * section without testimonials.
  */
 export function Testimonials({ testimonials }: TestimonialsProps) {
   const t = useTranslations("HomePage");
@@ -32,17 +33,17 @@ export function Testimonials({ testimonials }: TestimonialsProps) {
         />
         <div
           data-motion="stagger"
-          className="mt-10 grid gap-10 lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]"
+          className="mt-10 grid gap-x-gap gap-y-12 md:mt-16 lg:grid-cols-3 xl:mt-20"
         >
           {testimonials.map((item) => (
-            <figure
-              key={item.id}
-              className="border-t-2 border-tannengruen pt-6"
-            >
+            <figure key={item.id} className="border-t border-linie pt-8">
               <blockquote>
-                <p className="text-lead">{t("quote", { text: item.quote })}</p>
+                <p className="text-lead text-pretty">
+                  {t("quote", { text: item.quote })}
+                </p>
               </blockquote>
-              <figcaption className="mt-4 text-xs text-schiefer">
+              <figcaption className="mt-6 flex items-center gap-4 text-small text-schiefer">
+                <Mass className="w-10 flex-none text-tannengruen" />
                 {item.author}
               </figcaption>
             </figure>

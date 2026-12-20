@@ -11,7 +11,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -21,7 +20,6 @@ import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { usePathname } from "@/i18n/navigation";
-import { useLenis } from "./SmoothScroll";
 
 /** Tailwind's xl breakpoint: from here on the header shows the full menu. */
 const WIDE_SCREEN = "(min-width: 80rem)";
@@ -44,15 +42,15 @@ type MobileMenuProps = {
 /**
  * The phone menu below xl, docs/REDESIGN.md, session 3. Not in the mockup.
  *
- * A modal <dialog> over the whole screen on Papier. Its top row is the
- * header's row: the logo and a "Schließen" button in the place of "Menü".
- * Below come the menu items in h3, the language switcher and the request
- * button.
+ * A modal <dialog> over the whole screen on Papier, in the colours of the
+ * paper bar whatever the header behind it looks like (bar-solid). Its top
+ * row is the header's row: the logo and a "Schließen" button in the place
+ * of "Menü". Below come the menu items, large and light, the language
+ * switcher and the request button.
  *
  * showModal() makes the page behind inert and puts the dialog in the top
  * layer. Esc closes it. Tab cycles inside it. The page does not scroll:
- * overflow on <html> stops native scrolling, lenis.stop() the smooth one,
- * and data-lenis-prevent leaves wheel and touch in the dialog to the dialog.
+ * overflow on <html> stops it, and the dialog scrolls on its own.
  * After closing, focus goes back to "Menü". A link in the menu closes it
  * too. There is no transition: the menu appears and disappears at once.
  */
@@ -98,15 +96,6 @@ export function MobileMenu({ home, children }: MobileMenuProps) {
       if (dialog.open) dialog.close();
     };
   }, [open]);
-
-  // Separate from the effect above: Lenis can come or go while the menu is
-  // open (reduced motion switched), and that must not move the focus again.
-  const lenis = useLenis();
-  useEffect(() => {
-    if (!open || !lenis) return;
-    lenis.stop();
-    return () => lenis.start();
-  }, [open, lenis]);
 
   // Esc closes the dialog by itself and fires "close"; so does dialog.close().
   const onClose = () => {
@@ -156,11 +145,10 @@ export function MobileMenu({ home, children }: MobileMenuProps) {
         id={dialogId}
         aria-label={t("menuButton")}
         data-sticky-bar
-        data-lenis-prevent
         onClose={onClose}
         onKeyDown={onKeyDown}
         onClick={closeOnLink}
-        className="m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain border-0 bg-papier p-0 text-graphit xl:hidden"
+        className="bar-solid m-0 size-full max-h-none max-w-none overflow-y-auto overscroll-contain border-0 bg-papier p-0 text-graphit [--focus-ring-color:var(--color-tannengruen)] xl:hidden"
       >
         <div className="flex min-h-(--header-height) items-center border-b border-linie">
           <Container className="flex w-full items-center justify-between gap-8 max-md:pr-4">

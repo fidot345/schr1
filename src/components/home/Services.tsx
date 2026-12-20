@@ -1,10 +1,11 @@
 import { useTranslations } from "next-intl";
 import { AppLink } from "@/components/ui/AppLink";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
+import { Photo } from "@/components/ui/Photo";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { ServiceCard } from "@/lib/content";
+import { photoFor } from "@/lib/photos";
 
 type ServicesProps = {
   /** The services from the admin panel, in its order. */
@@ -12,53 +13,60 @@ type ServicesProps = {
 };
 
 /**
- * "Was wir bauen", mockup 01c: a row of cards, each a 4:3 picture drawn in
- * code, a title and the service's one line; the whole card is the link to
- * the service. The picture is decorative: the card's heading names the
- * service, and the link keeps a short name. As many columns as fit, 240px
- * wide at least.
+ * "Was wir bauen": a row of tall photographs (4:5), every second one a
+ * step lower from lg, each with the service's name and its one line; the
+ * whole card is the link to the service. The photo of a service comes from
+ * its `visual` key (src/lib/photos.ts). Each card opens once as it comes
+ * into the window: the photo from the bottom, the text after it.
  */
 export function Services({ services }: ServicesProps) {
   const t = useTranslations("HomePage");
 
   return (
-    <Section labelledBy="leistungen-titel">
+    <Section
+      labelledBy="leistungen-titel"
+      className="pt-[calc(var(--spacing-section)/2)]"
+    >
       <Container>
         <SectionHeading
           id="leistungen-titel"
           title={t("servicesTitle")}
-          intro={t("servicesIntro")}
           reveal
         />
-        <ul
-          data-motion="stagger"
-          className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-8"
-        >
-          {services.map((service) => (
-            <li key={service.id}>
-              <AppLink
-                href={{
-                  pathname: "/leistungen/[slug]",
-                  params: { slug: service.slug },
-                }}
-                className="group flex flex-col gap-4 text-graphit no-underline"
-              >
-                <CodeVisual
-                  motif={service.visual}
-                  frameClassName="aspect-4/3"
-                  decorative
-                />
-                <div>
-                  <h3 className="font-display text-h3 soft-colors group-hover:text-tannengruen-dunkel group-hover:underline">
-                    {service.title}
-                  </h3>
-                  <p className="mt-2 text-ui text-schiefer">
-                    {service.summary}
-                  </p>
-                </div>
-              </AppLink>
-            </li>
-          ))}
+        <ul className="mt-10 grid gap-x-gap gap-y-12 sm:grid-cols-2 md:mt-16 lg:grid-cols-4 xl:mt-20">
+          {services.map((service) => {
+            const photo = photoFor("service", service.visual);
+
+            return (
+              <li key={service.id} data-motion="open" className="lg:even:mt-24">
+                <AppLink
+                  href={{
+                    pathname: "/leistungen/[slug]",
+                    params: { slug: service.slug },
+                  }}
+                  className="grid content-start gap-5 text-graphit no-underline hover:text-graphit"
+                >
+                  {photo ? (
+                    <Photo
+                      photo={photo}
+                      sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw"
+                      className="aspect-4/5"
+                    />
+                  ) : null}
+                  <div data-follows="">
+                    <h3 className="text-h3">
+                      <span className="link-line [--link-rest:transparent]">
+                        {service.title}
+                      </span>
+                    </h3>
+                    <p className="mt-2 max-w-[34ch] text-small text-schiefer">
+                      {service.summary}
+                    </p>
+                  </div>
+                </AppLink>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </Section>

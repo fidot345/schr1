@@ -68,10 +68,7 @@ export default async function CareersPage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={trail} />
-      <CareersIntro
-        intro={home.careers.paragraphs}
-        visual={home.careers.visual}
-      />
+      <CareersIntro intro={home.careers.paragraphs} />
       <CareersBenefits benefits={home.careers.benefits} />
       <OpenJobs jobs={jobs} phone={company.phone} />
       <TrialDay />

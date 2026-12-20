@@ -21,8 +21,13 @@ import { devices, expect, type Page, type Route, test } from "./support/test";
 
 const SECTION = 'section[aria-labelledby="szene-titel"]';
 
-/** The finished wardrobe drawn in code, in the panel until the scene draws and in the still picture. */
-const PICTURE = `${SECTION} .visual-frame`;
+/**
+ * The first frame of the scene as a picture (session 75), in the panel
+ * until the scene draws and in the still picture.
+ */
+const PICTURE = `${SECTION} [data-scene-picture]`;
+/** The file of the two that the frame shows: wide, or tall on a phone. */
+const STILL_IMAGE = `${PICTURE} img >> visible=true`;
 
 /**
  * How long the scene may take to arrive and draw its wood. Headless browsers
@@ -50,12 +55,35 @@ const markedStep = (page: Page) =>
 const button = (page: Page, name = "Projekt anfragen") =>
   page.locator(SECTION).getByRole("link", { name });
 
-/** Where the pin starts, on the page. */
+/**
+ * The run the browser holds the panel over (position: sticky, session 77)
+ * as this window lays it out — on a computer the run after the panel, on a
+ * phone the one after the scene — and what it holds: the element before it.
+ */
+const RUN = "[data-scene-run]";
+
+/** Where the pin starts, on the page: where the held element meets the window's top. */
 const pinStart = (page: Page) =>
   page.evaluate(() => {
-    const spacer = document.querySelector(".pin-spacer");
-    if (!spacer) throw new Error("the panel is not pinned");
-    return spacer.getBoundingClientRect().top + window.scrollY;
+    const run = [
+      ...document.querySelectorAll<HTMLElement>("[data-scene-run]"),
+    ].find((element) => element.getClientRects().length > 0);
+    const pin = run?.previousElementSibling;
+    if (!run || !(pin instanceof HTMLElement)) {
+      throw new Error("the panel is not on the page");
+    }
+    return run.getBoundingClientRect().top + window.scrollY - pin.offsetHeight;
+  });
+
+/** The top of what the browser holds, in the window. */
+const heldTop = (page: Page) =>
+  page.evaluate(() => {
+    const run = [
+      ...document.querySelectorAll<HTMLElement>("[data-scene-run]"),
+    ].find((element) => element.getClientRects().length > 0);
+    const pin = run?.previousElementSibling;
+    if (!(pin instanceof HTMLElement)) throw new Error("nothing is held");
+    return pin.getBoundingClientRect().top;
   });
 
 /**
@@ -70,12 +98,11 @@ async function showStill(page: Page) {
   await expect(page.locator(`${SECTION} [aria-current]`)).toHaveCount(0);
 }
 
-/** Goes near the section, so the scene loads and pins its panel. */
+/** Goes near the section, so the scene loads; the browser holds its panel. */
 async function comeNear(page: Page) {
   await page.goto("/");
   await page.locator(SECTION).scrollIntoViewIfNeeded();
   await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
-  await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
 }
 
 /**
@@ -116,6 +143,30 @@ function watchTextures(page: Page) {
   });
   return textures;
 }
+
+/** The files of the wood the page asked for, each named once. */
+const asked = (textures: { path: string }[]) =>
+  [...new Set(textures.map(({ path }) => path))].sort();
+
+/**
+ * How often each file of the wood came over the network. The scene asks
+ * for a file twice: as an <img>, and again to decode it on another thread
+ * (decodedAside, prepare.ts, session 75). The second time the browser has
+ * it in its cache and nothing is sent.
+ */
+const overNetwork = (page: Page) =>
+  page.evaluate(() => {
+    const times: Record<string, number> = {};
+    for (const entry of performance.getEntriesByType(
+      "resource",
+    ) as PerformanceResourceTiming[]) {
+      const { pathname } = new URL(entry.name);
+      if (!pathname.startsWith("/textures/")) continue;
+      times[pathname] =
+        (times[pathname] ?? 0) + (entry.transferSize > 0 ? 1 : 0);
+    }
+    return times;
+  });
 
 /**
  * The four files of the wood drawn in code (scripts/generate-wood.ts):
@@ -243,18 +294,27 @@ const frameCounts = (page: Page, counting: boolean) =>
 
 /**
  * Counts the frames the browser drew with the panel of the scene held on
- * screen (pinned, `position: fixed`): `window.pinnedFrames`. A message
- * posted from a frame's callback is read right after that frame is drawn,
- * so the count is of what was on screen, not of a state that the same
- * frame put right again. For page.addInitScript.
+ * screen (pinned: the window is over the run, the browser holds the panel
+ * at its top): `window.pinnedFrames`. A message posted from a frame's
+ * callback is read right after that frame is drawn, so the count is of
+ * what was on screen, not of a state that the same frame put right again.
+ * For page.addInitScript.
  */
 const countPinnedFrames = () => {
   const counts = window as unknown as { pinnedFrames: number };
   counts.pinnedFrames = 0;
   const drawn = new MessageChannel();
   drawn.port1.onmessage = () => {
-    const panel = document.querySelector(".pin-spacer > div");
-    if (panel && getComputedStyle(panel).position === "fixed") {
+    const run = [
+      ...document.querySelectorAll<HTMLElement>("[data-scene-run]"),
+    ].find((element) => element.getClientRects().length > 0);
+    const pin = run?.previousElementSibling;
+    if (!run || !(pin instanceof HTMLElement)) return;
+    const box = run.getBoundingClientRect();
+    if (
+      box.top < pin.offsetHeight - 0.5 &&
+      box.bottom > pin.offsetHeight + 0.5
+    ) {
       counts.pinnedFrames += 1;
     }
   };
@@ -334,8 +394,10 @@ async function loseContext(page: Page, { restore }: { restore: boolean }) {
 /**
  * Takes the context of the scene away in the middle of its preparation:
  * right as its wait for the graphics process ends for the `wait`-th time
- * (graphicsDone, src/components/wardrobe/prepare.ts). The first wait is for
- * the wood, the light all round is filtered after it. The browser's word of
+ * (graphicsDone, src/components/wardrobe/prepare.ts). Since session 75 the
+ * room without the wardrobe comes first: the first wait is for its
+ * shaders, the second for its one frame; the third is for the wood, the
+ * light all round is filtered after it. The browser's word of
  * the loss is held back and passed on `toldAfter` milliseconds later: a
  * browser tells in a task of its own, and the next steps of the scene may
  * well run before it, on a context that is gone. Once only: the scene built
@@ -390,10 +452,11 @@ const PRELOAD_NOTICE = "was preloaded using link preload but not used";
 /** The still picture in place of the panel: picture, all six captions, the button. */
 async function expectStill(page: Page) {
   await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-  await expect(page.locator(".pin-spacer")).toHaveCount(0);
-  await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+  await expect(page.locator(RUN)).toHaveCount(0);
+  // The still picture is the scene's last frame: the finished wardrobe.
+  await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
     "alt",
-    de.Visuals.schrank,
+    de.HomePage.sceneStillAlt,
   );
   await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
   for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -440,22 +503,8 @@ for (const { name, width, height, screens } of SCREENS) {
         );
         await expect.poll(() => markedStep(page)).toBe(seen.length + 1);
         seen.push(await markedStep(page));
-        // ScrollTrigger pins the panel in the frame after the scroll, and
-        // step 1 is marked before any scroll: wait for the pin, one reading
-        // right after scrollTo can still see the panel on its way up. Two
-        // seconds, not the usual five: a pin that comes later than a few
-        // frames (a quarter of a second each in software) is a bug.
-        await expect
-          .poll(
-            () =>
-              page
-                .locator(".pin-spacer > div")
-                .evaluate((element) =>
-                  Math.abs(element.getBoundingClientRect().top),
-                ),
-            { timeout: 2_000 },
-          )
-          .toBeLessThan(2);
+        // The browser holds the panel in the same frame as the scroll.
+        expect(Math.abs(await heldTop(page))).toBeLessThan(1);
         // The marked caption is on screen, the last one too.
         await expect(
           page.locator(`${SECTION} li[aria-current="step"]`),
@@ -558,9 +607,9 @@ test.describe("loading", () => {
       const atRest = await scripts();
       expect(atRest.scene).toEqual([]);
       await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-      await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+      await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
         "alt",
-        de.Visuals.schrank,
+        de.HomePage.sceneImageAlt,
       );
 
       await page.locator(SECTION).scrollIntoViewIfNeeded();
@@ -686,8 +735,12 @@ test.describe("loading", () => {
       // The picture stays until the wardrobe has its wood.
       await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
 
-      expect(textures.map(({ path }) => path).sort()).toEqual(woodSet(set));
+      expect(asked(textures)).toEqual(woodSet(set));
       expect(textures.every(({ status }) => status === 200)).toBe(true);
+      // Each file once over the network, whatever is read from the cache.
+      expect(await overNetwork(page)).toEqual(
+        Object.fromEntries(woodSet(set).map((path) => [path, 1])),
+      );
       expect(foreign).toEqual([]);
     });
   }
@@ -700,7 +753,6 @@ test.describe("opened below the section", () => {
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/#projekte");
-      await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
       await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
         SCENE_ARRIVES,
       );
@@ -716,11 +768,10 @@ test.describe("opened below the section", () => {
       await page.setViewportSize({ width, height });
       await page.addInitScript(countPinnedFrames);
       await page.goto("/#projekte");
-      await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
       await expect(page.locator(`${SECTION} canvas`)).toBeAttached(
         SCENE_ARRIVES,
       );
-      // The pin has been measured and the window moved on with it.
+      // The timeline has come and stands at its end, as the window does.
       await expect.poll(() => markedStep(page)).toBe(6);
       await expect(page.locator("#projekte")).toBeInViewport();
 
@@ -735,18 +786,83 @@ test.describe("opened below the section", () => {
   }
 });
 
-test.describe("wheeled past the section", () => {
-  test("keeps what the visitor reads when the scene arrives while the page still glides", async ({
+test.describe("scrolled into the section without a pause", () => {
+  /*
+   * The browser holds the panel from the first paint (position: sticky,
+   * session 77), the timeline comes as the visitor heads for the section;
+   * the 3D code, the canvas and all that is heavy wait until the page
+   * stands (session 76). The story starts where the scroll has come to.
+   */
+  test("finds the panel pinned with the picture, and gets the scene at the first pause, at the step the scroll has reached", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript(countPinnedFrames);
+    const scripts = watchScripts(page);
     await page.goto("/");
-    // Lenis has taken the wheel.
-    await expect(page.locator("html.lenis")).toBeAttached();
     await page.mouse.move(720, 450);
-    // The 3D code is asked for with the first scroll. A slow network brings
-    // it when the visitor is long past the section: hold it back until then.
+
+    // On and on, 600 px a second, until the second step is under way.
+    const read = () =>
+      page.locator(SECTION).evaluate((section) => {
+        const run = section.querySelector('[data-scene-run="desktop"]');
+        const panel = run?.previousElementSibling;
+        const items = [...section.querySelectorAll("ol > li")];
+        return {
+          pinned:
+            run instanceof HTMLElement &&
+            panel instanceof HTMLElement &&
+            Math.abs(panel.getBoundingClientRect().top) < 1 &&
+            run.getBoundingClientRect().top < panel.offsetHeight - 0.5,
+          step:
+            items.findIndex((item) => item.hasAttribute("aria-current")) + 1,
+          canvases: section.querySelectorAll("canvas").length,
+        };
+      });
+    let seen = await read();
+    for (let notch = 0; notch < 400 && seen.step < 2; notch += 1) {
+      await page.mouse.wheel(0, 30);
+      await page.waitForTimeout(50);
+      seen = await read();
+      // Not one frame of the scene's work while the page moves.
+      expect(seen.canvases, "no canvas while the page moves").toBe(0);
+    }
+    expect(seen.pinned, "the panel is pinned").toBe(true);
+    expect(seen.step, "the captions follow the scroll").toBe(2);
+    await expect(page.locator(PICTURE)).toBeAttached();
+    expect((await scripts()).scene, "no 3D code while the page moves").toEqual(
+      [],
+    );
+
+    // The hand rests: the scene takes the place of the picture, inside the
+    // pin, where the scroll has come to. Not at the finished wardrobe.
+    await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
+    await expect(page.locator(PICTURE)).toHaveCount(0, SCENE_ARRIVES);
+    const rested = await read();
+    expect(rested.pinned).toBe(true);
+    expect(rested.step).toBeGreaterThanOrEqual(2);
+    expect(rested.step).toBeLessThan(6);
+  });
+});
+
+test.describe("wheeled past the section", () => {
+  /*
+   * Until session 76 the pin came with the scene's code, and the page grew
+   * by three screens when it came; a visitor already past the section was
+   * thrown back into it (session 72). Since session 77 the run is there
+   * from the first paint, and only the timeline comes late.
+   */
+  test("keeps the window where it is when the timeline arrives late", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.mouse.move(720, 450);
+    const height = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    // The code of the timeline is asked for with the first scroll. A slow
+    // network brings it when the visitor is long past the section: hold it
+    // back until then.
     let bring: () => void = () => {};
     const past = new Promise<void>((resolve) => {
       bring = resolve;
@@ -756,51 +872,69 @@ test.describe("wheeled past the section", () => {
       await route.continue();
     });
 
-    // Fast past the section: 2400 px of wheel in a fifth of a second. Lenis
-    // glides there for a second and more.
-    for (let notch = 0; notch < 8; notch += 1) {
+    // Fast past the end of the pin.
+    const end = await page.evaluate(() => {
+      const run = document.querySelector('[data-scene-run="desktop"]');
+      if (!run) throw new Error("no run");
+      return run.getBoundingClientRect().bottom + window.scrollY;
+    });
+    for (let notch = 0; notch < 60; notch += 1) {
+      if ((await page.evaluate(() => window.scrollY)) > end) break;
       await page.mouse.wheel(0, 300);
       await page.waitForTimeout(20);
     }
-    await expect
-      .poll(() =>
-        page
-          .locator(SECTION)
-          .evaluate((section) => section.getBoundingClientRect().top),
-      )
-      .toBeLessThan(-100);
+    expect(await markedStep(page), "no timeline yet: the first step").toBe(1);
     expect(
-      await page.locator(".pin-spacer").count(),
-      "the window is past the section before the scene is there",
-    ).toBe(0);
+      await page.evaluate(() => document.documentElement.scrollHeight),
+      "the page is as long as it was",
+    ).toBe(height);
+    const place = await page.evaluate(() => window.scrollY);
+    expect(place).toBeGreaterThan(end);
     bring();
 
-    // Gently on, so the page is still gliding when the scene arrives. Lenis
-    // keeps its own place of the window then: left alone, it put the window
-    // back into the pin with its next frame (session 72).
-    let arrived = false;
-    for (let notch = 0; notch < 200 && !arrived; notch += 1) {
-      await page.mouse.wheel(0, 10);
-      await page.waitForTimeout(100);
-      arrived = (await page.locator(".pin-spacer").count()) > 0;
-    }
-    expect(arrived, "the scene arrived within 20 seconds").toBe(true);
-    await wheelOn(page, 5);
+    // The timeline comes, stands at its end, and moves nothing else.
+    await expect.poll(() => markedStep(page), SCENE_ARRIVES).toBe(6);
+    expect(await page.evaluate(() => window.scrollY)).toBe(place);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(height);
+  });
+});
 
-    // No frame had the panel held on screen, and the window is where it
-    // was: past the pin, which now ends above the bottom of the window.
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { pinnedFrames: number }).pinnedFrames,
-      ),
-    ).toBe(0);
-    expect(
-      await page
-        .locator(".pin-spacer")
-        .evaluate(
-          (spacer) => spacer.getBoundingClientRect().bottom <= innerHeight,
-        ),
-    ).toBe(true);
+test.describe("the held panel", () => {
+  /*
+   * In a window of a fractional width (1264.67 px: 1920 px of screen at a
+   * scale of 150 %, less the scrollbar) a box of ScrollTrigger's, 1265 px
+   * wide, gave the page a horizontal scrollbar (session 76). The browser
+   * holds the panel since session 77, and no script gives it a width. No
+   * headless window has such a width, scripts/measure-width.mjs looks in
+   * the installed Chrome; here the section is given one.
+   */
+  test("gets no width from a script, and is never wider than its section", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.locator(SECTION).scrollIntoViewIfNeeded();
+    await expect(page.locator(`${SECTION} canvas`)).toBeAttached(SCENE_ARRIVES);
+
+    const widths = await page.locator(SECTION).evaluate((section) => {
+      section.style.width = "1000.4px";
+      const run = section.querySelector<HTMLElement>(
+        '[data-scene-run="desktop"]',
+      );
+      const panel = run?.previousElementSibling;
+      return {
+        given: panel instanceof HTMLElement ? panel.style.width : "none",
+        panel: panel?.getBoundingClientRect().width ?? 0,
+        run: run?.getBoundingClientRect().width ?? 0,
+        section: section.getBoundingClientRect().width,
+      };
+    });
+    expect(widths.given, "no width from a script").toBe("");
+    expect(widths.panel).toBeLessThanOrEqual(widths.section);
+    expect(widths.run).toBeLessThanOrEqual(widths.section);
+    expect(widths.section).toBeCloseTo(1000.4, 1);
   });
 });
 
@@ -842,10 +976,10 @@ test.describe("the still picture instead of the scene", () => {
     expect(problems).toEqual([]);
 
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
-    await expect(page.locator(`${PICTURE} img`)).toHaveAttribute(
+    await expect(page.locator(RUN)).toHaveCount(0);
+    await expect(page.locator(STILL_IMAGE)).toHaveAttribute(
       "alt",
-      de.Visuals.schrank,
+      de.HomePage.sceneStillAlt,
     );
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
     for (const item of await page.locator(`${SECTION} ol > li`).all()) {
@@ -875,7 +1009,7 @@ test.describe("the still picture instead of the scene", () => {
     await showStill(page);
 
     await expect(page.locator(`${SECTION} canvas`)).toHaveCount(0);
-    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+    await expect(page.locator(RUN)).toHaveCount(0);
     await expect(page.locator(`${SECTION} ol > li`)).toHaveCount(6);
     await expect(button(page)).toBeVisible();
     // The warning tells whether WebGL 1 is there; three.js needs WebGL 2.
@@ -1033,10 +1167,7 @@ for (const { name, use, screens } of FAILING_SCREENS) {
       expect(lighter.density).toBeLessThanOrEqual(1.5);
       // Still pinned at the same step, and it goes on from there.
       expect(await markedStep(page)).toBe(3);
-      const top = await page
-        .locator(".pin-spacer > div")
-        .evaluate((element) => element.getBoundingClientRect().top);
-      expect(Math.abs(top)).toBeLessThan(2);
+      expect(Math.abs(await heldTop(page))).toBeLessThan(2);
       await page.evaluate(
         (y) => window.scrollTo(0, y),
         start + 0.98 * screens * use.viewport.height,
@@ -1051,12 +1182,15 @@ for (const { name, use, screens } of FAILING_SCREENS) {
     /*
      * Lost while the scene is prepared, before it is ever shown: three
      * cannot filter the light or build a shader then and throws. That is
-     * no failure of the scene: it is built anew, as halfway through.
+     * no failure of the scene: it is built anew, as halfway through. The
+     * first two steps are those of the empty room, new in session 75.
      */
     for (const { wait, step } of [
-      { wait: 1, step: "before the light is filtered" },
-      { wait: 2, step: "while the light is filtered" },
-      { wait: 3, step: "before the first frame" },
+      { wait: 1, step: "while the empty room is built" },
+      { wait: 2, step: "after the frame of the empty room" },
+      { wait: 3, step: "before the light is filtered" },
+      { wait: 4, step: "while the light is filtered" },
+      { wait: 5, step: "before the first frame" },
     ]) {
       test(`while the scene is prepared, ${step}: built anew, no failure`, async ({
         page,
@@ -1200,7 +1334,7 @@ test.describe("how much the scene asks of a phone", () => {
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(false);
     expect(canvas.start).toBeCloseTo(1.5, 1);
-    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
+    expect(asked(textures)).toEqual(woodSet("1k"));
     expect(ownProblems(problems)).toEqual([]);
   });
 
@@ -1216,7 +1350,7 @@ test.describe("how much the scene asks of a phone", () => {
     const canvas = await canvasOf(page);
     expect(canvas.antialias).toBe(true);
     // The 1K wood, as on every phone: the 2K files are for a computer.
-    expect(textures.map(({ path }) => path).sort()).toEqual(woodSet("1k"));
+    expect(asked(textures)).toEqual(woodSet("1k"));
     expect(textures.every(({ status }) => status === 200)).toBe(true);
     expect(canvas.start).toBeCloseTo(2.5, 1);
     // It may step down on a slow renderer, never up past where it started.
@@ -1296,10 +1430,12 @@ test.describe("the frame rate of the scene", () => {
   /*
    * Not while its wood is still loading: the canvas is not shown yet, and
    * frames one after the other would be measured with the hitches of the
-   * loading in them. There the scene draws as the timeline asks, in every
-   * other frame of the page.
+   * loading in them. Since session 75 the canvas draws no frame at all
+   * until the wardrobe stands in the scene (frameloop "never" while it is
+   * prepared, WardrobeScene.tsx): before that it drew as the timeline
+   * asked, in every other frame of the page, each of them for nobody.
    */
-  test("is not paced by the scroll before its wood is there", async ({
+  test("draws no frame before its wood is there, whatever the scroll does", async ({
     page,
   }) => {
     await page.addInitScript(countFrames);
@@ -1323,8 +1459,7 @@ test.describe("the frame rate of the scene", () => {
     const frames = await frameCounts(page, false);
 
     expect(frames.page).toBeGreaterThan(4);
-    expect(frames.scene).toBeGreaterThan(0);
-    expect(frames.scene / frames.page).toBeLessThan(0.75);
+    expect(frames.scene).toBe(0);
     expect(notes).toEqual([]);
     await expect(page.locator(PICTURE)).toHaveCount(1);
 
@@ -1538,10 +1673,9 @@ test.describe("without JavaScript", () => {
     await expect(
       still.getByRole("heading", { name: "Vom Brett zum Schrank" }),
     ).toBeVisible();
-    await expect(still.locator(".visual-frame img")).toHaveAttribute(
-      "alt",
-      de.Visuals.schrank,
-    );
+    await expect(
+      still.locator("[data-scene-picture] img >> visible=true"),
+    ).toHaveAttribute("alt", de.HomePage.sceneStillAlt);
     await expect(still.locator("ol > li")).toHaveCount(6);
     for (const item of await still.locator("ol > li").all()) {
       await expect(item).toBeVisible();

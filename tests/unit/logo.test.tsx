@@ -76,27 +76,31 @@ describe("LogoMark (the Payload admin draws its logo with it)", () => {
 });
 
 describe("Logo", () => {
-  it("full: mark, descriptor above the name, 28px name", () => {
+  it("full: mark, descriptor above the name, 22px name, in the colours of the bar", () => {
     const html = render(
       <Logo variant="full" name="Tannrieder" descriptor="Schreinerei" />,
     );
 
-    expect(html).toMatch(/<svg[^>]*width="30"[^>]*height="34"/);
+    expect(html).toMatch(/<svg[^>]*width="24"[^>]*height="27"/);
     expect(html.indexOf("Schreinerei")).toBeLessThan(
       html.indexOf("Tannrieder"),
     );
-    expect(html).toContain("text-[1.75rem]");
-    expect(html).toContain("text-tannengruen");
+    expect(html).toContain("text-[1.375rem]");
+    // Tannengrün, ink and slate on paper; over the dark first screen the
+    // bar hands in its own colours (HeaderBar).
+    expect(html).toContain("text-(--bar-accent,var(--color-tannengruen))");
+    expect(html).toContain("text-(--bar-ink,var(--color-graphit))");
+    expect(html).toContain("text-(--bar-muted,var(--color-schiefer))");
   });
 
-  it("compact: no descriptor, 24px name", () => {
+  it("compact: no descriptor, 20px name", () => {
     const html = render(
       <Logo variant="compact" name="Tannrieder" descriptor="Schreinerei" />,
     );
 
     expect(html).not.toContain("Schreinerei");
-    expect(html).toMatch(/<svg[^>]*width="24"[^>]*height="27"/);
-    expect(html).toContain("text-[1.5rem]");
+    expect(html).toMatch(/<svg[^>]*width="21"[^>]*height="24"/);
+    expect(html).toContain("text-[1.25rem]");
   });
 
   it("compact: a long name wraps in tight lines instead of widening the header", () => {
@@ -108,13 +112,13 @@ describe("Logo", () => {
     expect(html).toContain("leading-[1.05]");
   });
 
-  it("light: Moos mark and Weiß name for the Graphit footer", () => {
+  it("light: Papier mark and name for the dark footer", () => {
     const html = render(<Logo variant="light" name="Tannrieder" />);
 
-    expect(html).toMatch(/<svg[^>]*width="26"[^>]*height="30"/);
-    expect(html).toContain("text-moos");
-    expect(html).toContain("text-weiss");
-    expect(html).not.toContain("text-tannengruen");
+    expect(html).toMatch(/<svg[^>]*width="24"[^>]*height="27"/);
+    expect(html.match(/text-papier/g)).toHaveLength(2);
+    expect(html).not.toContain("tannengruen");
+    expect(html).not.toContain("--bar-");
   });
 
   it("hides the mark from assistive technology: the name already says it", () => {

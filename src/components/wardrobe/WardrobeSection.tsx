@@ -3,12 +3,12 @@
 /*
  * Client component: the pinned 3D scene needs the reduced-motion setting,
  * WebGL and the scroll position, which exist only in the browser. The
- * server renders the panel with the picture of the finished wardrobe in
- * place of the scene.
+ * server renders the panel with the first frame of the scene as a picture
+ * in place of the scene. Its texts come as props, so no messages travel to
+ * the browser for it.
  */
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
 import {
   type ReactNode,
   type RefObject,
@@ -24,12 +24,14 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
 import { cn } from "@/lib/cn";
 import type { SceneStepItem } from "@/lib/content";
-import { REDUCED_MOTION_QUERY } from "@/lib/smooth-scroll";
+import { labChoice } from "@/lib/perf-lab";
+import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
+import { standing } from "@/lib/standing";
 import { type Graphics, graphicsOf, hasWebGL1 } from "./graphics";
+import { SceneCaptions, type SceneLabels, SceneScale } from "./SceneCaptions";
 import {
   reportFailure,
   reportReducedMotion,
@@ -38,10 +40,14 @@ import {
   type SceneFailure,
 } from "./scene-failure";
 import { type SceneStep, STEP_RANGES } from "./steps";
+import type { WardrobeTimeline } from "./useWardrobeTimeline";
 import { SCENE_HEADING, WardrobeStill } from "./WardrobeStill";
 
-/** three, fiber, drei and GSAP: loaded only when the visitor heads for the section. */
-const WardrobeScene = dynamic(() => import("./WardrobeScene"), { ssr: false });
+/** GSAP and ScrollTrigger, the timeline: loaded when the visitor heads for the section. The pin is CSS. */
+const ScenePin = dynamic(() => import("./ScenePin"), { ssr: false });
+/** three, fiber and drei: fetched and run only once the page stands (useStart). */
+const sceneCode = () => import("./WardrobeScene");
+const WardrobeScene = dynamic(sceneCode, { ssr: false });
 
 /** The step of the finished wardrobe, where the button comes. */
 const LAST_STEP = STEP_RANGES.length;
@@ -126,12 +132,59 @@ function useApproach(element: RefObject<HTMLElement | null>): boolean {
   return heading;
 }
 
+/**
+ * Whether the scene may start: the visitor heads for it and it will be
+ * shown (`heading`), and the page stands (src/lib/standing.ts). Running the 3D code for the first
+ * time and putting the canvas with its WebGL context into the page are 50
+ * to 70 ms each, and in the middle of a glide each was a frame shown twice
+ * (session 76). So the code is asked for at the first pause of the scroll,
+ * where it is run as it comes, and the scene starts at a pause too: the
+ * same one, or the next if the visitor has scrolled on while the code was
+ * on its way. Until then the picture of the scene stands in its place,
+ * held by the pin like the scene. Stays true.
+ *
+ * Code that did not come starts the scene all the same: the lazy
+ * component asks again and tells the boundary what it got.
+ */
+function useStart(heading: boolean): boolean {
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (!heading || started) return;
+    // The lab: no scene at all, or the old way, at once.
+    const { scene } = labChoice();
+    if (scene === "off") return;
+    let gone = false;
+    const wait = async () => {
+      if (scene === "once") return;
+      await standing();
+      await sceneCode().catch(() => {});
+      await standing();
+    };
+    wait().then(() => {
+      if (!gone) setStarted(true);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [heading, started]);
+
+  return started;
+}
+
 export type WardrobeSectionProps = {
   /**
-   * The finished wardrobe drawn in code (WardrobePicture), rendered on the
-   * server, so its drawing adds no JavaScript here. It fills its box.
+   * The first frame of the scene as a picture (WardrobePicture), rendered
+   * on the server, so it adds no JavaScript here. It fills its box.
    */
   picture: ReactNode;
+  /**
+   * The last frame of the scene, the finished wardrobe (WardrobePicture
+   * frame="last"): the still picture where the scene is not shown.
+   */
+  still: ReactNode;
+  /** The heading, the intro, the skip link and "Schritt 1 von 6", from messages. */
+  labels: SceneLabels;
   /** The six steps, from "Zuschnitt" to "Fertig", from the captions in the admin panel. */
   steps: SceneStepItem[];
   /** The button of the last step, "Projekt anfragen", from the admin panel. */
@@ -147,16 +200,24 @@ export type WardrobeSectionProps = {
  * screen with the current caption under it, BRIEF.md "Как ведёт себя": so
  * the scene takes most of the height and the wardrobe most of the width
  * (Maxon, session 37). There the other captions are for screen readers
- * only. The scene loads only once the visitor heads for it (useApproach).
- * The picture of the finished wardrobe (WardrobePicture, drawn in code)
- * stands in for the scene until its wardrobe is drawn, and while a lost
- * WebGL context waits for the scene to be built anew. When the wardrobe is finished (step 6), the button to the request
- * form comes up in the corner of the scene, as in mockup 02.
+ * only. The pin is CSS, there from the first paint (session 77); the
+ * timeline comes once the visitor heads for the section (useApproach,
+ * ScenePin), the scene itself once the page stands (useStart).
+ * The first frame of the scene as a picture (WardrobePicture) stands in
+ * for the scene until it has drawn that frame itself, and while a lost
+ * WebGL context waits for the scene to be built anew.
+ *
+ * The scene stands in a frame of its own: a thin line around it on the
+ * paper the scene is lit on, the link that skips the section in its upper
+ * corner (from md; on a phone above the heading), the button to the
+ * request form in its lower corner once the wardrobe is finished (step 6),
+ * and under it the dimension line with the current step (SceneScale).
  *
  * A window too low for all six captions in full (low-screen in globals.css)
  * shows the text of the current step only, the others by their name.
  *
- * With reduced motion it is the still picture (WardrobeStill), and so it is
+ * With reduced motion it is the still picture (WardrobeStill) with the
+ * last frame of the scene, the finished wardrobe, and so it is
  * in a browser that draws WebGL without a graphics card (graphics.ts): a
  * few frames a second there, each holding up the page. Both are settings,
  * not failures: the console gets a note, no warning, and the 3D code is
@@ -166,18 +227,29 @@ export type WardrobeSectionProps = {
  * (WardrobeScene), its code or textures not loaded, an error while
  * drawing. Each failure leaves a warning with its code on the console.
  * Without JavaScript the same picture comes from <noscript> and the panel
- * is hidden. The link before the panel skips to the projects.
+ * is hidden. The skip link comes first when read and leads to the
+ * projects.
  */
 export function WardrobeSection({
   picture,
+  still,
   steps,
   buttonLabel,
+  labels,
 }: WardrobeSectionProps) {
-  const t = useTranslations("HomePage");
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const pins = useMemo(() => ({ desktop: panel, phone: stage }), []);
-  const near = useApproach(panel);
+  const deskRun = useRef<HTMLDivElement>(null);
+  const phoneRun = useRef<HTMLDivElement>(null);
+  const pins = useMemo(
+    () => ({
+      desktop: { pin: panel, run: deskRun },
+      phone: { pin: stage, run: phoneRun },
+    }),
+    [],
+  );
+  const heading = useApproach(panel);
+  const [timeline, setTimeline] = useState<WardrobeTimeline | null>(null);
   const [activeStep, setActiveStep] = useState<SceneStep>(1);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -188,9 +260,12 @@ export function WardrobeSection({
     motionAllowed,
     expected,
   );
+  // Asked as soon as the visitor heads for the section, a screen before
+  // it: the still picture is another layout, and takes the place of the
+  // panel while that is still below the window. And before the timeline.
   const graphics = useSyncExternalStore(
     noSubscription,
-    near ? graphicsNow : cardExpected,
+    heading ? graphicsNow : cardExpected,
     cardExpected,
   );
 
@@ -215,6 +290,11 @@ export function WardrobeSection({
   // scroll anchoring keeps what is in view.
   const [failure, setFailure] = useState<SceneFailure | null>(null);
   const failedInView = useRef(false);
+  // The 3D code only where the scene is shown: never with reduced motion,
+  // without a graphics card or after a failure (useStart fetches it).
+  const near = useStart(
+    heading && motion && graphics === "card" && failure === null,
+  );
   const fail = useCallback((reason: SceneFailure, cause?: unknown) => {
     reportFailure(reason, cause);
     failedInView.current = onScreen(panel.current);
@@ -242,9 +322,10 @@ export function WardrobeSection({
   if (!motion || graphics !== "card" || failure) {
     return (
       <WardrobeStill
-        picture={picture}
+        picture={still}
         steps={steps}
         buttonLabel={buttonLabel}
+        labels={labels}
       />
     );
   }
@@ -256,123 +337,120 @@ export function WardrobeSection({
       {/* Only the server renders this; React leaves the inside of <noscript> alone. */}
       <noscript>
         <WardrobeStill
-          picture={picture}
+          picture={still}
           steps={steps}
           buttonLabel={buttonLabel}
+          labels={labels}
           headingId={`${SCENE_HEADING}-bild`}
         />
       </noscript>
       <Section labelledBy={SCENE_HEADING} className="noscript:hidden">
-        <Container>
-          <TextLink href="#projekte" tone="muted">
-            {t("skipAnimation")}
-          </TextLink>
-        </Container>
         {/*
-          On a computer this panel stays at the top of the window (pinned), the
-          space of the sticky header kept empty.
+          On a computer this panel stays at the top of the window (pinned:
+          sticky, over the run after it), the space of the sticky header kept
+          empty.
         */}
-        <div ref={panel} className="md:h-svh md:pt-(--header-height)">
+        <div
+          ref={panel}
+          data-scene-pin="desktop"
+          className="md:h-svh md:pt-(--header-height)"
+        >
           {/*
             On a computer the captions take the height they need and the heading
-            the rest, so the last step stays on screen. The button shares the
-            cell of the scene, so it follows the captions when read.
+            the rest, so the last step stays on screen. The skip link and the
+            button share the cell of the scene: one in its upper corner, the
+            other in its lower one, so the button follows the captions when read.
           */}
-          <Container className="pt-4 md:grid md:h-full md:grid-cols-[3fr_2fr] md:grid-rows-[1fr_auto] md:gap-x-12 md:gap-y-8 md:py-10">
+          <Container className="md:grid md:h-full md:grid-cols-[3fr_2fr] md:grid-rows-[1fr_auto] md:gap-x-gap md:gap-y-8 md:py-10 lg:grid-cols-[8fr_4fr] lg:gap-x-20">
+            <TextLink
+              href="#projekte"
+              arrow="down"
+              className="md:z-10 md:col-start-1 md:row-start-1 md:mx-5 md:my-2 md:self-start md:justify-self-end"
+            >
+              {labels.skip}
+            </TextLink>
             <SectionHeading
               id={SCENE_HEADING}
-              title={t("sceneTitle")}
-              intro={t("sceneIntro")}
-              className="md:col-start-2 md:row-start-1 md:self-end"
+              title={labels.title}
+              intro={labels.intro}
+              className="max-md:mt-4 md:col-start-2 md:row-start-1 md:self-end"
             />
             {/*
               On a phone the scene and its caption stay at the top of the window
               (pinned), between the sticky header and the action bar; the scene
-              takes what the caption leaves. On a computer the two wrappers fall
-              away and their parts take their cells in the panel.
+              takes what the caption leaves: at least half of a screen 640 px
+              high, so the gaps are the small ones here. On a computer the two
+              wrappers fall away and their parts take their cells in the panel.
             */}
             <div
               ref={stage}
+              data-scene-pin="phone"
               className="h-svh pt-(--header-height) pb-(--action-bar-height) md:contents"
             >
-              <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-4 py-4 md:contents">
+              <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-3 py-3 md:contents">
                 {/* row-span sets all of grid-row: the start is given again after it. */}
-                <div className="relative col-start-1 row-start-1 min-h-0 md:row-span-2 md:row-start-1">
-                  {ready ? null : (
-                    <div className="absolute inset-0">{picture}</div>
-                  )}
-                  {/*
-                    Not shown until the scene has drawn its wardrobe: a
-                    browser without a graphics card copies every frame of a
-                    canvas it shows back to the page and waits for it, and
-                    the first frames are the heaviest (prepare.ts).
-                  */}
-                  {near ? (
-                    <div
-                      className={cn("absolute inset-0", !ready && "invisible")}
-                    >
+                <div className="col-start-1 row-start-1 grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3 md:row-span-2 md:row-start-1 md:gap-4">
+                  <div
+                    data-scene-frame
+                    className="relative min-h-0 border border-linie bg-papier"
+                  >
+                    {ready ? null : (
+                      <div data-scene-picture className="absolute inset-0">
+                        {picture}
+                      </div>
+                    )}
+                    {/*
+                      Not shown until the scene has drawn its first frame: a
+                      browser without a graphics card copies every frame of a
+                      canvas it shows back to the page and waits for it, and
+                      the first frames are the heaviest (prepare.ts).
+                    */}
+                    {heading ? (
                       <SceneBoundary onError={onSceneError}>
-                        <WardrobeScene
+                        <ScenePin
                           pins={pins}
                           onStep={setActiveStep}
-                          onReady={onReady}
-                          onLost={onLost}
-                          onFailure={fail}
+                          onTimeline={setTimeline}
                         />
                       </SceneBoundary>
-                    </div>
-                  ) : null}
-                </div>
-                <ol className="row-start-2 flex flex-col gap-5 max-md:min-h-28 md:col-start-2 md:self-start">
-                  {steps.map((step, index) => {
-                    const active = index + 1 === activeStep;
-
-                    return (
-                      <li
-                        key={step.id}
-                        aria-current={active ? "step" : undefined}
+                    ) : null}
+                    {near && timeline ? (
+                      <div
                         className={cn(
-                          "flex items-start gap-4",
-                          active
-                            ? "text-graphit"
-                            : "text-schiefer max-md:sr-only",
+                          "absolute inset-0",
+                          !ready && "invisible",
                         )}
                       >
-                        <StepNumber
-                          value={index + 1}
-                          state={active ? "active" : "muted"}
-                        />
-                        <div>
-                          {step.title ? (
-                            <p
-                              className={cn(
-                                "mb-0.5 font-display text-h4",
-                                active && "text-tannengruen",
-                              )}
-                            >
-                              {step.title}
-                            </p>
-                          ) : null}
-                          {/* A step with a name shows only that on a low screen, unless it is the current one. */}
-                          <p
-                            className={cn(
-                              "text-small",
-                              !active && step.title && "low-screen:sr-only",
-                            )}
-                          >
-                            {step.text}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                        <SceneBoundary onError={onSceneError}>
+                          <WardrobeScene
+                            timeline={timeline}
+                            onReady={onReady}
+                            onLost={onLost}
+                            onFailure={fail}
+                          />
+                        </SceneBoundary>
+                      </div>
+                    ) : null}
+                  </div>
+                  <SceneScale
+                    activeStep={activeStep}
+                    total={steps.length}
+                    label={labels.position[activeStep - 1]}
+                  />
+                </div>
+                <SceneCaptions
+                  steps={steps}
+                  activeStep={activeStep}
+                  pinned
+                  className="row-start-2 max-md:min-h-24 md:col-start-2 md:self-start"
+                />
                 {/* Hidden until the wardrobe is finished: then it can be seen, read and focused. */}
                 <ButtonLink
                   href="/anfrage"
                   size="header"
+                  arrow
                   className={cn(
-                    "relative z-10 col-start-1 row-start-1 m-4 self-end justify-self-end md:row-start-2",
+                    "relative z-10 col-start-1 row-start-1 mx-5 mt-5 mb-15 self-end justify-self-end md:row-start-2",
                     !finished && "invisible",
                   )}
                 >
@@ -380,8 +458,12 @@ export function WardrobeSection({
                 </ButtonLink>
               </div>
             </div>
+            {/* On a phone the page runs on under the held scene. */}
+            <div ref={phoneRun} data-scene-run="phone" aria-hidden="true" />
           </Container>
         </div>
+        {/* On a computer the page runs on under the held panel. */}
+        <div ref={deskRun} data-scene-run="desktop" aria-hidden="true" />
       </Section>
     </>
   );

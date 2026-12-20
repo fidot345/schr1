@@ -19,10 +19,14 @@
     "requestCta": "Projekt anfragen",
     "jobsCta": "Jobs bei uns",
     "servicesTitle": "Was wir bauen",
-    "servicesIntro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut.",
+    "statement": "Alles entsteht <em>in unserer Werkstatt</em> und wird von unserem eigenen Team eingebaut.",
+    "statementLabel": "Unser Versprechen",
     "sceneTitle": "Vom Brett zum Schrank",
     "sceneIntro": "So entsteht ein Einbauschrank bei uns – Schritt für Schritt.",
     "skipAnimation": "Animation überspringen",
+    "sceneStep": "Schritt {current} von {total}",
+    "sceneImageAlt": "Die zugeschnittenen Teile des Einbauschranks aus Eiche liegen gestapelt bereit",
+    "sceneStillAlt": "Der fertige Einbauschrank aus Eiche",
     "projectsTitle": "Ausgewählte Projekte",
     "allProjects": "Alle Referenzen ansehen",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -75,14 +79,16 @@
     "moreTitle": "Weitere Referenzen",
     "previous": "Vorherige Referenz",
     "next": "Nächste Referenz",
-    "allProjects": "Alle Referenzen ansehen"
+    "allProjects": "Alle Referenzen ansehen",
+    "kicker": "{objectType} · {year}"
   },
   "AboutPage": {
     "title": "Über uns",
     "master": "Meisterbetrieb",
     "principlesTitle": "So arbeiten wir",
     "teamTitle": "Das Team",
-    "since": "seit {year}"
+    "since": "seit {year}",
+    "workshopTitle": "Unsere Werkstatt"
   },
   "CareersPage": {
     "title": "Karriere",
@@ -126,11 +132,15 @@
     "requestCta": "Projekt anfragen"
   },
   "ImprintPage": {
-    "title": "Impressum"
+    "title": "Impressum",
+    "creditsTitle": "Bildnachweis",
+    "creditsIntro": "Die Fotos dieser Website stammen von Unsplash und stehen unter der <license>Unsplash-Lizenz</license>. Wir nennen trotzdem jede Fotografin und jeden Fotografen.",
+    "creditsBy": "Foto: {name}",
+    "creditsLink": "auf Unsplash"
   },
   "PrivacyPage": {
     "title": "Datenschutzerklärung",
-    "heading": "Datenschutz\u00aderklärung"
+    "heading": "Datenschutz­erklärung"
   },
   "NotFoundPage": {
     "title": "Seite nicht gefunden",
@@ -419,16 +429,29 @@
   "Demo": {
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."
   },
-  "Visuals": {
-    "werkbank": "Zeichnung einer Werkbank: ein eingespanntes Brett, eine Säge im Schnitt und Sägespäne im Licht",
-    "kueche": "Zeichnung einer Küche mit grifflosen Fronten aus hellem Holz, beleuchteten offenen Regalen und einem Hochschrank",
-    "schrank": "Zeichnung eines Einbauschranks aus Holz mit drei Türen, schmalen Griffen und Sockel; die linke Tür steht offen, auf den Fachböden liegt gefaltete Wäsche",
-    "tuer": "Zeichnung einer Holztür mit vier waagerechten Füllungen und Türdrücker im Sonnenlicht",
-    "ausbau": "Zeichnung eines Raums mit Wandverkleidung aus Holz, heller Balkendecke und einer Türöffnung",
-    "dachschraege": "Zeichnung eines weißen Einbauschranks, dessen Oberkante der Dachschräge folgt: Schubladen auf der niedrigen Seite, offene Fächer, Kleiderstange und hohe Türen, daneben ein Schminktisch",
-    "garderobe": "Zeichnung einer Garderobe aus Eiche: eine flache Sitzbank aus Latten mit Schuhen darunter, darüber Haken mit Jacken und eine Ablage",
-    "badmoebel": "Zeichnung eines wandhängenden Waschtischs aus Massivholz mit Aufsatzbecken, darüber ein Spiegel an der gefliesten Wand",
-    "buecherwand": "Zeichnung einer weißen Bücherwand vom Boden bis zur Decke, gebaut um eine Holztür in der Mitte"
+  "Photos": {
+    "10": "Weißer Einbauschrank im Flur vom Boden bis zur Decke mit Griffen aus Eiche und einer offenen Nische aus Eiche für Schuhe und Taschen",
+    "11": "Weiße zweiflügelige Kassettentür in einem Altbau, davor Fischgrätparkett aus Eiche",
+    "12": "Weiße Bücherwand vom Boden bis zur Decke um einen Durchgang, davor ein Klavier und ein roter Teppich",
+    "13": "Wandhängender Waschtischunterschrank in Weiß mit Fronten aus Eiche vor weißen Fliesen",
+    "14": "Weiße Kassettentür mit geschwungenen Füllungen und schwarzem Drücker, halb im Sonnenlicht, halb im Schatten",
+    "15": "Untere Ecke eines Schranks aus Eiche mit weißen Fronten auf einem dunklen Holzboden, aus der Nähe",
+    "16": "Eine Hand reibt mit einem Tuch Öl in eine Platte aus Eiche, die Maserung glänzt",
+    "17": "Ein Schreiner in Karohemd und Lederschürze führt einen Handhobel über ein helles Brett",
+    "18": "Werkzeugwand in einer Werkstatt: Hobel auf Borden, eine Reihe Stemmeisen und eine Schmiege vor einer dunklen Wand",
+    "19": "Ein Mann geht in einer Werkstatt an einer stehenden Plattensäge vorbei, in der eine große helle Holzplatte steht",
+    "20": "Blick aus einer dunklen Werkstatt durch hohe Sprossenfenster in einen grünen Garten",
+    "21": "Esszimmer in einem Altbau mit Holztisch und hellen Stühlen, davor ein rosa Sessel auf Fischgrätparkett",
+    "22": "Weiße Küche mit einem Esstisch aus Eiche und grau bezogenen Stühlen",
+    "01": "Ein alter Handhobel aus Holz und Metall auf einer Werkbank, davor helle Hobelspäne",
+    "02": "Eine Werkbank voller Holzwerkzeuge an einem Fenster, durch das warmes Licht fällt",
+    "03": "Zwei Hände zeichnen mit einem Bleistift eine Linie auf ein Brett, daneben Hobelspäne und ein Stemmeisen",
+    "04": "Küche mit hohen Fronten aus Eiche, eingebauten Backöfen, einer Wand aus dunklen Holzlamellen und einer Arbeitsplatte aus hellem Marmor",
+    "05": "Sideboard aus Eiche mit geriffelten Türen vor einer weißen Wand, darauf eine Lampe und eine Vase",
+    "06": "Raumhohe Tür aus senkrechten Holzlamellen, halb geöffnet, in einer Wand aus denselben Lamellen",
+    "07": "Regalwand aus Holz mit offenen Fächern, gebaut um eine Tür und einen Fernseher, in einem Wohnzimmer mit Treppe",
+    "08": "Wohnküche mit grifflosen Fronten aus Eiche, einer Kochinsel mit heller Steinplatte und drei Barhockern",
+    "09": "Niedriger Einbauschrank unter einer Dachschräge mit Fronten in Nussbaum, Weiß und Grau auf Eichenparkett"
   },
   "DevUi": {
     "metaTitle": "UI-Komponenten",
@@ -443,15 +466,7 @@
       "icons": "Icons",
       "sections": "Abschnitte",
       "form": "Formular",
-      "visuals": "Bilder aus Code"
-    },
-    "visuals": {
-      "note": "Jedes Motiv in den Rahmen, die die Seiten benutzen. Das erste Bild jeder Zeile hat seine Bildbeschreibung und neigt sich unter der Maus wie oben auf einer Seite; auf dem Telefon und bei reduzierter Bewegung bleibt es still. Die anderen sind dekorativ und still wie in einer Karte.",
-      "frames": {
-        "card": "Karte 4:3",
-        "intro": "Seitenkopf 3:2",
-        "small": "Kleine Karte, feste Höhe"
-      }
+      "photos": "Fotos"
     },
     "sample": "Möbel nach Maß aus unserer Werkstatt in Wendelfing",
     "statesNote": "Hover und Fokus sind hier festgehalten, damit man sie ohne Maus und Tastatur sieht.",
@@ -471,16 +486,20 @@
       "primary": "Primär",
       "secondary": "Sekundär",
       "text": "Text",
-      "header": "Primär in der Kopfzeile, 48 px",
+      "header": "In der Kopfzeile, 48 px",
       "menu": "Menü-Schaltfläche, 44 px",
       "withIcon": "Mit Icon",
       "fullWidth": "Volle Breite",
-      "textLabel": "Mehr erfahren"
+      "textLabel": "Mehr erfahren",
+      "arrow": "Mit Pfeil",
+      "light": "Hell – auf dunklem Band",
+      "headerOver": "In der Kopfzeile über dem ersten Bildschirm"
     },
     "links": {
-      "strong": "Fett",
+      "strong": "Mit Linie",
       "plain": "Normal",
-      "muted": "Leise"
+      "muted": "Leise",
+      "arrow": "Mit Linie und Pfeil"
     },
     "steps": {
       "active": "Aktiv",
@@ -498,8 +517,9 @@
     "sections": {
       "default": "Ohne Hintergrund, mit Einleitung und Link",
       "moos": "Moos-Band",
-      "line": "Weiß mit Linie oben",
-      "intro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut."
+      "line": "Mit Linie oben",
+      "intro": "Alles entsteht in unserer Werkstatt und wird von unserem eigenen Team eingebaut.",
+      "dark": "Dunkles Band, Überschrift erscheint Zeile für Zeile"
     },
     "form": {
       "steps": {
@@ -532,6 +552,14 @@
         "second": "Wir kommen zum Aufmaß zu Ihnen.",
         "third": "Sie bekommen eine Zeichnung und ein schriftliches Angebot."
       }
+    },
+    "photos": {
+      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Wenn es zum ersten Mal ins Fenster kommt, öffnet es sich von unten; unter der Maus kommt es in einer Karte etwas näher.",
+      "wide": "Quer 3:2",
+      "upright": "Hoch 4:5",
+      "dark": "Auf dunklem Band",
+      "mass": "Maßlinie",
+      "massSample": "9 Wochen"
     }
   }
 }

@@ -19,10 +19,14 @@
     "requestCta": "Request a project",
     "jobsCta": "Jobs with us",
     "servicesTitle": "What we build",
-    "servicesIntro": "Everything is made in our workshop and installed by our own team.",
+    "statement": "Everything is made <em>in our own workshop</em> and installed by our own team.",
+    "statementLabel": "Our promise",
     "sceneTitle": "From board to wardrobe",
     "sceneIntro": "This is how a built-in wardrobe is made here – step by step.",
     "skipAnimation": "Skip animation",
+    "sceneStep": "Step {current} of {total}",
+    "sceneImageAlt": "The cut oak parts of the built-in wardrobe lie stacked and ready",
+    "sceneStillAlt": "The finished built-in wardrobe in oak",
     "projectsTitle": "Selected projects",
     "allProjects": "See all projects",
     "projectMeta": "{objectType}, {year}, {duration}",
@@ -75,7 +79,8 @@
     "moreTitle": "More projects",
     "previous": "Previous project",
     "next": "Next project",
-    "allProjects": "See all projects"
+    "allProjects": "See all projects",
+    "kicker": "{objectType} · {year}"
   },
   "RequestCta": {
     "title": "Tell us about your project",
@@ -87,7 +92,8 @@
     "master": "Master craftsman's workshop",
     "principlesTitle": "How we work",
     "teamTitle": "The team",
-    "since": "since {year}"
+    "since": "since {year}",
+    "workshopTitle": "Our workshop"
   },
   "CareersPage": {
     "title": "Careers",
@@ -131,7 +137,11 @@
     "requestCta": "Request a project"
   },
   "ImprintPage": {
-    "title": "Imprint"
+    "title": "Imprint",
+    "creditsTitle": "Photo credits",
+    "creditsIntro": "The photographs on this website come from Unsplash and are used under the <license>Unsplash License</license>. We name every photographer all the same.",
+    "creditsBy": "Photo: {name}",
+    "creditsLink": "on Unsplash"
   },
   "PrivacyPage": {
     "title": "Privacy policy",
@@ -419,16 +429,29 @@
   "Demo": {
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
   },
-  "Visuals": {
-    "werkbank": "Drawing of a workbench: a board in the vice, a saw in the cut and sawdust in the light",
-    "kueche": "Drawing of a kitchen with handleless fronts in light wood, lit open shelves and a tall cupboard",
-    "schrank": "Drawing of a built-in wooden wardrobe with three doors, slim handles and a plinth; the left door stands open, with folded linen on the shelves",
-    "tuer": "Drawing of a wooden door with four horizontal panels and a lever handle in sunlight",
-    "ausbau": "Drawing of a room with wooden wall panelling, a light beamed ceiling and a doorway",
-    "dachschraege": "Drawing of a white built-in wardrobe whose top edge follows the sloping roof: drawers on the low side, open shelves, a clothes rail and tall doors, with a dressing table beside it",
-    "garderobe": "Drawing of a hallway unit in oak: a shallow slatted bench with shoes underneath, hooks with jackets and a shelf above",
-    "badmoebel": "Drawing of a wall-hung vanity in solid wood with a countertop basin and a mirror above it on the tiled wall",
-    "buecherwand": "Drawing of a white bookcase from floor to ceiling, built around a wooden door in the middle"
+  "Photos": {
+    "10": "White built-in wardrobe in a hallway from floor to ceiling, with oak handles and an open oak niche for shoes and bags",
+    "11": "White panelled double door in an old building, with oak herringbone parquet in front of it",
+    "12": "White bookcase wall from floor to ceiling around a doorway, with a piano and a red rug in front of it",
+    "13": "Wall-hung vanity unit in white with oak fronts against white tiles",
+    "14": "White panelled door with curved panels and a black handle, half in sunlight, half in shadow",
+    "15": "Bottom corner of an oak cabinet with white fronts on a dark wooden floor, seen up close",
+    "16": "A hand rubs oil into an oak board with a cloth; the grain shines",
+    "17": "A joiner in a checked shirt and a leather apron pushes a hand plane over a pale board",
+    "18": "Wall of tools in a workshop: planes on shelves, a row of chisels and a sliding bevel against a dark wall",
+    "19": "A man walks past a vertical panel saw in a workshop; a large pale wooden panel stands in it",
+    "20": "View from a dark workshop through tall windows with glazing bars into a green garden",
+    "21": "Dining room in an old building with a wooden table and pale chairs, a pink armchair in front, on herringbone parquet",
+    "22": "White kitchen with an oak dining table and chairs upholstered in grey",
+    "01": "An old hand plane of wood and metal on a workbench, with pale shavings in front of it",
+    "02": "A workbench full of wooden tools at a window with warm light coming in",
+    "03": "Two hands mark a line on a board with a pencil, with shavings and a chisel beside it",
+    "04": "Kitchen with tall oak fronts, built-in ovens, a wall of dark wooden slats and a worktop of pale marble",
+    "05": "Oak sideboard with fluted doors against a white wall, with a lamp and a vase on it",
+    "06": "Floor-to-ceiling door of vertical wooden slats, half open, in a wall of the same slats",
+    "07": "Wooden wall of shelves with open compartments, built around a door and a television, in a living room with a staircase",
+    "08": "Open-plan kitchen with handleless oak fronts, an island with a pale stone top and three bar stools",
+    "09": "Low built-in cupboard under a sloping roof with fronts in walnut, white and grey on oak parquet"
   },
   "DevUi": {
     "metaTitle": "UI components",
@@ -443,15 +466,7 @@
       "icons": "Icons",
       "sections": "Sections",
       "form": "Form",
-      "visuals": "Pictures drawn in code"
-    },
-    "visuals": {
-      "note": "Every motif in the frames the pages use. The first picture in each row has its description and tilts under the mouse, as at the top of a page; on a phone and with reduced motion it stays still. The others are decorative and still, as in a card.",
-      "frames": {
-        "card": "Card 4:3",
-        "intro": "Page top 3:2",
-        "small": "Small card, fixed height"
-      }
+      "photos": "Photographs"
     },
     "sample": "Custom furniture from our workshop in Wendelfing",
     "statesNote": "Hover and focus are pinned here, so you can see them without a mouse or keyboard.",
@@ -471,16 +486,20 @@
       "primary": "Primary",
       "secondary": "Secondary",
       "text": "Text",
-      "header": "Primary in the header, 48 px",
+      "header": "In the header, 48 px",
       "menu": "Menu button, 44 px",
       "withIcon": "With icon",
       "fullWidth": "Full width",
-      "textLabel": "Learn more"
+      "textLabel": "Learn more",
+      "arrow": "With an arrow",
+      "light": "Light – on a dark band",
+      "headerOver": "In the header over the first screen"
     },
     "links": {
-      "strong": "Bold",
+      "strong": "With a line",
       "plain": "Regular",
-      "muted": "Quiet"
+      "muted": "Quiet",
+      "arrow": "With a line and an arrow"
     },
     "steps": {
       "active": "Active",
@@ -498,8 +517,9 @@
     "sections": {
       "default": "No background, with intro and link",
       "moos": "Moss band",
-      "line": "White with a line on top",
-      "intro": "Everything is made in our own workshop and installed by our own team."
+      "line": "With a line on top",
+      "intro": "Everything is made in our own workshop and installed by our own team.",
+      "dark": "Dark band, the heading appears line by line"
     },
     "form": {
       "steps": {
@@ -532,6 +552,14 @@
         "second": "We will come to you to take measurements.",
         "third": "You will receive a drawing and a written quote."
       }
+    },
+    "photos": {
+      "note": "A photo stands in a frame of a fixed shape. The first time it comes into the window it opens from below; under the mouse it comes a little closer in a card.",
+      "wide": "Wide 3:2",
+      "upright": "Upright 4:5",
+      "dark": "On a dark band",
+      "mass": "Dimension line",
+      "massSample": "9 weeks"
     }
   }
 }

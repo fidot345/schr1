@@ -21,7 +21,7 @@ export function FieldError({ id, message, className }: FieldErrorProps) {
     <p
       id={id}
       className={cn(
-        "flex items-start gap-2 text-small font-bold text-fehler",
+        "flex items-start gap-2 text-small font-medium text-fehler",
         className,
       )}
     >

@@ -15,14 +15,16 @@ type FooterProps = {
   tagline: string | null;
 };
 
-const HEADING_CLASS = "font-sans text-small font-bold text-weiss";
+const HEADING_CLASS = "font-sans text-label tracking-[0.01em] text-papier";
 
 /*
- * Links on Graphit: Moos, and Weiß on hover (the base hover color is too dark
- * here). inline-block makes each link as high as its line, 28.8px, so it is
- * a target of at least 24px (WCAG 2.5.8) and the lines stay where they are.
+ * Links on Nacht: Stein, and Papier on hover (the base hover color is too
+ * dark here). inline-block makes each link as high as its line, 27px, so it
+ * is a target of at least 24px (WCAG 2.5.8) and the lines stay where they
+ * are.
  */
-const LINK_CLASS = "inline-block text-moos hover:text-weiss";
+const LINK_CLASS =
+  "inline-block text-stein decoration-feldrand-nacht hover:text-papier hover:decoration-current";
 
 /*
  * The lists of the footer have a line height of 1.8, as in the mockup (01k),
@@ -31,10 +33,12 @@ const LINK_CLASS = "inline-block text-moos hover:text-weiss";
 const LIST_CLASS = "mt-3 leading-[1.8]";
 
 /**
- * The footer on Graphit, mockup 01k: the logo with a line of text, the
- * contact, the opening hours, the pages, and under a Schiefer line the
- * concept note and the legal pages. focus-ring-light turns the focus ring of
- * everything inside to Weiß. The content appears as one block when the end
+ * The footer on Nacht, the dark of the workshop: the logo with a line of
+ * text, the contact, the opening hours, the pages, and under a thin line
+ * the concept note and the legal pages. On a phone the opening hours and
+ * the pages stand side by side, so the footer is no higher than the screen
+ * (docs/design-audit.md, G10). focus-ring-light turns the focus
+ * ring of everything inside to Papier. The content appears as one block when the end
  * of the page scrolls into view (src/lib/motion.ts); the ground stands.
  */
 export function Footer({ company, openingHours, tagline }: FooterProps) {
@@ -80,9 +84,9 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
   ];
 
   return (
-    <footer className="focus-ring-light bg-graphit pt-16 pb-8 text-small text-moos">
+    <footer className="focus-ring-light bg-nacht pt-20 pb-8 text-small text-stein md:pt-28">
       <Container data-motion="reveal">
-        <div className="flex flex-wrap gap-x-16 gap-y-10">
+        <div className="flex flex-wrap gap-x-8 gap-y-10 md:gap-x-16">
           <div className="min-w-0 flex-[2_1_240px]">
             <Logo variant="light" name={company.logoWord} />
             {tagline ? <p className="mt-4 max-w-[22em]">{tagline}</p> : null}
@@ -103,7 +107,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
           ) : null}
 
           {openingHours.length > 0 ? (
-            <div className="flex-[1_1_180px]">
+            <div className="flex-[1_1_150px]">
               <h2 className={HEADING_CLASS}>{t("hoursHeading")}</h2>
               <ul className={LIST_CLASS}>
                 {openingHours.map((row) => (
@@ -115,7 +119,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
             </div>
           ) : null}
 
-          <nav aria-labelledby="footer-pages" className="flex-[1_1_160px]">
+          <nav aria-labelledby="footer-pages" className="flex-[1_1_130px]">
             <h2 id="footer-pages" className={HEADING_CLASS}>
               {t("pagesHeading")}
             </h2>
@@ -135,8 +139,8 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
           </nav>
         </div>
 
-        <div className="mt-14 flex flex-wrap justify-between gap-4 border-t border-schiefer pt-6 text-xs">
-          <p className="text-linie">{tDemo("notice")}</p>
+        <div className="mt-16 flex flex-wrap justify-between gap-4 border-t border-linie-nacht pt-6 text-xs md:mt-24">
+          <p>{tDemo("notice")}</p>
           <nav aria-label={t("legalHeading")}>
             <ul className="flex gap-6">
               {LEGAL_NAVIGATION.map((item) => (

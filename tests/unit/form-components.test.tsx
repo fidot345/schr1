@@ -44,7 +44,7 @@ describe("Stepper", () => {
       );
       expect(classesOf(other)).not.toContain("border-tannengruen");
     }
-    expect(html.split("font-bold")).toHaveLength(3);
+    expect(html.split("font-medium")).toHaveLength(3);
   });
 
   it("keeps the bars in one row on the phone, with the title of the current step only", () => {
@@ -157,7 +157,7 @@ describe("Field", () => {
       `<span class="sr-only">${de.Form.errorPrefix} </span>`,
     );
     expect(classesOf(html)).toEqual(
-      expect.arrayContaining(["text-fehler", "font-bold"]),
+      expect.arrayContaining(["text-fehler", "font-medium"]),
     );
   });
 
@@ -298,12 +298,14 @@ describe("RadioCards", () => {
         "has-checked:border-tannengruen",
         "has-checked:bg-moos",
         "has-checked:px-4.25",
-        "has-checked:font-bold",
         "accent-tannengruen",
         "size-5",
       ]),
     );
     expect(html).toContain("grid-cols-[repeat(auto-fill,minmax(200px,1fr))]");
+    // The chosen text keeps its weight: bold took one more line at the
+    // edge of a card, and the card grew under the click (session 78).
+    expect(html).not.toContain("has-checked:font-medium");
   });
 
   it("gives the first radio the id and ties an error to the group", () => {

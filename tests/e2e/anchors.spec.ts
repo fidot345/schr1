@@ -6,7 +6,7 @@ import { expect, type Page, test } from "./support/test";
  * under the sticky header (scroll margin 16 px), not under it. The trial
  * day's button on /karriere and /en/careers goes through the router
  * (?stelle=schnuppertag#bewerben): it lands after a plain click, right
- * after the wheel while Lenis still moves the page, and again on the
+ * after the wheel, and again on the
  * address that is already open, where it chooses the trial day again. The
  * home page's button lands on the form of the next page. The plain anchors
  * "Zum Inhalt springen" and "Animation überspringen" land the same way.
@@ -86,45 +86,47 @@ for (const [language, texts] of Object.entries(TRIAL)) {
       expect(problems).toEqual([]);
     });
 
-    test("lands on the form right after the wheel, while the page still glides", async ({
+    test("lands on the form right after the wheel, and stays there", async ({
       page,
     }) => {
       await openHydrated(page, texts.path);
       const button = page.getByRole("link", { name: texts.button });
       await page.mouse.move(700, 450);
-      // Wheel until the button is in the upper half: Lenis glides on.
+      // Wheel until the button is in the upper half.
       for (let turn = 0; turn < 60; turn += 1) {
         const box = await button.boundingBox();
         if (box && box.y > 80 && box.y < 450) break;
         await page.mouse.wheel(0, 200);
         await page.waitForTimeout(50);
       }
-      // A last short turn keeps the page gliding. Clicking at a position
-      // measured before would race the glide: on a busy computer the button
-      // had moved on and the click hit the section around it (session 61).
-      // So the page checks that it still glides and clicks the button in
-      // the same frame, where the button is then, as a reader would.
+      // One more short turn, and the click in the next frame, where the
+      // button is then, as a reader would: nothing may carry the page off
+      // the form afterwards. Headless Chromium moves the page at once on a
+      // wheel and has no smooth scroll to race (scrollBy with "smooth" did
+      // not move it within two frames, session 77): the glide Lenis made
+      // is gone with Lenis, and a real smooth scroll of the browser stops
+      // by itself when the jump scrolls. Clicking at a position measured
+      // before would race the scroll: on a busy computer the button had
+      // moved on (session 61).
       await page.mouse.wheel(0, 40);
       const clicked = await button.evaluate(
         (link: HTMLElement) =>
           new Promise<string>((resolve) => {
-            const before = window.scrollY;
             requestAnimationFrame(() => {
               const { top, bottom } = link.getBoundingClientRect();
-              if (window.scrollY === before) resolve("the page stood still");
-              else if (top < 0 || bottom > window.innerHeight)
+              if (top < 0 || bottom > window.innerHeight)
                 resolve("the button was off screen");
               else {
                 link.click();
-                resolve("clicked while gliding");
+                resolve("clicked right after the wheel");
               }
             });
           }),
       );
-      expect(clicked).toBe("clicked while gliding");
+      expect(clicked).toBe("clicked right after the wheel");
 
       await expectLandedOn(page, "#bewerben");
-      // The glide does not carry the page away afterwards.
+      // Nothing carries the page away afterwards.
       await page.waitForTimeout(800);
       await expectLandedOn(page, "#bewerben");
     });
@@ -196,9 +198,9 @@ test.describe("links to a part of a page", () => {
     await page.goto("/");
     const skip = page.getByRole("link", { name: "Animation überspringen" });
     await skip.scrollIntoViewIfNeeded();
-    // The scene pins its panel when it arrives, which moves the projects
-    // down: the jump comes after that, as for a reader.
-    await expect(page.locator(".pin-spacer")).toBeAttached({ timeout: 20_000 });
+    // The run of the pin is there from the first paint: the projects stand
+    // where they will stay, and the jump lands on them at once.
+    await expect(page.locator("[data-scene-run]").first()).toBeAttached();
     await skip.click();
 
     await expect(page).toHaveURL(/#projekte$/);

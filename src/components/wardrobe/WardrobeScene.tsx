@@ -47,10 +47,11 @@ import { grainOffset } from "./grain";
 import { preloadWood, useWardrobeMaterials } from "./materials";
 import { CAMERA, cameraAt, PARTS } from "./parts";
 import {
+  atRest,
+  decodedAside,
   filteredLight,
   frameDrawn,
   graphicsDone,
-  nextTask,
   shadersBuilt,
 } from "./prepare";
 import {
@@ -74,15 +75,12 @@ import {
   type SceneFailure,
   type SceneSetback,
 } from "./scene-failure";
-import type { SceneStep } from "./steps";
 import type { WardrobeMotion } from "./storyboard";
-import { useWardrobeTimeline, type WardrobePins } from "./useWardrobeTimeline";
+import type { WardrobeTimeline } from "./useWardrobeTimeline";
 
 type WardrobeSceneProps = {
-  /** What stays on screen while the wardrobe is built: the panel, or on a phone the scene with its caption. */
-  pins: WardrobePins;
-  /** Hears the step under way when it changes; a state setter. */
-  onStep: (step: SceneStep) => void;
+  /** The pin and the timeline the scroll drives, there before the scene (ScenePin). */
+  timeline: WardrobeTimeline;
   /** Called once the wardrobe with its textures is ready to draw, and again after each new build. */
   onReady: () => void;
   /** Called when the browser takes the WebGL context away: the scene waits to be built anew. */
@@ -109,7 +107,7 @@ const STYLE = { pointerEvents: "none" } as const;
  * How fiber measures the canvas. Its own settings wait until the page has
  * not scrolled for 50 ms before they take the first size, and without a
  * size there is no scene: while the visitor scrolled towards it without a
- * pause (Lenis scrolls on every frame), nothing was built at all. The
+ * pause (the page scrolls on every frame), nothing was built at all. The
  * scene needs the size of the canvas only, not its place in the window (no
  * pointer events), so it does not follow the scroll and takes a new size
  * at once.
@@ -519,7 +517,10 @@ const SLOW_FRAME = 100;
  * `probe`, drawing frame after frame on its own until it is in view for
  * PROBE_TIME. Each new `step` of detail is measured afresh. It counts the
  * frames of the page meanwhile, to tell a pause in the scroll from a slow
- * frame.
+ * frame — only while the canvas is in the window: elsewhere the scene draws
+ * nothing, and a loop of frames would wake the page 60 times a second for
+ * nothing (docs/review-s76.md, П6; session 77). Coming back into view
+ * starts the measure afresh: the gap is no frame of the scene.
  */
 function FrameWatch({
   step,
@@ -540,17 +541,10 @@ function FrameWatch({
   const probeEnds = useRef<number | null>(null);
 
   useEffect(() => {
-    let frame = requestAnimationFrame(function count() {
-      pageFrames.current += 1;
-      frame = requestAnimationFrame(count);
-    });
     // A hidden page has no frames: the gap over it is no frame of the scene.
     const restart = () => meter.reset();
     document.addEventListener("visibilitychange", restart);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", restart);
-    };
+    return () => document.removeEventListener("visibilitychange", restart);
   }, [meter]);
 
   useEffect(() => {
@@ -560,6 +554,16 @@ function FrameWatch({
     observer.observe(gl.domElement);
     return () => observer.disconnect();
   }, [gl]);
+
+  useEffect(() => {
+    if (!inView) return;
+    meter.reset();
+    let frame = requestAnimationFrame(function count() {
+      pageFrames.current += 1;
+      frame = requestAnimationFrame(count);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inView, meter]);
 
   const probing = probe && inView;
   useEffect(() => {
@@ -599,13 +603,24 @@ function FrameWatch({
  * before it. Once the timeline has arrived, nothing asks any more: no frame
  * is drawn twice.
  *
- * Only for the scene that is shown. While its wood is still loading, the
- * canvas is not seen, and frames one after the other would be measured
- * (FrameWatch) with the hitches of the loading in them: a graphics card
- * would lose detail to a slow network.
+ * Only for the scene that is shown, and so is listening to the timeline.
+ * While its wood is still loading, the canvas is not seen, and frames one
+ * after the other would be measured (FrameWatch) with the hitches of the
+ * loading in them: a graphics card would lose detail to a slow network.
+ * And a visitor who scrolls on while the scene gets ready would have a
+ * canvas nobody sees drawn in full with every frame of the glide (session
+ * 76: the last steps wait until the page stands, however long that takes).
  */
-function ScrollPace({ moving }: { moving: () => boolean }) {
+function ScrollPace({ timeline }: { timeline: WardrobeTimeline }) {
   const invalidate = useThree((state) => state.invalidate);
+  const { moving, onChange } = timeline;
+
+  // Every move of the timeline asks for a frame, and so does coming here:
+  // the timeline may have moved since the frame the scene is shown with.
+  useEffect(() => {
+    invalidate();
+    return onChange(invalidate);
+  }, [onChange, invalidate]);
 
   useFrame(() => {
     if (moving()) invalidate();
@@ -614,21 +629,40 @@ function ScrollPace({ moving }: { moving: () => boolean }) {
 }
 
 /**
- * How many parts come into the scene in one task: each board builds its
- * rounded edges and smooth normals as it comes, about 20 ms of work in
- * JavaScript, and all 16 at once held up the page for a third of a second.
+ * The scene comes into its canvas in steps, each a task of its own and
+ * each while the page stands (atRest): the
+ * canvas with its renderer first (making a WebGL context is one call the
+ * page waits for), then the light with the light all round, the soft
+ * shadows on the floor, the room, and the wardrobe last. All of it in one
+ * task held up the page for 85 ms, and the frame the canvas drew of the
+ * empty room right after for 70 ms more, its shaders built while the page
+ * waited (session 75). No frame is drawn before the wardrobe's first one:
+ * by then the graphics process has built the shaders in the background
+ * (step 3 of Wardrobe).
  */
-const PARTS_PER_TASK = 4;
+const STAGES = { light: 1, shadows: 2, room: 3, wardrobe: 4 } as const;
+
+/**
+ * How many parts come into the scene in one task: each board builds its
+ * rounded edges and smooth normals as it comes, about 15 ms of work in
+ * JavaScript. All 16 at once held up the page for a third of a second,
+ * four at a time for 60 to 130 ms (session 75); one at a time no task is
+ * longer than a board takes.
+ */
+const PARTS_PER_TASK = 1;
 
 /**
  * The 16 parts in their materials. It suspends until the textures are
  * loaded, and then gets the wardrobe ready in steps that never hold up the
  * page for long (prepare.ts, BRIEF.md "Загрузка"), all of it on a canvas
  * the section does not show yet:
- * 1. the wood goes to the graphics card, one texture per task (a 2K
- *    picture is decoded and copied in each); the graphics process builds
- *    their smaller copies on its own;
- * 2. the parts come into the scene, a few per task, and no frame is drawn
+ * 0. the room without the wardrobe: its shaders are built in the
+ *    background, and one frame of it is drawn by hand;
+ * 1. the wood goes to the graphics card, one texture per task: each 2K
+ *    picture is decoded off the main thread first (decodedAside) and then
+ *    copied in; the graphics process builds their smaller copies on its
+ *    own;
+ * 2. the parts come into the scene, one per task, and no frame is drawn
  *    meanwhile;
  * 3. once the graphics process is done with the wood, the light all
  *    round is filtered for the materials (`light`), and the graphics
@@ -640,6 +674,8 @@ const PARTS_PER_TASK = 4;
  *    process, in milliseconds; after a slow one the scene steps down
  *    (SLOW_FRAME). With the detail it is then shown with (`show`), one
  *    more frame is drawn.
+ * Every step waits until the page stands (atRest in prepare.ts): none of
+ * them runs while the visitor scrolls.
  * Then `onReady`, and the section shows the canvas. Its frame is drawn by
  * then, so a browser without a graphics card has nothing to wait for when
  * it copies the canvas to the page.
@@ -656,6 +692,7 @@ function Wardrobe({
   anisotropy,
   light,
   show,
+  onFrames,
   onMeasured,
   onReady,
 }: {
@@ -666,6 +703,8 @@ function Wardrobe({
   anisotropy: number;
   light: RefObject<Light | null>;
   show: boolean;
+  /** The canvas draws frames from now on: the first one of the wardrobe comes. */
+  onFrames: () => void;
   onMeasured: (frameTime: number) => void;
   onReady: () => void;
 }) {
@@ -673,6 +712,7 @@ function Wardrobe({
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
+  const advance = useThree((state) => state.advance);
   const setFrameloop = useThree((state) => state.setFrameloop);
   const { materials, textures } = useWardrobeMaterials(
     metal,
@@ -697,18 +737,39 @@ function Wardrobe({
     [gl],
   );
   // The callbacks as they are now: a new one does not start a step again.
-  const heard = useRef({ onMeasured, onReady });
+  const heard = useRef({ onFrames, onMeasured, onReady });
   useEffect(() => {
-    heard.current = { onMeasured, onReady };
+    heard.current = { onFrames, onMeasured, onReady };
   });
 
   useEffect(() => {
     let stopped = false;
     const send = async () => {
+      const context = gl.getContext();
+      // The room without the wardrobe first, on the canvas nobody sees:
+      // its shaders are built in the background and one frame is drawn by
+      // hand (the canvas draws none by itself yet). That frame builds what
+      // only a frame can, the shaders of the soft shadows on the floor,
+      // and the page waits for those while they are built: so not in the
+      // first frame of the wardrobe, which has its own to wait for.
+      await atRest();
+      if (stopped) return;
+      await shadersBuilt(gl, scene, camera);
+      await graphicsDone(context);
+      await atRest();
+      if (stopped || context.isContextLost()) return;
+      advance(performance.now());
+      await graphicsDone(context);
+      if (stopped) return;
       for (const texture of textures) {
         // First too: the task that made the canvas has done enough.
-        await nextTask();
+        await atRest();
+        // A lost context builds the scene anew: nothing more for this one.
+        if (stopped || context.isContextLost()) return;
+        await decodedAside(texture, () => !stopped);
         if (stopped) return;
+        await atRest();
+        if (stopped || context.isContextLost()) return;
         gl.initTexture(texture);
       }
       // No frame while the parts come in: each would be drawn in full.
@@ -719,12 +780,17 @@ function Wardrobe({
     return () => {
       stopped = true;
     };
-  }, [gl, textures, setFrameloop, fail]);
+  }, [gl, scene, camera, advance, textures, setFrameloop, fail]);
 
   useEffect(() => {
     if (!woodSent || inScene >= PARTS.length) return;
-    const timer = setTimeout(() => setInScene(inScene + PARTS_PER_TASK), 0);
-    return () => clearTimeout(timer);
+    let stopped = false;
+    atRest().then(() => {
+      if (!stopped) setInScene(inScene + PARTS_PER_TASK);
+    });
+    return () => {
+      stopped = true;
+    };
   }, [woodSent, inScene]);
 
   useEffect(() => {
@@ -736,17 +802,24 @@ function Wardrobe({
       // the graphics process things at once, and with work still waiting
       // there the page would wait for all of it (0.4 s measured).
       await graphicsDone(context);
+      await atRest();
       if (stopped || context.isContextLost()) return;
       await light.current?.();
+      await atRest();
       if (stopped || context.isContextLost()) return;
       // With the light in place: the shaders of the parts read it.
       await shadersBuilt(gl, scene, camera);
       // What the first frame asks the graphics process is answered at once.
       await graphicsDone(context);
+      await atRest();
       if (stopped) return;
+      // Here at once, for the frame asked for now, and in the canvas's own
+      // setting, which it puts back whenever it renders.
       setFrameloop("demand");
+      heard.current.onFrames();
       await frameDrawn(invalidate);
       await graphicsDone(context);
+      await atRest();
       if (stopped) return;
       await frameDrawn(invalidate);
       const frameTime = await graphicsDone(context);
@@ -768,6 +841,8 @@ function Wardrobe({
       const context = gl.getContext();
       // With the detail the scene is shown with: a lighter one changes
       // the canvas, and it comes with `show`, in one rendering.
+      await atRest();
+      if (stopped) return;
       await frameDrawn(invalidate);
       await graphicsDone(context);
       if (stopped || context.isContextLost()) return;
@@ -813,13 +888,12 @@ function Wardrobe({
  * REBUILDS new builds the next setback is the end: the still picture.
  */
 export default function WardrobeScene({
-  pins,
-  onStep,
+  timeline,
   onReady,
   onLost,
   onFailure,
 }: WardrobeSceneProps) {
-  const { motion, moving } = useWardrobeTimeline(pins, onStep);
+  const { motion } = timeline;
   const [colors] = useState(readColors);
   // Only a phone or tablet starts lighter: a computer of 4 cores still
   // draws the brief's scene, real shadows included.
@@ -864,6 +938,22 @@ export default function WardrobeScene({
   // The plain frame of the canvas that is not shown yet has been timed.
   const [measured, setMeasured] = useState(false);
   const [woodThere, setWoodThere] = useState(false);
+  // How much of the scene is in the canvas (STAGES), and whether the
+  // canvas draws frames yet: none before the first frame of the wardrobe.
+  const [stage, setStage] = useState(0);
+  const [frames, setFrames] = useState(false);
+  const onFrames = useCallback(() => setFrames(true), []);
+
+  useEffect(() => {
+    if (stage >= STAGES.wardrobe) return;
+    let stopped = false;
+    atRest().then(() => {
+      if (!stopped) setStage(stage + 1);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [stage]);
   const measures = useRef(0);
   const light = useRef<Light | null>(null);
 
@@ -923,6 +1013,8 @@ export default function WardrobeScene({
       setProbing(true);
       setMeasured(false);
       setWoodThere(false);
+      setStage(0);
+      setFrames(false);
       setLost(false);
       setBuild(builds.current);
     },
@@ -977,7 +1069,7 @@ export default function WardrobeScene({
     <SceneBoundary key={build} onError={onCanvasError}>
       <Canvas
         aria-hidden="true"
-        frameloop="demand"
+        frameloop={frames ? "demand" : "never"}
         resize={MEASURE}
         dpr={[1, detail.density]}
         camera={CAMERA_SETTINGS}
@@ -987,7 +1079,7 @@ export default function WardrobeScene({
         style={STYLE}
       >
         <ContextWatch onLost={onContextLost} onRestored={buildAgain} />
-        {woodThere ? <ScrollPace moving={moving} /> : null}
+        {woodThere ? <ScrollPace timeline={timeline} /> : null}
         {measuring ? (
           <FrameWatch
             step={step}
@@ -996,31 +1088,46 @@ export default function WardrobeScene({
           />
         ) : null}
         <CameraPath motion={motion} phone={phone} />
-        <Sun motion={motion} color={colors.light} shadows={detail.shadows} />
-        <Surroundings
-          ground={colors.ground}
-          intensity={brightness.surroundings}
-          resolution={quality.environment}
-          light={light}
-        />
-        <ContactShadows
-          {...CONTACT_SHADOWS}
-          resolution={quality.contactShadows}
-          color={colors.shadow}
-        />
-        <Room motion={motion} colors={colors.room} />
-        <Suspense fallback={null}>
-          <Wardrobe
-            motion={motion}
-            metal={colors.metal}
-            shadows={shadows}
-            textureSize={Math.min(quality.textureSize, ceiling)}
-            anisotropy={quality.anisotropy}
-            light={light}
-            show={measured && !woodThere}
-            onMeasured={onMeasured}
-            onReady={onWoodThere}
+        {stage >= STAGES.light ? (
+          <>
+            <Sun
+              motion={motion}
+              color={colors.light}
+              shadows={detail.shadows}
+            />
+            <Surroundings
+              ground={colors.ground}
+              intensity={brightness.surroundings}
+              resolution={quality.environment}
+              light={light}
+            />
+          </>
+        ) : null}
+        {stage >= STAGES.shadows ? (
+          <ContactShadows
+            {...CONTACT_SHADOWS}
+            resolution={quality.contactShadows}
+            color={colors.shadow}
           />
+        ) : null}
+        {stage >= STAGES.room ? (
+          <Room motion={motion} colors={colors.room} />
+        ) : null}
+        <Suspense fallback={null}>
+          {stage >= STAGES.wardrobe ? (
+            <Wardrobe
+              motion={motion}
+              metal={colors.metal}
+              shadows={shadows}
+              textureSize={Math.min(quality.textureSize, ceiling)}
+              anisotropy={quality.anisotropy}
+              light={light}
+              show={measured && !woodThere}
+              onFrames={onFrames}
+              onMeasured={onMeasured}
+              onReady={onWoodThere}
+            />
+          ) : null}
         </Suspense>
       </Canvas>
     </SceneBoundary>

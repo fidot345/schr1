@@ -48,25 +48,19 @@ describe("motion on a page", () => {
     }
   });
 
-  it("moves only on a screen and without reduced motion, with the scroll only where CSS ties a picture to it", () => {
+  it("moves only on a screen and without reduced motion, by the clock and not with the scroll", () => {
     const gate = motionCss.indexOf(
       "@media screen and (prefers-reduced-motion: no-preference)",
-    );
-    const supports = motionCss.indexOf(
-      "@supports (animation-timeline: view())",
     );
     const firstRule = motionCss.indexOf("[data-motion=");
 
     expect(gate).toBeGreaterThan(0);
     expect(firstRule).toBeGreaterThan(gate);
-    expect(supports).toBeGreaterThan(gate);
-    // Only the drift of a picture follows the scroll; a block appears by
-    // the clock, once.
-    expect(motionCss.indexOf('[data-motion="parallax"]')).toBeGreaterThan(
-      supports,
-    );
-    expect(motionCss.match(/^\s*animation-timeline:/gm)).toHaveLength(1);
-    expect(motionCss.slice(gate, supports)).toMatch(
+    // A block appears by the clock, once; the drift of the drawings in
+    // code, which followed the scroll, went with them in session 78.
+    expect(motionCss).not.toMatch(/animation-timeline/);
+    expect(motionCss).not.toContain('[data-motion="parallax"]');
+    expect(motionCss.slice(gate)).toMatch(
       /\[data-motion="(reveal|stagger|each)"\]/,
     );
     // Outside the gate nothing hides a block.
@@ -77,12 +71,19 @@ describe("motion on a page", () => {
 
   it("hides a block only where the script has said it waits: without JavaScript every block stands", () => {
     const rules = motionCss.replace(/\/\*[\s\S]*?\*\//g, "");
-    const hiding = [...rules.matchAll(/([^{}]+)\{[^{}]*\bopacity: 0;[^{}]*\}/g)]
+    // Hidden is: not opaque, or moved out behind the mask of its frame.
+    const hiding = [
+      ...rules.matchAll(
+        /([^{}]+)\{[^{}]*\b(?:opacity: 0|transform: translateY\(-?\d+%\));[^{}]*\}/g,
+      ),
+    ]
       .map(([, selector]) => selector.trim())
       .filter((selector) => selector !== "from");
 
-    expect(hiding).toHaveLength(1);
-    for (const selector of hiding[0].split(",")) {
+    // A block, the words of a heading, the two layers of a photo and what
+    // stands under it.
+    expect(hiding).toHaveLength(5);
+    for (const selector of hiding.flatMap((group) => group.split(","))) {
       expect(selector).toContain('[data-motion-state="waiting"]');
     }
     // The states of the script are the states of the rules.
@@ -108,22 +109,76 @@ describe("motion on a page", () => {
     expect(appearing).toMatch(/backwards$/);
     expect(motionCss).not.toMatch(/infinite|alternate/);
     expect(script).toMatch(/removeAttribute\(STATE\)/);
-    // Ended or cut short, the state goes: both ways of `finished`.
-    expect(script).toMatch(/\.finished\.then\(done, done\)/);
+    // Ended or cut short, the state goes: a block with several parts (the
+    // words of a heading, the layers of a photo) waits for all of them,
+    // whichever way each `finished` settles.
+    expect(script).toMatch(
+      /Promise\.allSettled\(appearing\.map\(\(\{ finished \}\) => finished\)\)\.then\(done\)/,
+    );
     // The settings live in CSS: the script holds no time and no distance.
     expect(script.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(
       /\d\s*(ms|rem|em)\b|cubic-bezier/,
     );
   });
 
-  it("animates only opacity and translate, so the layout never shifts", () => {
+  it("animates only opacity, translate and transform, so the layout never shifts", () => {
     const properties = [
       ...motionCss.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n\}/g),
     ].flatMap(([, body]) =>
       [...body.matchAll(/^\s*([a-z-]+):/gm)].map((match) => match[1]),
     );
 
-    expect(new Set(properties)).toEqual(new Set(["opacity", "translate"]));
+    expect(new Set(properties)).toEqual(
+      new Set(["opacity", "translate", "transform"]),
+    );
+    // What waits is prepared with the same three, and with nothing that
+    // makes the browser lay the page out or paint it anew.
+    const waiting = [
+      ...motionCss
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(/\[data-motion-state="waiting"\][^{}]*\{([^{}]*)\}/g),
+    ].flatMap(([, body]) =>
+      [...body.matchAll(/^\s*([a-z-]+):/gm)].map((match) => match[1]),
+    );
+    expect(new Set(waiting)).toEqual(
+      new Set(["opacity", "translate", "transform"]),
+    );
+  });
+
+  it("gives layers only to the waiting blocks within a screen of the window", () => {
+    // Session 77 (docs/review-s76.md П8): will-change for every waiting
+    // block of a page cost memory and bought no frame; the script marks
+    // the blocks that are about to come in (data-motion-soon).
+    const rules = [
+      ...motionCss
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(/([^{}]*)\{([^{}]*will-change[^{}]*)\}/g),
+    ];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, selector] of rules) {
+      // Commas inside :is() part no selectors.
+      for (const part of selector.replace(/\([^)]*\)/g, "()").split(",")) {
+        expect(part).toContain("[data-motion-soon]");
+      }
+    }
+  });
+
+  it("keeps a block on its way out of the browser's scroll anchoring", () => {
+    // Firefox holds the page by a block where it is drawn, shifted: laid
+    // out anew later, the page jumped back by the shift (session 76;
+    // tests/e2e/browsers.spec.ts shows it in the browser).
+    expect(motionCss).toMatch(
+      /\[data-motion-state\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
+    );
+  });
+
+  it("keeps the blocks of the first screen out of it too", () => {
+    // They appear by CSS alone, with no state to hang the rule on; in
+    // Firefox a scroll in the first 0.6 s and a new layout after it took
+    // the window back by their shift (session 77).
+    expect(motionCss).toMatch(
+      /\[data-motion="enter"\],\s*\[data-motion="enter-stagger"\] > \*,\s*\[data-motion="enter-words"\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
+    );
   });
 
   it("takes its times, shifts and curve from the --motion-* tokens", () => {
@@ -131,9 +186,16 @@ describe("motion on a page", () => {
     for (const token of [
       "--motion-duration",
       "--motion-delay",
+      "--motion-rise",
+      "--motion-line-delay",
+      "--motion-open",
+      "--motion-settle",
+      "--motion-follow",
+      "--motion-follow-delay",
+      "--motion-arrive",
+      "--motion-word-delay",
       "--motion-enter-opacity",
       "--motion-shift",
-      "--motion-parallax",
       "--motion-ease",
     ]) {
       expect(theme.slice(0, theme.indexOf("\n}"))).toMatch(
@@ -146,11 +208,14 @@ describe("motion on a page", () => {
     const rules = motionCss
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace("@media (width >= 48rem)", "");
-    expect(rules).not.toMatch(/\d(px|rem|em|ms|s|%|vh)/);
+    expect(rules).not.toMatch(/\d(px|rem|em|ms|s|vh)/);
+    // A share of its own size is no setting: a line or a photo starts
+    // wholly behind its mask (a line a little further, for its descenders).
+    expect(new Set(rules.match(/\d+%/g))).toEqual(new Set(["100%", "115%"]));
     expect(rules).not.toMatch(/cubic-bezier/);
   });
 
-  it("keeps the motion soft: 500 to 700ms, at most 24px, a picture at most 14px", () => {
+  it("keeps the motion soft: 500 to 700ms, at most 24px", () => {
     const token = (name: string) =>
       css.match(new RegExp(`^\\s*${name}: ([^;]+);`, "m"))?.[1] ?? "";
     const px = (name: string) => Number.parseFloat(token(name)) * 16;
@@ -159,11 +224,17 @@ describe("motion on a page", () => {
     const duration = Number.parseFloat(token("--motion-duration"));
     expect(duration).toBeGreaterThanOrEqual(500);
     expect(duration).toBeLessThanOrEqual(700);
+    // A line of a heading and a photograph come from behind a mask and
+    // take longer for it, but not long (Fedor's decision 11).
+    for (const name of ["--motion-rise", "--motion-open"]) {
+      expect(token(name)).toMatch(/^\d+ms$/);
+      expect(Number.parseFloat(token(name))).toBeGreaterThan(duration);
+      expect(Number.parseFloat(token(name))).toBeLessThanOrEqual(1200);
+    }
 
     expect(token("--motion-shift")).toMatch(/rem$/);
     expect(px("--motion-shift")).toBeGreaterThanOrEqual(16);
     expect(px("--motion-shift")).toBeLessThanOrEqual(24);
-    expect(px("--motion-parallax")).toBeLessThanOrEqual(14);
 
     // Ease-out without a bounce: both handles within 0 and 1.
     const [x1 = -1, y1 = -1, x2 = -1, y2 = -1] = (
@@ -189,8 +260,16 @@ describe("motion on a page", () => {
   });
 
   it("opens every page with its first screen appearing", () => {
+    // The home page: the words of its title arrive one after another.
+    expect(readFileSync("src/components/home/Hero.tsx", "utf8")).toContain(
+      'data-motion="enter-words"',
+    );
+    // Every other page opens with PageIntro (session 77): its title word
+    // by word, or as a whole where it cannot be split, the rest after it.
+    const intro = readFileSync("src/components/ui/PageIntro.tsx", "utf8");
+    expect(intro).toContain('data-motion="enter-words"');
+    expect(intro).toContain('data-motion="enter"');
     for (const file of [
-      "src/components/home/Hero.tsx",
       "src/components/services/ServiceList.tsx",
       "src/components/services/ServiceIntro.tsx",
       "src/components/projects/ProjectList.tsx",
@@ -201,13 +280,16 @@ describe("motion on a page", () => {
       "src/components/contact/ContactDetails.tsx",
       "src/components/legal/LegalPage.tsx",
       "src/components/errors/PageNotFound.tsx",
+      "src/components/sections/ThanksPage.tsx",
       "src/app/(frontend)/[locale]/(site)/anfrage/page.tsx",
+    ]) {
+      expect(readFileSync(file, "utf8"), file).toContain("<PageIntro");
+    }
+    for (const file of [
       "src/app/(frontend)/[locale]/(site)/anfrage/danke/page.tsx",
       "src/app/(frontend)/[locale]/(site)/karriere/danke/page.tsx",
     ]) {
-      expect(readFileSync(file, "utf8"), file).toContain(
-        'data-motion="enter-stagger"',
-      );
+      expect(readFileSync(file, "utf8"), file).toContain("<ThanksPage");
     }
   });
 
@@ -222,7 +304,6 @@ describe("motion on a page", () => {
       "src/components/wardrobe",
       "src/components/form",
       "src/components/admin",
-      "src/components/ui/TiltVisual.tsx",
       "src/app/(payload)",
     ].flatMap((path) =>
       statSync(path).isDirectory() ? sourceFiles(path) : [path],
@@ -232,6 +313,20 @@ describe("motion on a page", () => {
       /data-motion|\breveal\b|\bparallax\b/.test(readFileSync(file, "utf8")),
     );
     expect(moving).toEqual([]);
+  });
+});
+
+describe("a photograph that opens", () => {
+  it("settles in a card and by itself: the rule goes by the layer inside the photo", () => {
+    // Review of session 75: the rule asked for a .photo inside the block
+    // that opens, and a photo that opens by itself is that block.
+    const settles = [...css.matchAll(/([^{}]+)\{[^{}]*motion-settle[^{}]*\}/g)]
+      .map(([, selector]) => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim())
+      .filter((selector) => selector.includes("data-motion"));
+
+    expect(settles).toEqual([
+      '[data-motion="open"][data-motion-state="appearing"] .photo-inner img',
+    ]);
   });
 });
 

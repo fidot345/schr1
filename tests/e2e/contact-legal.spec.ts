@@ -224,12 +224,16 @@ test.describe("the contact page", () => {
     ).toHaveAttribute("href", "/anfrage");
   });
 
-  test("has no map and no form", async ({ page }) => {
+  test("has no map and no form, and the one photo of the workshop windows", async ({
+    page,
+  }) => {
     await page.goto("/kontakt");
 
     await expect(page.locator("main iframe")).toHaveCount(0);
     await expect(page.locator("main form")).toHaveCount(0);
-    await expect(page.locator("main img")).toHaveCount(0);
+    // Session 77: photo 20 beside the first screen (docs/photos.md).
+    await expect(page.locator("main img")).toHaveCount(1);
+    await expect(page.locator('main [data-photo="20"] img')).toHaveCount(1);
   });
 
   test("is in English on /en/contact", async ({ page }) => {
@@ -278,9 +282,11 @@ test.describe("the imprint", () => {
       );
     await expect(note).toBeVisible();
     const headings = page.locator("main h2");
+    // The text from Payload, then the Bildnachweis (session 77).
     await expect(headings).toHaveText([
       "Konzeptprojekt",
       "Angaben zur Firma (Beispiel)",
+      "Bildnachweis",
     ]);
     // The note comes before the first heading of the text.
     const noteBox = await note.boundingBox();
@@ -352,7 +358,9 @@ test.describe("the privacy policy", () => {
 
       // The lines of the heading's text, a soft hyphen shown as "-".
       const lines = await page.locator("h1").evaluate((heading) => {
-        const node = heading.firstChild as Text;
+        // The title is set whole in one span (PageIntro, session 77).
+        const node = (heading.querySelector("span")?.firstChild ??
+          heading.firstChild) as Text;
         const text = node.data;
         const rows: { top: number; text: string }[] = [];
         for (let index = 0; index < text.length; index += 1) {

@@ -98,8 +98,8 @@ export const Projects: CollectionConfig = {
     visualField({
       required: true,
       description: {
-        de: "Erscheint auf den Karten der Referenz und oben auf ihrer Seite. Gilt für beide Sprachen.",
-        en: "Appears on the project's cards and at the top of its page. Applies to both languages.",
+        de: "Wählt das Foto der Referenz aus den Fotos der Website: Küche, Dachschräge, Garderobe, Holztür, Bücherwand und Waschtisch haben je ein eigenes Foto, die übrigen zeigen das Foto der gleichnamigen Leistung (Werkbank: die Werkbank am Fenster). Es erscheint auf den Karten der Referenz, oben auf ihrer Seite und, aus der Nähe, in den Details. Zwei Referenzen sollten nicht dasselbe Bild haben. Gilt für beide Sprachen.",
+        en: "Picks the project's photo from the site's photos: kitchen, eaves, hallway unit, wooden door, bookcase wall and vanity each have a photo of their own, the others show the photo of the service with the same name (workbench: the workbench at the window). It appears on the project's cards, at the top of its page and, close up, in its details. Two projects should not share a photo. Applies to both languages.",
       },
     }),
     orderField(),

@@ -79,3 +79,43 @@ for (const { name, width, height } of [
     }
   });
 }
+
+/*
+ * The same pages with reduced motion (docs/upgrade-brief.md, merge
+ * condition B: axe 0 with motion running and with reduced motion). Nothing
+ * moves there and every block is seen at once; the 3D scene gives its place
+ * to the still picture of the finished wardrobe.
+ */
+for (const { name, width, height } of [
+  { name: "a computer", width: 1440, height: 900 },
+  { name: "a phone", width: 390, height: 844 },
+]) {
+  test.describe(`axe with reduced motion on ${name}`, () => {
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    for (const path of PAGES) {
+      test(`${path}: no violation as the page opens and at its end`, async ({
+        page,
+      }) => {
+        await page.goto(path);
+        await page.waitForLoadState("load");
+        expect(await axeViolationsAsSeen(page), "as the page opens").toEqual(
+          [],
+        );
+        await page.evaluate(() =>
+          window.scrollTo({
+            top: document.body.scrollHeight,
+            behavior: "instant",
+          }),
+        );
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        expect(await axeViolationsAsSeen(page), "at the end").toEqual([]);
+      });
+    }
+  });
+}

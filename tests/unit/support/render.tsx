@@ -28,14 +28,42 @@ export const classesOf = (html: string): string[] =>
 export const tagWithId = (html: string, id: string): string =>
   html.match(new RegExp(`<[a-z][a-z0-9]* [^>]*id="${id}"[^>]*>`))?.[0] ?? "";
 
-/** An img with the file of a drawing in relief (src/lib/visual-files.ts). */
-const DRAWING = /<img [^>]*src="\/visuals\/[a-z]+\.[0-9a-f]{10}\.svg"[^>]*>/g;
+/** The markup's text, without its tags. */
+export const textOf = (html: string): string => html.replace(/<[^>]*>/g, "");
 
-/** The img tags of pictures drawn in code (CodeVisual), in order. */
-export const drawingsOf = (html: string): string[] => html.match(DRAWING) ?? [];
-
-/** Every other img: photos and image files, which the pages do not use. */
-export const otherImagesOf = (html: string): string[] =>
-  (html.match(/<img [^>]*>/g) ?? []).filter(
-    (tag) => drawingsOf(tag).length === 0,
+/**
+ * The text of the heading with this id: a section's heading is written
+ * word by word, each in its mask (Words), so its text is not one run.
+ */
+export const headingOf = (html: string, id: string): string =>
+  textOf(
+    html.match(new RegExp(`<(h[1-6]) [^>]*id="${id}"[^>]*>(.*?)</\\1>`))?.[2] ??
+      "",
   );
+
+/**
+ * The img tags that are no file of the build served through next/image:
+ * a picture drawn in code (until session 78 the files of /visuals/), a
+ * file of another domain, anything else. The pages have none.
+ */
+export const foreignImagesOf = (html: string): string[] =>
+  (html.match(/<img [^>]*>/g) ?? []).filter(
+    (tag) =>
+      !/ src="\/_next\/image\?url=%2F_next%2Fstatic%2Fmedia%2F/.test(tag),
+  );
+
+/** The numbers of the photographs (Photo) in the markup, crops left out, in order. */
+export const photosOf = (html: string): number[] =>
+  [...html.matchAll(/<span [^>]*data-photo="(\d+)"[^>]*>/g)]
+    .filter(([tag]) => !tag.includes("data-crop"))
+    .map((match) => Number(match[1]));
+
+/** The numbers of the photos shown as crops (a strip of details). */
+export const cropsOf = (html: string): number[] =>
+  [...html.matchAll(/<span [^>]*data-photo="(\d+)"[^>]*>/g)]
+    .filter(([tag]) => tag.includes("data-crop"))
+    .map((match) => Number(match[1]));
+
+/** The alt texts of the images, in order. */
+export const altsOf = (html: string): string[] =>
+  [...html.matchAll(/<img [^>]*alt="([^"]*)"/g)].map((match) => match[1]);

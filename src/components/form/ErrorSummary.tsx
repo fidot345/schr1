@@ -48,15 +48,20 @@ export function ErrorSummary({
         className,
       )}
     >
-      <h2 className="font-sans text-body font-bold">
+      <h2 className="font-sans text-body font-medium">
         {t(tone === "formal" ? "titleFormal" : "titleInformal")}
       </h2>
       <ul className="mt-2 list-disc pl-5 text-ui">
         {errors.map(({ fieldId, message }) => (
           <li key={fieldId}>
+            {/*
+              A target at least 24 px high (WCAG 2.5.8): Firefox measures a
+              plain inline link by its letters only, and axe found it too
+              small at 390 px (session 77).
+            */}
             <a
               href={`#${fieldId}`}
-              className="text-fehler"
+              className="inline-block py-1 text-fehler"
               onClick={
                 onLinkClick
                   ? (event) => {

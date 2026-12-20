@@ -93,11 +93,10 @@ for (const { name, ...screen } of SCREENS) {
         await expectNoSidewaysScroll(page, width, "on first paint");
 
         if (path === "/") {
-          // The scene loads near its section and adds the pin to the page.
+          // The scene loads near its section, inside the held panel.
           const scene = page.locator('section[aria-labelledby="szene-titel"]');
           await scene.scrollIntoViewIfNeeded();
           await expect(scene.locator("canvas")).toBeAttached(SCENE_ARRIVES);
-          await expect(page.locator(".pin-spacer")).toBeAttached(SCENE_ARRIVES);
         }
 
         const bottom = await page.evaluate(

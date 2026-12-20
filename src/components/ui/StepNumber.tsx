@@ -13,14 +13,14 @@ export type StepNumberState = "default" | "active" | "muted";
 export type StepNumberSize = 32 | 44;
 
 const SIZE: Record<StepNumberSize, string> = {
-  32: "size-8 text-xs font-bold",
-  44: "size-11 font-display text-h4 font-bold",
+  32: "size-8 text-xs font-medium",
+  44: "size-11 text-label",
 };
 
 const STATE: Record<StepNumberState, string> = {
-  default: "border-2 border-tannengruen text-tannengruen",
-  active: "bg-tannengruen text-weiss",
-  muted: "border-[1.5px] border-linie text-schiefer",
+  default: "border border-tannengruen text-tannengruen",
+  active: "bg-graphit text-papier",
+  muted: "border border-linie text-schiefer",
 };
 
 type StepNumberProps = {

@@ -161,7 +161,8 @@ describe("pages without saved settings", () => {
     const site = await empty();
     const html = render(<ContactDetails {...site} serviceArea={[]} />);
 
-    expect(html).toContain(">Kontakt</h1>");
+    expect(html).toContain('<h1 id="kontakt-titel"');
+    expect(html).toContain('aria-label="Kontakt"');
     expect(html).toContain('href="/anfrage"');
     expect(html).not.toContain("<address");
     expect(html).not.toContain("<dl");

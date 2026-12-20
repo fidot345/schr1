@@ -1,14 +1,6 @@
 @import "tailwindcss";
 
 /*
- * The drawings in src/components/visuals/ name their colors in the words of
- * Tailwind (fill-holz/45), but they become SVG files of their own with the
- * values of the tokens (src/lib/visual-files.ts). Their classes are not
- * needed on the pages, so Tailwind does not read the folder.
- */
-@source not "../../components/visuals";
-
-/*
  * hover: as in Tailwind (only where the device can hover), plus an element
  * marked data-pin="hover". /dev/ui uses the mark to show the hover state of
  * a component without a mouse; nothing else sets it. The focus state is
@@ -44,95 +36,124 @@
 }
 
 /*
- * Design tokens from the mockup in design/, docs/REDESIGN.md "Токены".
+ * Design tokens of the look «Werkstatt im Licht» (docs/upgrade-brief.md,
+ * `<concept>`, the final values of Fedor's decision 11).
  * `static` emits every variable even when no utility uses it yet.
- * Sizes are in rem (16px root): the same as the mockup's px, but they follow
- * the browser's font size setting. Each size has its px value next to it.
+ * Sizes are in rem (16px root), so they follow the browser's font size
+ * setting. Each size has its px value next to it.
  */
 @theme static {
+  /*
+   * Warm paper and warm ink; the wood and the warmth come from the
+   * photographs. Papier is the page, Graphit the ink, Schiefer the second
+   * text, Linie a divider, Feldrand the border of a form field (3:1 on
+   * Papier). Nacht is the dark band of the workshop, with Papier for its
+   * text, Stein for its second text, Linie Nacht for its dividers and
+   * Feldrand Nacht for the border of a field on it. Tannengrün is the one
+   * accent: links, focus, the dimension line, the logo. Never on Nacht
+   * (1.7:1), never a band. Moos is the quiet ground of a note.
+   */
   --color-*: initial;
-  --color-papier: #f8f9f7;
+  --color-papier: #f6f4ef;
   --color-weiss: #ffffff;
-  --color-graphit: #24282a;
-  --color-schiefer: #5b6266;
-  --color-linie: #d6dbd8;
-  --color-feldrand: #7c8482;
+  --color-graphit: #1c1a17;
+  --color-schiefer: #5e574f;
+  --color-linie: #e2ddd4;
+  --color-feldrand: #8f877c;
+  --color-nacht: #171411;
+  --color-stein: #a89f94;
+  --color-linie-nacht: #3a342e;
+  --color-feldrand-nacht: #6e655b;
   --color-tannengruen: #1f4537;
   --color-tannengruen-dunkel: #15332a;
-  --color-moos: #e4ebe6;
+  --color-moos: #ece8df;
   --color-fehler: #b42318;
   /*
-   * Wood, from the mockup's .ph stand-ins (docs/css-visuals-analysis.md, 2.2).
-   * Only for the pictures drawn in code (CodeVisual), never behind text.
-   */
-  --color-holz-hell: #d2bb92;
-  --color-holz: #b98d60;
-  --color-holz-dunkel: #7c5a40;
-  --color-werkstatt: #8e8378;
-
-  /*
-   * Type scale: size, line height and weight per step. Zilla Slab steps
-   * (font-display): display, h1–h4, tel-lg, tel. The others are Atkinson
-   * Hyperlegible Next (font-sans). lead and body get their desktop size
-   * from the md override in @layer base below.
+   * Type scale: size, line height, weight and letter spacing per step, all
+   * in Albert Sans. The large steps are light and set tighter; they grow
+   * with the window, from a phone (390px) to a monitor (1920px).
    */
   --text-*: initial;
-  /* clamp(36px, 4.4vw, 60px) */
-  --text-display: clamp(2.25rem, 4.4vw, 3.75rem);
-  --text-display--line-height: 1.05;
-  --text-display--font-weight: 700;
-  /* clamp(36px, 3.6vw, 52px) */
-  --text-h1: clamp(2.25rem, 3.6vw, 3.25rem);
-  --text-h1--line-height: 1.08;
-  --text-h1--font-weight: 700;
-  /* clamp(28px, 2.8vw, 40px) */
-  --text-h2: clamp(1.75rem, 2.8vw, 2.5rem);
-  --text-h2--line-height: 1.15;
-  --text-h2--font-weight: 600;
-  /* 26px */
-  --text-h3: 1.625rem;
-  --text-h3--line-height: 1.2;
-  --text-h3--font-weight: 600;
-  /* 22px */
-  --text-h4: 1.375rem;
-  --text-h4--line-height: 1.25;
-  --text-h4--font-weight: 600;
+  /* 46px to 120px */
+  --text-display: clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem);
+  --text-display--line-height: 1;
+  --text-display--font-weight: 300;
+  --text-display--letter-spacing: -0.035em;
+  /* 40px to 80px */
+  --text-h1: clamp(2.5rem, 1.863rem + 2.614vw, 5rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--font-weight: 300;
+  --text-h1--letter-spacing: -0.03em;
+  /* 32px to 56px */
+  --text-h2: clamp(2rem, 1.618rem + 1.569vw, 3.5rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--font-weight: 300;
+  --text-h2--letter-spacing: -0.025em;
+  /* 22px to 28px */
+  --text-h3: clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem);
+  --text-h3--line-height: 1.25;
+  --text-h3--font-weight: 400;
+  --text-h3--letter-spacing: -0.01em;
+  /* 20px */
+  --text-h4: 1.25rem;
+  --text-h4--line-height: 1.3;
+  --text-h4--font-weight: 400;
+  --text-h4--letter-spacing: -0.005em;
+  /* 28px to 60px: the large statement, one idea with a lot of air */
+  --text-statement: clamp(1.75rem, 1.24rem + 2.092vw, 3.75rem);
+  --text-statement--line-height: 1.2;
+  --text-statement--font-weight: 300;
+  --text-statement--letter-spacing: -0.02em;
   /* clamp(34px, 3.4vw, 48px) */
   --text-tel-lg: clamp(2.125rem, 3.4vw, 3rem);
   --text-tel-lg--line-height: 1.1;
-  --text-tel-lg--font-weight: 700;
+  --text-tel-lg--font-weight: 300;
+  --text-tel-lg--letter-spacing: -0.025em;
   /* 32px */
   --text-tel: 2rem;
   --text-tel--line-height: 1.15;
-  --text-tel--font-weight: 700;
-  /* 18px on the phone, 20px from md */
-  --text-lead: 1.125rem;
-  --text-lead--line-height: 1.6;
+  --text-tel--font-weight: 300;
+  --text-tel--letter-spacing: -0.02em;
+  /* 19px to 22px */
+  --text-lead: clamp(1.1875rem, 1.14rem + 0.196vw, 1.375rem);
+  --text-lead--line-height: 1.5;
   --text-lead--font-weight: 400;
-  /* 17px on the phone, 18px from md */
-  --text-body: 1.0625rem;
+  --text-lead--letter-spacing: -0.005em;
+  /* 17px to 18px */
+  --text-body: clamp(1.0625rem, 1.047rem + 0.065vw, 1.125rem);
   --text-body--line-height: 1.6;
   --text-body--font-weight: 400;
-  /* 17px; bold with font-bold */
-  --text-ui: 1.0625rem;
+  /* 16px; medium with font-medium */
+  --text-ui: 1rem;
   --text-ui--line-height: 1.5;
   --text-ui--font-weight: 400;
-  /* 16px; bold with font-bold */
-  --text-small: 1rem;
+  /* 15px */
+  --text-small: 0.9375rem;
   --text-small--line-height: 1.5;
   --text-small--font-weight: 400;
-  /* 15px; bold with font-bold */
-  --text-xs: 0.9375rem;
+  /* 14px */
+  --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
   --text-xs--font-weight: 400;
+  /* 15px: buttons, the menu, the numbers of steps */
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.3;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0.01em;
 
-  /* Page width 1280px; side margin clamp(20px, 3vw, 40px). */
-  --container-page: 80rem;
-  --spacing-gutter: clamp(1.25rem, 3vw, 2.5rem);
+  /*
+   * Space. Page width 1440px; side margin 20px on a phone, 39px at 1440,
+   * 56px from 1920. Between sections 96px on a phone, 167px at 1440, 200px
+   * at 1920 (section). Between the columns of a row 16px to 32px (gap).
+   */
+  --container-page: 90rem;
+  --spacing-gutter: clamp(1.25rem, 0.6rem + 2.7vw, 3.5rem);
+  --spacing-section: clamp(6rem, 4.34rem + 6.8vw, 12.5rem);
+  --spacing-gap: clamp(1rem, 0.6rem + 1.6vw, 2rem);
 
-  /* One radius, 4px, for everything round-cornered. */
+  /* No rounded corners: one radius, 0, for everything that had one. */
   --radius-*: initial;
-  --radius: 0.25rem;
+  --radius: 0rem;
 
   /* No shadows. */
   --shadow-*: initial;
@@ -141,10 +162,9 @@
   --text-shadow-*: initial;
 
   /*
-   * Motion, the one set of settings (AGENTS.md rule 13, BRIEF.md
-   * "Движение"); the rules that use it are under "Motion on a page" below.
-   * A block rises by --motion-shift as it appears and slows down towards
-   * its end (--motion-ease).
+   * Motion, the one set of settings (AGENTS.md rule 13); the rules that
+   * use it are under "Motion on a page" below. Everything slows down
+   * towards its end (--motion-ease): slow starts are for machines.
    *
    * The first screen appears by itself as the page opens, by the clock: in
    * --motion-duration, each next block --motion-delay later. It starts at
@@ -152,18 +172,31 @@
    * and counts as painted then (LCP).
    *
    * Further down a block appears once, as it comes into the window, by
-   * the clock too: in --motion-duration, each next item of a row
-   * --motion-delay later. It starts from nothing: it was not in the window
-   * before. A picture drifts by --motion-parallax either way while it
-   * crosses the window; that alone follows the scroll.
+   * the clock too: a block in --motion-duration, rising by --motion-shift,
+   * each next item of a row --motion-delay later; the lines of a heading
+   * from behind their mask in --motion-rise, each next line
+   * --motion-line-delay later; a photograph opens in --motion-open, its
+   * picture settling from --motion-settle, and what stands under it comes
+   * --motion-follow-delay later, rising by --motion-follow. The words of
+   * the first screen's title arrive from --motion-arrive below their line,
+   * each --motion-word-delay after the one before. --motion-answer is how
+   * long a card, a button or a link takes to answer the mouse.
    */
   --motion-duration: 600ms;
   --motion-delay: 80ms;
+  --motion-rise: 900ms;
+  --motion-line-delay: 110ms;
+  --motion-open: 1100ms;
+  --motion-settle: 1.08;
+  --motion-follow: 1rem;
+  --motion-follow-delay: 300ms;
+  --motion-arrive: 0.18em;
+  --motion-word-delay: 25ms;
+  --motion-answer: 450ms;
   --motion-enter-opacity: 0.2;
-  /* 24px, 14px */
+  /* 24px */
   --motion-shift: 1.5rem;
-  --motion-parallax: 0.875rem;
-  --motion-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
@@ -172,42 +205,21 @@
  */
 @theme static inline {
   --font-*: initial;
-  --font-sans:
-    var(--font-atkinson), "Atkinson Hyperlegible Next Fallback", sans-serif;
-  --font-display: var(--font-zilla-slab), serif;
-}
-
-/*
- * next/font has no precalculated metrics for Atkinson Hyperlegible Next
- * (only for the older Atkinson Hyperlegible), so it cannot build the
- * size-adjusted fallback itself; layout.tsx turns that off.
- * The values below come from the latin woff2 (wght 400) measured against
- * Arial with the same algorithm next/font/local uses. Zilla Slab gets its
- * fallback from next/font automatically.
- */
-@font-face {
-  font-family: "Atkinson Hyperlegible Next Fallback";
-  src: local("Arial");
-  ascent-override: 99.04%;
-  descent-override: 31.8%;
-  line-gap-override: 0%;
-  size-adjust: 99.36%;
+  --font-sans: var(--font-albert), "Helvetica Neue", arial, sans-serif;
+  /* Headings are the same grotesk, light: the size makes the display. */
+  --font-display: var(--font-albert), "Helvetica Neue", arial, sans-serif;
+  /* The serif italic: a few words, never a heading, never running text. */
+  --font-serif: var(--font-instrument), georgia, serif;
 }
 
 @layer base {
   html {
     color-scheme: light;
 
-    /* Desktop size of the two text steps that shrink on the phone. */
-    @variant md {
-      --text-lead: 1.25rem;
-      --text-body: 1.125rem;
-    }
-
     /*
      * Heights of the two sticky bars, their 1px line included. Not design
-     * tokens: they follow from the mockup (Header and MobileActionBar size
-     * themselves from them) and feed the scroll margins below.
+     * tokens: Header and MobileActionBar size themselves from them, and
+     * they feed the scroll margins below.
      * Header: 64px on the phone and tablet, 77px from xl (14 + 48 + 14 + 1).
      * Action bar: 81px (1 + 12 + 52 + 16), shown below md only.
      */
@@ -226,11 +238,13 @@
     font-size: var(--text-body);
     font-weight: var(--text-body--font-weight);
     line-height: var(--text-body--line-height);
-    /*
-     * Zilla Slab draws old-style digits by default: in "1989", a phone
-     * number or a step's circle they stand at different heights.
-     */
+    /* Figures of one height: "1989", a phone number, the number of a step. */
     font-variant-numeric: lining-nums;
+    font-kerning: normal;
+    /* No faked bold or italic: a weight or a style the files lack is a bug. */
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1,
@@ -255,33 +269,39 @@
     font-size: var(--text-h1);
     font-weight: var(--text-h1--font-weight);
     line-height: var(--text-h1--line-height);
+    letter-spacing: var(--text-h1--letter-spacing);
   }
 
   h2 {
     font-size: var(--text-h2);
     font-weight: var(--text-h2--font-weight);
     line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
   }
 
   h3 {
     font-size: var(--text-h3);
     font-weight: var(--text-h3--font-weight);
     line-height: var(--text-h3--line-height);
+    letter-spacing: var(--text-h3--letter-spacing);
   }
 
   h4 {
     font-size: var(--text-h4);
     font-weight: var(--text-h4--font-weight);
     line-height: var(--text-h4--line-height);
+    letter-spacing: var(--text-h4--letter-spacing);
   }
 
   /*
-   * Links are Tannengrün and underlined, as in the mockup; menus, buttons
-   * and cards switch the underline off themselves.
+   * A link in a text is Tannengrün with a thin underline; menus, buttons,
+   * cards and the links with a drawn line switch it off themselves.
    */
   a {
     color: var(--color-tannengruen);
     text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   a:hover,
@@ -300,8 +320,8 @@
   }
 
   /*
-   * Keyboard focus: 2px Tannengrün, 2px offset. On dark surfaces (Graphit)
-   * focus-ring-light switches it to Weiß.
+   * Keyboard focus: 2px Tannengrün, 2px offset. On dark surfaces (Nacht)
+   * focus-ring-light switches it to Papier.
    */
   :focus-visible,
   [data-pin="focus"] {
@@ -339,14 +359,35 @@
   [data-sticky-bar] [id] {
     scroll-margin: 0;
   }
+
+  /*
+   * While the wheel glides the page under a mouse at rest (src/lib/glide.ts),
+   * the content that moves is out of the mouse's reach: a clear sheet lies
+   * over it, so nothing there is hovered. The header (z-index 40) and the
+   * phone bar (30) lie above the sheet and stay as they are. A press on the
+   * sheet lands on <body>, and the hold passes its click on. One element
+   * comes and goes: until session 77 the whole of main and footer took
+   * pointer-events: none, which the browser worked out anew for every
+   * element of the page at the start and the end of each turn of the
+   * wheel, and under the browser's own scroll that cost more jerks than
+   * the hover it saved (scripts/measure-wheel.mjs, /leistungen). Gone in
+   * session 78, back in session 79 (decision 14).
+   */
+  html[data-gliding] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+  }
 }
 
 /*
- * Light focus ring for an element and everything inside it, for Graphit
- * backgrounds (the footer). Weiß on Graphit is about 15:1, Tannengrün only 1.3:1.
+ * Light focus ring for an element and everything inside it, for Nacht
+ * (the first screen, the dark bands, the footer). Papier on Nacht is about
+ * 16:1, Tannengrün only 1.7:1.
  */
 @utility focus-ring-light {
-  --focus-ring-color: var(--color-weiss);
+  --focus-ring-color: var(--color-papier);
 }
 
 /*
@@ -365,133 +406,417 @@
 }
 
 /*
- * Pictures drawn in code (src/components/ui/CodeVisual.tsx), the
- * "Werkzeichnung" style of docs/css-visuals-analysis.md. The patterns below
- * are background layers over a bg-* color from the tokens: every color in
- * them is a token, the angles, steps and percentages are the geometry of
- * the pattern.
- *
- * visual-frame: the frame is a size container, so a motif sizes its
- * drawing by the frame's width and height (cqw, cqh). Forced colors would
- * drop the backgrounds and leave an empty frame: a picture keeps its
- * colors, as a photo would.
+ * The colours of the header's bar and of everything in it (HeaderBar):
+ * bar-solid on paper, bar-over while the bar lies clear over the dark
+ * first screen of the home page. The logo, the menu, the language switch
+ * and the buttons read --bar-*, so they follow the bar.
  */
-@utility visual-frame {
-  container-type: size;
-  forced-color-adjust: none;
+@utility bar-solid {
+  --bar-ink: var(--color-graphit);
+  --bar-muted: var(--color-schiefer);
+  --bar-accent: var(--color-tannengruen);
+  --bar-ground: var(--color-papier);
 }
 
-/* A slanting band of daylight on the wall (ReliefRoom). */
-@utility sunlight {
-  background-image: linear-gradient(
-    115deg,
-    transparent 18%,
-    color-mix(in oklab, var(--color-weiss) 38%, transparent) 34%,
-    color-mix(in oklab, var(--color-weiss) 12%, transparent) 50%,
-    transparent 62%
-  );
+@utility bar-over {
+  --bar-ink: var(--color-papier);
+  --bar-muted: var(--color-stein);
+  --bar-accent: var(--color-papier);
+  --bar-ground: var(--color-nacht);
 }
 
 /*
- * Pictures in relief (CodeVisual, ReliefRoom). The frame gives the
- * perspective; the scene inside turns by --tilt-x and --tilt-y, which only
- * TiltFrame sets (src/lib/tilt.ts): for a mouse on a device that can hover,
- * without reduced motion. Elsewhere they are never set and the scene is at
- * rest. The drawing stands nearer than the wall (relief-near), so a tilt
- * moves it a little against the wall. The return to rest is the same short
- * transition (AGENTS.md rule 13).
+ * The serif italic (Instrument Serif Italic): the words of the intro
+ * statement and the first words of the facts under the first screen, and
+ * nowhere else (Fedor's decision 11). It is small on its body, so the
+ * italic words are set a little larger than the grotesk around them.
  */
-@utility relief-frame {
-  perspective: 60rem;
+@utility serif-italic {
+  font-family: var(--font-serif);
+  font-size: 1.12em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
-@utility relief-scene {
-  transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+/* The first words of a fact lead their line: larger, on the line's height. */
+@utility serif-italic-lead {
+  font-size: 1.32em;
+  line-height: 1;
+}
 
-  @media (prefers-reduced-motion: no-preference) {
-    transition: transform 300ms ease-out;
+/*
+ * The dimension line (Maßlinie), the look's one signature detail: a thin
+ * line with a tick at each end, as on a joiner's drawing. It takes the
+ * colour of the text around it; decoration, hidden from screen readers
+ * (src/components/ui/Mass.tsx).
+ */
+@utility mass-line {
+  position: relative;
+  display: block;
+  min-width: 2rem;
+  height: 0.5625rem;
+  border-inline: 1px solid currentColor;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 1px solid currentColor;
   }
 }
 
-@utility relief-near {
-  transform: translateZ(1.5rem);
+/*
+ * The first screen of the home page (src/components/home/Hero.tsx): a
+ * dark field with the title on the left and photo 1 on the right; on a
+ * phone and a tablet the photo on top and the text under it. No text
+ * stands on the photo itself except the header, on its dark top edge. The
+ * shade lets the photo fall into the dark the title stands on, so the two
+ * read as one picture. From lg the shade is measured from the right end of
+ * the title, which is at most 7.5 of its ems wide (--hero-title-end), so
+ * the title stands on the dark at every width (contrast measured on the
+ * pixels in session 73: 6.3:1 or more from 360 to 2560 px).
+ */
+@utility hero-field {
+  /* The photo's share of the first screen on a phone and a tablet. */
+  --hero-photo: clamp(15rem, 38svh, 28rem);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: var(--hero-photo) auto;
+  overflow: hidden;
+
+  @variant lg {
+    --hero-title-end: calc(
+      max(0px, (100% - var(--container-page)) / 2) +
+      var(--spacing-gutter) +
+      7.5 *
+      var(--text-display)
+    );
+
+    grid-template-rows: 1fr;
+    /* The line of facts under it shows on the first screen. */
+    min-height: min(calc(100svh - 6rem), 64rem);
+  }
 }
 
-/*
- * Floors in relief: joints running into the depth at the angle of the
- * drawing (35° up to the right). floor-joints: the slabs of a workshop
- * floor, thin Weiß joints over Linie; floor-boards: boards over Holz hell.
- *
- * "in srgb" on every repeating gradient: its colors come from color-mix,
- * so a browser would blend the stops in Oklab, and Firefox 162 then draws
- * a repeating gradient the wrong way round (the tile in the color of the
- * joint, the joint left out). The stops are hard, so the color space
- * changes nothing in Chromium and WebKit (session 72).
- */
-@utility floor-joints {
-  background-image: repeating-linear-gradient(
-    145deg in srgb,
-    transparent 0 calc(12cqw - 1px),
-    color-mix(in oklab, var(--color-weiss) 70%, transparent) calc(12cqw - 1px)
-      12cqw
-  );
+@utility hero-photo {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -2;
+  height: var(--hero-photo);
+
+  @variant lg {
+    inset: 0 0 0 calc(var(--hero-title-end) - 3.4 * var(--text-display));
+    height: auto;
+  }
 }
 
-/*
- * Tiles: the joints of floor-joints into the depth, closer, and joints
- * across, closer together towards the wall as the rows recede.
- */
-@utility floor-tiles {
+@utility hero-shade {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--hero-photo);
   background-image:
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 calc(7cqw - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(7cqw - 1px)
-        7cqw
-    ),
     linear-gradient(
-      transparent calc(2.5cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent)
-        calc(2.5cqh - 1px) 2.5cqh,
-      transparent 2.5cqh calc(6cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(6cqh - 1px)
-        6cqh,
-      transparent 6cqh calc(10.5cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent)
-        calc(10.5cqh - 1px) 10.5cqh,
-      transparent 10.5cqh calc(16cqh - 1px),
-      color-mix(in oklab, var(--color-weiss) 75%, transparent) calc(16cqh - 1px)
-        16cqh,
-      transparent 16cqh
-    );
-}
-
-/* Boards of three tones, one after the other, as planks never match. */
-@utility floor-boards {
-  background-image:
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 calc(3.5cqw - 1px),
-      color-mix(in oklab, var(--color-holz-dunkel) 45%, transparent)
-        calc(3.5cqw - 1px) 3.5cqw
+      to bottom,
+      color-mix(in srgb, var(--color-nacht) 82%, transparent) 0%,
+      color-mix(in srgb, var(--color-nacht) 60%, transparent) 20%,
+      transparent 46%
     ),
-    repeating-linear-gradient(
-      145deg in srgb,
-      transparent 0 3.5cqw,
-      color-mix(in oklab, var(--color-weiss) 14%, transparent) 3.5cqw 7cqw,
-      color-mix(in oklab, var(--color-holz-dunkel) 10%, transparent) 7cqw
-        10.5cqw
-    );
+    linear-gradient(to top, var(--color-nacht) 0%, transparent 34%);
+
+  @variant lg {
+    inset: 0;
+    height: auto;
+    background-image:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-nacht) 62%, transparent) 0%,
+        color-mix(in srgb, var(--color-nacht) 20%, transparent) 14%,
+        transparent 28%
+      ),
+      linear-gradient(
+        to right,
+        var(--color-nacht)
+          calc(var(--hero-title-end) - 3.2 * var(--text-display)),
+        color-mix(in srgb, var(--color-nacht) 86%, transparent)
+          calc(var(--hero-title-end) - 1.2 * var(--text-display)),
+        color-mix(in srgb, var(--color-nacht) 76%, transparent)
+          var(--hero-title-end),
+        color-mix(in srgb, var(--color-nacht) 36%, transparent)
+          calc(var(--hero-title-end) + 1.5 * var(--text-display)),
+        color-mix(in srgb, var(--color-nacht) 10%, transparent)
+          calc(var(--hero-title-end) + 2.5 * var(--text-display)),
+        transparent calc(var(--hero-title-end) + 3.3 * var(--text-display))
+      );
+  }
 }
 
-/* The corners of a scene in relief a little darker, away from the window. */
-@utility relief-vignette {
-  background-image: radial-gradient(
-    ellipse 85% 90% at 38% 32%,
-    transparent 55%,
-    color-mix(in oklab, var(--color-graphit) 12%, transparent)
-  );
+@layer components {
+  /*
+   * A photograph in its frame (src/components/ui/Photo.tsx): the frame
+   * keeps the place and cuts the photo around its focus. Inside it two
+   * parts, one in the other, for the opening of a photo ("Motion on a
+   * page"): .photo-clip is the window that opens, .photo-inner the ground
+   * the photo lies on, Linie until the file is there.
+   */
+  .photo {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .photo-clip,
+  .photo-inner {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .photo-clip {
+    overflow: hidden;
+  }
+
+  .photo-inner {
+    background-color: var(--photo-ground, var(--color-linie));
+  }
+
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /*
+   * A link with a line that draws under it (TextLink, the menu): a hair
+   * line at rest, so it reads as a link without colour, and on hover a
+   * full line over it from the left. The line is a part of its own that
+   * only grows (a transform): nothing of the page is laid out or painted
+   * anew while it draws.
+   */
+  .link-line {
+    position: relative;
+    padding-bottom: 0.3rem;
+  }
+
+  .link-line::before,
+  .link-line::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+  }
+
+  .link-line::before {
+    background-color: var(--link-rest, var(--color-feldrand));
+  }
+
+  .link-line::after {
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  /* A system that forces its colours drops backgrounds: the lines stay. */
+  @media (forced-colors: active) {
+    .link-line::before,
+    .link-line::after {
+      background-color: LinkText;
+    }
+
+    /*
+     * Every line is LinkText there, the hair line at rest too: the current
+     * page of the menu and the chosen filter tab keep a thicker one, so
+     * they still stand apart from the others (review of session 78).
+     */
+    [aria-current] > .link-line::after {
+      height: 3px;
+    }
+  }
+
+  /*
+   * The first frame of the 3D scene as a picture (WardrobePicture), laid
+   * on the frame of the scene the way the camera lays the scene on its
+   * canvas (fovFor in parts.ts): a frame of at least 3:4 shows the wide
+   * file as high as itself and cuts its sides, a narrower one shows the
+   * tall file as wide as itself and cuts top and bottom. The file that is
+   * not shown is not fetched.
+   */
+  .scene-picture {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  .scene-picture > img {
+    object-fit: cover;
+  }
+
+  .scene-picture > .scene-picture-tall {
+    display: none;
+  }
+
+  @container (aspect-ratio < 3 / 4) {
+    .scene-picture > .scene-picture-wide {
+      display: none;
+    }
+
+    .scene-picture > .scene-picture-tall {
+      display: block;
+    }
+  }
+
+  /*
+   * The pin of the 3D scene (session 77): the browser holds the panel at
+   * the top of the window (position: sticky) while the page runs on over
+   * the empty run after it, three screens on a computer and two and a half
+   * on a phone. On a computer the whole panel is held, on a phone the scene
+   * with its caption (WardrobeSection). The browser moves the held panel in
+   * the same frame as the page, on its own thread: a pin set by a script on
+   * the scroll event came a frame late without Lenis, and the panel jumped
+   * by 20 to 27 px on its way in and out (scripts/measure-pin.mjs). The run
+   * is there from the first paint, so the page never grows when the pin
+   * comes, and the timeline (useWardrobeTimeline) only follows the scroll.
+   */
+  [data-scene-pin="phone"] {
+    position: sticky;
+    top: 0;
+  }
+
+  [data-scene-run="phone"] {
+    height: 250svh;
+
+    @variant md {
+      display: none;
+    }
+  }
+
+  [data-scene-pin="desktop"] {
+    @variant md {
+      position: sticky;
+      top: 0;
+    }
+  }
+
+  [data-scene-run="desktop"] {
+    display: none;
+
+    @variant md {
+      display: block;
+      height: 300svh;
+    }
+  }
+
+  /*
+   * With reduced motion the still picture takes the panel's place once the
+   * page runs (WardrobeSection); the server cannot know the setting and
+   * sends the panel. Until then nothing is held and nothing runs, so the
+   * page is as long as it will be (review of session 77).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    [data-scene-run] {
+      display: none;
+    }
+
+    [data-scene-pin] {
+      position: static;
+    }
+  }
+
+  /*
+   * The dimension line of the 3D scene (SceneScale): --parts parts, as many
+   * as the scene has steps, ticks between them, and a thicker line over the
+   * part that is done (--done, 0 to 1). The thicker line only scales.
+   */
+  .scene-scale {
+    position: relative;
+    height: 0.5625rem;
+    border-inline: 1px solid var(--color-feldrand);
+    background:
+      linear-gradient(var(--color-feldrand), var(--color-feldrand)) 0 50% / 100%
+      1px no-repeat,
+      repeating-linear-gradient(
+        to right in srgb,
+        transparent 0 calc(100% / var(--parts, 6) - 1px),
+        var(--color-feldrand) calc(100% / var(--parts, 6) - 1px)
+          calc(100% / var(--parts, 6))
+      )
+      0 50% / 100% 0.3125rem no-repeat;
+  }
+
+  .scene-scale > i {
+    position: absolute;
+    inset: calc(50% - 1.5px) 0 auto;
+    height: 3px;
+    background-color: var(--color-tannengruen);
+    transform: scaleX(var(--done, 0));
+    transform-origin: left;
+    transition: transform var(--motion-answer) var(--motion-ease);
+  }
+
+  /* The current page of the menu keeps its line. */
+  [data-pin="hover"] .link-line::after,
+  [aria-current] > .link-line::after {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    :is(a, button):hover .link-line::after {
+      transform: none;
+    }
+  }
+
+  /* A card answers the hover quietly: its photo comes a little closer. */
+  [data-pin="hover"] .photo img {
+    transform: scale(1.035);
+  }
+
+  @media (hover: hover) {
+    a:hover .photo img {
+      transform: scale(1.035);
+    }
+
+    :is(a, button):hover .arrow-shift {
+      transform: translateX(0.3rem);
+    }
+  }
+
+  [data-pin="hover"] .arrow-shift {
+    transform: translateX(0.3rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-line::after,
+    .arrow-shift {
+      transition: transform var(--motion-answer) var(--motion-ease);
+    }
+
+    .photo img {
+      transition: transform calc(var(--motion-answer) * 2) var(--motion-ease);
+    }
+  }
+
+  /*
+   * The words of a heading (src/components/ui/Words.tsx), each behind a
+   * mask of its own, so the lines can rise in from behind it. The margins
+   * give the mask room for descenders and for an overhang, and take the
+   * same room back, so the heading stands where it stood.
+   */
+  .word {
+    display: inline-block;
+    overflow: hidden;
+    margin: -0.12em -0.06em -0.2em;
+    padding: 0.12em 0.06em 0.2em;
+    vertical-align: top;
+  }
+
+  .word > span {
+    display: inline-block;
+  }
 }
 
 /*
@@ -502,35 +827,33 @@
  * enter:         the block appears, rising a little;
  * enter-stagger: each child of the element does so, one after the other.
  *
+ * As the page opens, too:
+ * enter-words: the words of the first screen's title appear one after the
+ *              other, each rising a little; not from behind the mask, the
+ *              text is there in the first frame.
+ *
  * As a block comes into the window, for everything below:
  * reveal:   the block appears, rising a little;
  * stagger:  each child of the element does so, one after the other in a row;
  * each:     each child does so on its own, for items one under the other;
- * parallax: a picture drawn in code drifts a little against the text
- *           while it crosses the window. The whole frame moves, so the
- *           drawing stays on its floor.
+ * lines:    the lines of a heading rise in from behind their mask;
+ * open:     the photograph in the block opens, uncovered from the bottom,
+ *           with a slight settle in scale; what is marked data-follows in
+ *           the block (the text of a card) follows it, appearing.
  *
  * The first screen is only CSS. A block further down appears once and then
  * stays as it is: a script (src/lib/reveal.ts) says where it stands with
  * data-motion-state, "waiting" below the window and "appearing" as it
  * comes in, and takes the state off once it has appeared. Nothing here
  * hides a block without that state: without JavaScript every block
- * stands, and so it does when motion is reduced and in print. Only the
- * parallax follows the scroll (animation-timeline: view()), where the
- * browser can tie an animation to it. Only opacity and translate (a
- * transform) move, so the layout never shifts. The settings are the
+ * stands, and so it does when motion is reduced and in print. Only
+ * opacity and translate (a transform) move, so the layout never shifts. The settings are the
  * --motion-* tokens above.
  */
 @keyframes motion-enter {
   from {
     opacity: var(--motion-enter-opacity);
     translate: 0 var(--motion-shift);
-  }
-}
-
-@keyframes motion-enter-fade {
-  from {
-    opacity: var(--motion-enter-opacity);
   }
 }
 
@@ -541,13 +864,48 @@
   }
 }
 
-@keyframes motion-parallax {
+@keyframes motion-arrive {
   from {
-    translate: 0 var(--motion-parallax);
+    opacity: var(--motion-enter-opacity);
+    transform: translateY(var(--motion-arrive));
   }
+}
 
-  to {
-    translate: 0 calc(var(--motion-parallax) * -1);
+@keyframes motion-rise {
+  from {
+    transform: translateY(115%);
+  }
+}
+
+/*
+ * A photograph opens: its window comes up from one height below and the
+ * photo in it goes down by as much, so the photo stands still and the part
+ * of it in the window grows. Two transforms: the browser paints nothing
+ * anew in a frame of the opening (session 74; a clip-path would be painted
+ * in each).
+ */
+@keyframes motion-open {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes motion-open-stay {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes motion-settle {
+  from {
+    transform: scale(var(--motion-settle));
+  }
+}
+
+@keyframes motion-follow {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-follow));
   }
 }
 
@@ -566,15 +924,6 @@
         calc(var(--motion-index) * var(--motion-delay)) backwards;
     }
 
-    /*
-     * The picture of the home page only fades in: on the phone it stands
-     * right under the header, where a rise would open a gap. Both at once
-     * on the largest picture also cost Lighthouse blocking time.
-     */
-    [data-motion="enter-stagger"] > .visual-frame {
-      animation-name: motion-enter-fade;
-    }
-
     [data-motion="enter-stagger"] > :nth-child(2) {
       --motion-index: 1;
     }
@@ -586,6 +935,94 @@
     /* From the fourth on together, so nobody waits for a long list. */
     [data-motion="enter-stagger"] > :nth-child(n + 4) {
       --motion-index: 3;
+    }
+
+    /* The title of the first screen: word after word, 25ms apart. */
+    [data-motion="enter-words"] .word {
+      overflow: visible;
+    }
+
+    [data-motion="enter-words"] .word > span {
+      animation: motion-arrive var(--motion-duration) var(--motion-ease)
+        calc(var(--word, 0) * var(--motion-word-delay)) backwards;
+    }
+
+    /*
+     * The lines of a heading wait under their mask and rise from there.
+     * --row is the number of a word's line, --motion-index the place of
+     * the block among those that came into the window with it; the script
+     * sets both.
+     */
+    [data-motion="lines"][data-motion-state="waiting"] .word > span {
+      transform: translateY(115%);
+    }
+
+    [data-motion="lines"][data-motion-state="appearing"] .word > span {
+      animation: motion-rise var(--motion-rise) var(--motion-ease)
+        calc(
+          var(--row, 0) *
+          var(--motion-line-delay) +
+          var(--motion-index, 0) *
+          var(--motion-delay)
+        )
+        backwards;
+    }
+
+    /*
+     * A photograph waits closed: its window one height down, out of the
+     * frame, the photo up by as much.
+     */
+    [data-motion="open"][data-motion-state="waiting"] .photo-clip {
+      transform: translateY(100%);
+    }
+
+    [data-motion="open"][data-motion-state="waiting"] .photo-inner {
+      transform: translateY(-100%);
+    }
+
+    [data-motion="open"][data-motion-state="waiting"] [data-follows] {
+      opacity: 0;
+    }
+
+    /*
+     * A waiting block within a screen of the window (data-motion-soon,
+     * src/lib/reveal.ts) has its layers before it comes in, so its
+     * appearance starts without new work in a frame of the scroll. The
+     * blocks further down have none (session 77, docs/review-s76.md П8).
+     */
+    [data-motion="lines"][data-motion-soon] .word > span,
+    [data-motion="open"][data-motion-soon]
+      :is(.photo-clip, .photo-inner, [data-follows]) {
+      will-change: transform;
+    }
+
+    [data-motion="open"][data-motion-state="appearing"] .photo-clip {
+      animation: motion-open var(--motion-open) var(--motion-ease)
+        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
+    }
+
+    [data-motion="open"][data-motion-state="appearing"] .photo-inner {
+      animation: motion-open-stay var(--motion-open) var(--motion-ease)
+        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
+    }
+
+    /*
+     * By .photo-inner, not by .photo: a photo that opens by itself is the
+     * block, a photo in a card stands inside it.
+     */
+    [data-motion="open"][data-motion-state="appearing"] .photo-inner img {
+      animation: motion-settle calc(var(--motion-open) * 1.3) var(--motion-ease)
+        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
+    }
+
+    [data-motion="open"][data-motion-state="appearing"] [data-follows] {
+      animation: motion-follow var(--motion-duration) var(--motion-ease)
+        calc(
+          var(--motion-follow-delay) +
+          var(--motion-index, 0) *
+          var(--motion-delay)
+        )
+        backwards;
     }
 
     /*
@@ -634,6 +1071,35 @@
     }
 
     /*
+     * A block on its way is not what the browser holds the page by.
+     * Firefox anchors the scroll to a block where it is drawn, moved by
+     * translate, and when the page was laid out anew after the block had
+     * come to its place — the 3D scene got ready, a component rendered
+     * again — it took the window back by that shift: the page jumped up
+     * to 24 px under a visitor who stood and read (session 76). The
+     * state is on the block or on its row's item, so the layers inside
+     * are covered too.
+     */
+    [data-motion-state] {
+      overflow-anchor: none;
+    }
+
+    /*
+     * The same for the first screen, which appears by CSS alone, without a
+     * state to hang the rule on (session 77; docs/review-s76.md, section
+     * 6): in Firefox a scroll in the first 0.6 s after the page opened,
+     * and a new layout after it, took the window back by the block's
+     * shift, up to 24 px. Its blocks are never what the browser holds the
+     * page by: at the top of the page there is nothing to hold, and once
+     * the visitor has scrolled on, the blocks below are there for it.
+     */
+    [data-motion="enter"],
+    [data-motion="enter-stagger"] > *,
+    [data-motion="enter-words"] {
+      overflow-anchor: none;
+    }
+
+    /*
      * What the keyboard is on is seen in full at once, also at the bottom
      * edge of the window (WCAG 2.4.7, 2.4.11); the script then takes the
      * state off for good. Not :focus-within: a press of the mouse would
@@ -645,11 +1111,11 @@
       animation: none;
     }
 
-    @supports (animation-timeline: view()) {
-      [data-motion="parallax"] {
-        animation: motion-parallax auto linear both;
-        animation-timeline: view();
-      }
+    [data-motion-state]:is(:focus-visible, :has(:focus-visible))
+      :is(.word > span, .photo-clip, .photo-inner, [data-follows]) {
+      opacity: 1;
+      transform: none;
+      animation: none;
     }
   }
 }

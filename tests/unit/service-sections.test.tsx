@@ -10,14 +10,25 @@ import type { ServiceCard } from "@/lib/content";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import {
+  altsOf,
   classesOf,
-  drawingsOf,
-  otherImagesOf,
+  foreignImagesOf,
+  headingOf,
+  photosOf,
   render,
   tagWithId,
 } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
+  }),
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
@@ -70,10 +81,6 @@ const services: ServiceCard[] = [
 const count = (html: string, pattern: RegExp): number =>
   html.match(pattern)?.length ?? 0;
 
-/** The opening tags of the frames of pictures drawn in code (CodeVisual). */
-const visuals = (html: string): string[] =>
-  html.match(/<div [^>]*class="visual-frame [^>]*>/g) ?? [];
-
 describe("ServiceList", () => {
   const html = render(<ServiceList services={services} />);
 
@@ -81,7 +88,7 @@ describe("ServiceList", () => {
     expect(count(html, /<h1[ >]/g)).toBe(1);
     expect(tagWithId(html, "leistungen-titel")).toMatch(/^<h1 /);
     expect(html).toContain('aria-labelledby="leistungen-titel"');
-    expect(html).toContain(">Leistungen</h1>");
+    expect(headingOf(html, "leistungen-titel")).toBe("Leistungen");
   });
 
   it("links every card to its service page, with an h2 title", () => {
@@ -91,24 +98,22 @@ describe("ServiceList", () => {
     expect(html).toContain("Innentüren aus Holz.");
   });
 
-  it("draws the pictures in code, decorative, and keeps the frame without a motif", () => {
-    const frames = visuals(html);
-
-    expect(otherImagesOf(html)).toEqual([]);
-    expect(frames).toHaveLength(2);
-    for (const frame of frames) {
-      expect(frame).toContain('aria-hidden="true"');
-      expect(frame).toContain("aspect-4/3");
-    }
-    expect(html).not.toContain('role="img"');
-    // The motif of the kitchens is drawn, the card without one stays empty.
-    expect(html).toMatch(/class="visual-frame [^"]*"><div/);
-    expect(html).toMatch(/class="visual-frame [^"]*"><\/div>/);
+  it("shows each service's photo, saying what it shows, and no drawing", () => {
+    // Session 77: photos instead of drawings (docs/photos.md). A service
+    // without a key has no photo.
+    expect(foreignImagesOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([4]);
+    expect(altsOf(html)).toEqual([de.Photos["04"]]);
+    expect(html).toMatch(/data-photo="4" class="photo aspect-4\/5"/);
+    // No photo above the cards: the first card's is fetched first (rule 5).
+    expect(html).toContain('fetchPriority="high"');
+    expect(count(html, /<li data-motion="open"/g)).toBe(2);
   });
 
   it("is in English on /en", () => {
     const english = render(<ServiceList services={services} />, "en");
-    expect(english).toContain(">Services</h1>");
+    expect(headingOf(english, "leistungen-titel")).toBe("Services");
+    expect(altsOf(english)).toEqual([en.Photos["04"]]);
   });
 });
 
@@ -143,17 +148,15 @@ describe("ServiceIntro", () => {
     expect(kitchens).toMatch(/href="\/anfrage\?typ=kueche"[^>]*>Projekt/);
   });
 
-  it("draws the service's motif as an image with its caption, 4:3 on the phone and 3:2 from md", () => {
-    const [frame] = visuals(html);
-
-    expect(otherImagesOf(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(drawingsOf(html)).toHaveLength(1);
-    expect(drawingsOf(html)[0]).toContain(`alt="${de.Visuals.kueche}"`);
-    expect(frame).toContain("aspect-4/3 md:aspect-3/2");
+  it("shows the service's photo at the top, first and never lazily", () => {
+    expect(foreignImagesOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([4]);
+    expect(altsOf(html)).toEqual([de.Photos["04"]]);
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).not.toContain('loading="lazy"');
   });
 
-  it("has the English caption on /en and an empty frame without a motif", () => {
+  it("says what the photo shows in English on /en, and has none without a key", () => {
     const english = render(
       <ServiceIntro
         title="Kitchens"
@@ -172,11 +175,9 @@ describe("ServiceIntro", () => {
       />,
     );
 
-    expect(english).toContain(`alt="${en.Visuals.kueche}"`);
-    const [frame] = visuals(empty);
-    expect(frame).toContain('aria-hidden="true"');
-    expect(frame).toContain("md:aspect-3/2");
-    expect(empty).not.toContain('role="img"');
+    expect(altsOf(english)).toEqual([en.Photos["04"]]);
+    expect(photosOf(empty)).toEqual([]);
+    expect(empty).not.toContain("<img");
   });
 });
 
@@ -203,7 +204,9 @@ describe("ServiceOverview", () => {
     expect(html).toContain("Eiche");
     expect(html).toContain("Wie lange es dauert");
     expect(html).toContain("8–10 Wochen");
-    expect(html).toContain("bg-moos");
+    // On paper, each title over a dimension line (session 77).
+    expect(html).not.toContain("bg-moos");
+    expect(count(html, /class="mass-line/g)).toBe(3);
   });
 
   it("leaves out an empty part", () => {
@@ -242,15 +245,17 @@ describe("ServiceProjects", () => {
 
     expect(html).toContain('aria-labelledby="referenzen-titel"');
     expect(html).toContain('href="/referenzen/wohnkueche-in-eiche"');
-    expect(html).toMatch(/href="\/referenzen"[^>]*>Alle Referenzen ansehen</);
+    expect(html).toMatch(
+      /href="\/referenzen"[^>]*><span class="link-line">Alle Referenzen ansehen</,
+    );
     expect(html).toContain("Einfamilienhaus, 2025");
     expect(tagWithId(html, "referenzen-titel")).toMatch(/^<h2 /);
     expect(count(html, /<h3[ >]/g)).toBe(1);
-    // The card's picture is drawn in code and decorative: the h3 names the link.
-    expect(otherImagesOf(html)).toEqual([]);
-    expect(visuals(html)).toHaveLength(1);
-    expect(visuals(html)[0]).toContain('aria-hidden="true"');
-    expect(html).not.toContain('role="img"');
+    // The card shows the project's photo (session 77), which says what it
+    // shows; the h3 names the link.
+    expect(foreignImagesOf(html)).toEqual([]);
+    expect(photosOf(html)).toEqual([8]);
+    expect(altsOf(html)).toEqual([de.Photos["08"]]);
   });
 
   it("fills the row: one wide card, two columns, three columns", () => {
@@ -290,16 +295,20 @@ describe("ServiceProjects", () => {
 });
 
 describe("RequestCta", () => {
-  it("is a white band with the request button and the optional link", () => {
+  it("is a band under a line with the request button and the optional link", () => {
     const html = render(
       <RequestCta link={{ href: "/leistungen", label: "Alle Leistungen" }} />,
     );
 
     expect(html).toContain('aria-labelledby="anfrage-titel"');
-    expect(html).toContain("border-t border-linie bg-weiss");
+    // On the paper of the page: the line alone sets the band off.
+    expect(html).toMatch(/<section [^>]*class="[^"]*border-t border-linie /);
+    expect(html).not.toContain("bg-weiss");
     expect(html).toContain("Erzählen Sie uns von Ihrem Projekt");
     expect(html).toMatch(/href="\/anfrage"[^>]*>Projekt anfragen</);
-    expect(html).toMatch(/href="\/leistungen"[^>]*>Alle Leistungen</);
+    expect(html).toMatch(
+      /href="\/leistungen"[^>]*><span class="link-line">Alle Leistungen</,
+    );
   });
 
   it("has only the button without a link", () => {

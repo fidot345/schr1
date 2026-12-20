@@ -1,9 +1,10 @@
 import { axeViolations } from "./support/page-checks";
-import { expect, type Page, test } from "./support/test";
+import { expect, type Locator, type Page, test } from "./support/test";
 
 /*
- * The rhythm of the pages, docs/design-audit.md, E1: 96 px between the
- * sections of a computer, no strip of the page between two bands, the h1 of
+ * The rhythm of the pages: the air of the look between the sections (one
+ * fluid space, 96 px on a phone to 200 px on a large monitor; 96 px flat
+ * before session 75), no strip of the page between two bands, the h1 of
  * the inner pages at one height, the text of a form card clear of its
  * frame, and the menu that marks the current page. The slugs are the ones
  * of the seed.
@@ -27,17 +28,38 @@ const INNER_PAGES = [
   "/en/careers",
 ] as const;
 
-/** Opens a page without motion, so every box is where it stays. */
+/**
+ * Opens a page without motion, so every box is where it stays. On the home
+ * page the still picture takes the place of the 3D panel as the page comes
+ * to life: the panel it replaces has no box to measure any more.
+ */
 async function openAtRest(page: Page, path: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(path);
   await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      page
+        .locator("main > section")
+        .evaluateAll((sections) =>
+          sections.every((section) => getComputedStyle(section).display !== ""),
+        ),
+    )
+    .toBe(true);
 }
 
-/** The space above each section of the page, from the one before it. */
+/**
+ * The space above each section of the page, from the one before it. Read
+ * in one visit to the page: a locator finds the sections in one and reads
+ * them in the next, and on the home page React could put the still picture
+ * in the place of the 3D panel between the two, so the panel was read when
+ * it was out of the page and had no padding (NaN, twice in five runs of
+ * the whole suite, session 76).
+ */
 const sectionSpaces = (page: Page) =>
-  page.locator("main > section").evaluateAll((sections) =>
-    sections.slice(1).map((section, index) => {
+  page.evaluate(() => {
+    const sections = [...document.querySelectorAll("main > section")];
+    return sections.slice(1).map((section, index) => {
       const style = getComputedStyle(section);
       const isBand = (element: Element) => element.hasAttribute("data-band");
       return {
@@ -47,38 +69,66 @@ const sectionSpaces = (page: Page) =>
         ),
         afterBand: isBand(section) && isBand(sections[index]),
       };
-    }),
-  );
+    });
+  });
 
 test.describe("the rhythm at 1440 px", () => {
   test.use({ viewport: DESKTOP });
 
   for (const path of INNER_PAGES) {
-    test(`${path} has its h1 at the height of the others`, async ({ page }) => {
+    test(`${path} starts its first screen at the height of the others`, async ({
+      page,
+    }) => {
       await openAtRest(page, path);
+      // The text of the first screen (PageIntro, session 77): the h1, or
+      // the line above it on a project page.
       const top = await page
-        .locator("h1")
-        .evaluate((heading) => heading.getBoundingClientRect().top);
+        .locator("[data-intro-text]")
+        .evaluate((text) => text.getBoundingClientRect().top);
 
-      // The header of 77 px and 56 px of space.
-      expect(Math.abs(top - 133)).toBeLessThan(1);
+      // The header of 77 px and 80 px of space.
+      expect(Math.abs(top - 157)).toBeLessThan(1);
     });
   }
 
   for (const path of ["/", "/leistungen/kuechen", "/karriere"] as const) {
-    test(`${path} keeps 96 px above each section`, async ({ page }) => {
+    test(`${path} keeps the same air above each section`, async ({ page }) => {
       await openAtRest(page, path);
       const spaces = await sectionSpaces(page);
+      // --spacing-section, as the browser works it out at this width.
+      const air = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.paddingTop = "var(--spacing-section)";
+        document.body.append(probe);
+        const space = Number.parseFloat(getComputedStyle(probe).paddingTop);
+        probe.remove();
+        return space;
+      });
 
+      // 4.34rem + 6.8vw at 1440 px.
+      expect(air).toBeCloseTo(167.36, 1);
       expect(spaces.length).toBeGreaterThan(1);
       for (const { name, space, afterBand } of spaces) {
-        expect(space, `${name}`).toBe(afterBand ? 0 : 96);
+        expect(space, `${name}`).toBeCloseTo(afterBand ? 0 : air, 1);
       }
     });
   }
 
-  for (const path of ["/karriere", "/karriere/schreiner"] as const) {
-    test(`${path} puts the form's band right after the Moos band`, async ({
+  test("the air between the sections is 96 px on a phone", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openAtRest(page, "/karriere");
+    const spaces = await sectionSpaces(page);
+
+    expect(spaces.length).toBeGreaterThan(1);
+    for (const { name, space, afterBand } of spaces) {
+      expect(space, `${name}`).toBe(afterBand ? 0 : 96);
+    }
+  });
+
+  // Session 77: the trial day is a band under a line, as the form is: two
+  // bands meet without a strip of paper between them.
+  for (const path of ["/karriere"] as const) {
+    test(`${path} puts the form's band right after the trial day's band`, async ({
       page,
     }) => {
       await openAtRest(page, path);
@@ -185,8 +235,29 @@ test.describe("the menu marks the current page", () => {
       await expect(marked).toHaveCount(1);
       await expect(marked).toHaveText(name);
       await expect(marked).toHaveAttribute("aria-current", current);
-      await expect(marked).toHaveCSS("text-decoration-line", "underline");
-      await expect(marked).toHaveCSS("text-decoration-thickness", "2px");
+
+      // The line under a menu item, 1 px in the colour of the text: drawn
+      // out under the current page, and at no width under the others.
+      const lineOf = (link: Locator) =>
+        link.locator(".link-line").evaluate((label) => {
+          const line = getComputedStyle(label, "::after");
+          return {
+            height: line.height,
+            drawn: new DOMMatrixReadOnly(line.transform).a,
+            sameColour: line.backgroundColor === getComputedStyle(label).color,
+          };
+        });
+      expect(await lineOf(marked)).toEqual({
+        height: "1px",
+        drawn: 1,
+        sameColour: true,
+      });
+      const others = menu.locator("a:not([aria-current])");
+      await expect(others).toHaveCount(4);
+      for (const other of await others.all()) {
+        expect((await lineOf(other)).drawn).toBe(0);
+      }
+      await expect(marked).toHaveCSS("text-decoration-line", "none");
     });
   }
 

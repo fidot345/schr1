@@ -54,12 +54,12 @@ export function Stepper({ steps, current, className }: StepperProps) {
               <span
                 className={cn(
                   "block text-xs",
-                  active && "font-bold text-tannengruen",
+                  active && "font-medium text-tannengruen",
                 )}
               >
                 {t("step", { current: number, total: steps.length })}
               </span>
-              <span className={cn("block text-ui", active && "font-bold")}>
+              <span className={cn("block text-ui", active && "font-medium")}>
                 {title}
               </span>
             </span>

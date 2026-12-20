@@ -164,7 +164,7 @@ export interface Service {
    */
   duration?: string | null;
   /**
-   * Appears on the service's cards and at the top of its page. Applies to both languages.
+   * Picks the service's photo from the site's photos: kitchen, built-in wardrobe, wooden door and room with wood panelling each have a photo of their own, the others show the photo of the project with the same name (workbench: the workbench at the window). It appears on the service's cards and at the top of its page. Two services should not share a photo. Applies to both languages.
    */
   visual:
     'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau' | 'dachschraege' | 'garderobe' | 'badmoebel' | 'buecherwand';
@@ -207,7 +207,7 @@ export interface Project {
   challenge: string;
   solution: string;
   /**
-   * Appears on the project's cards and at the top of its page. Applies to both languages.
+   * Picks the project's photo from the site's photos: kitchen, eaves, hallway unit, wooden door, bookcase wall and vanity each have a photo of their own, the others show the photo of the service with the same name (workbench: the workbench at the window). It appears on the project's cards, at the top of its page and, close up, in its details. Two projects should not share a photo. Applies to both languages.
    */
   visual:
     'werkbank' | 'kueche' | 'schrank' | 'tuer' | 'ausbau' | 'dachschraege' | 'garderobe' | 'badmoebel' | 'buecherwand';
@@ -643,7 +643,7 @@ export interface HomePage {
     title: string;
     text: string;
     /**
-     * The large picture of the first screen. Applies to both languages.
+     * No longer used: the first screen always shows its own photo (a plane and shavings on the workbench). The field stays so that saved content stays valid.
      */
     visual:
       | 'werkbank'
@@ -696,7 +696,7 @@ export interface HomePage {
      */
     text: string;
     /**
-     * Appears on the home page and on “About us”. Applies to both languages.
+     * No longer used: the home page and “About us” always show their own photo (the workbench at the window). The field stays so that saved content stays valid.
      */
     visual?:
       | (
@@ -729,7 +729,7 @@ export interface HomePage {
      */
     text: string;
     /**
-     * Appears on the home page and on “Careers”. Applies to both languages.
+     * No longer used: the home page and “Careers” always show their own photos (marking a board, planing). The field stays so that saved content stays valid.
      */
     visual?:
       | (

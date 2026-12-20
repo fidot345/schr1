@@ -11,6 +11,7 @@ import {
 } from "three";
 import { isWood, woodTone } from "./grain";
 import { PARTS, type PartMaterial } from "./parts";
+import { closeBitmap } from "./prepare";
 import { woodFiles } from "./quality";
 
 /*
@@ -81,8 +82,9 @@ function atMost(texture: Texture, size: number): Texture {
  * when the scene goes.
  *
  * The textures come back too, set up but not yet on the graphics card: the
- * scene sends them there one by one before it draws the parts (BRIEF.md
- * "Загрузка"), so the page is never held up for all four at once.
+ * scene has each decoded off the main thread and sends them there one by
+ * one before it draws the parts (BRIEF.md "Загрузка"), so the page is
+ * never held up for all four at once.
  */
 export function useWardrobeMaterials(
   metal: string,
@@ -95,8 +97,15 @@ export function useWardrobeMaterials(
   const gl = useThree((state) => state.gl);
   const files = useMemo(() => woodFiles(textureSize), [textureSize]);
   const loaded = useLoader(TextureLoader, files);
+  // Always a copy of the loaded texture: the scene swaps the picture of
+  // its copy for one decoded off the main thread (decodedAside), and the
+  // texture in fiber's cache stays the <img> the next scene starts from.
   const textures = useMemo(
-    () => loaded.map((texture) => atMost(texture, textureSize)),
+    () =>
+      loaded.map((texture) => {
+        const sized = atMost(texture, textureSize);
+        return sized === texture ? texture.clone() : sized;
+      }),
     [loaded, textureSize],
   );
 
@@ -145,7 +154,10 @@ export function useWardrobeMaterials(
   useEffect(
     () => () => {
       for (const material of all) material.dispose();
-      for (const texture of textures) texture.dispose();
+      for (const texture of textures) {
+        texture.dispose();
+        closeBitmap(texture);
+      }
     },
     [all, textures],
   );

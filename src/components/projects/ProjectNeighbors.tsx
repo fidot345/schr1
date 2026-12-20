@@ -12,8 +12,8 @@ type ProjectNeighborsProps = {
 
 /**
  * "zurück / weiter", BRIEF.md section 2: the projects before and after
- * this one in the admin panel's order, a circle (getProject), as small
- * project cards. From md the previous one is on the left and the next one
+ * this one in the admin panel's order, a circle (getProject), as project
+ * cards with their photos (session 77), each opening on its own. From md the previous one is on the left and the next one
  * on the right. With only two projects there is one neighbour: its card
  * stands in the middle, as wide as in a pair, so no empty cell is left
  * beside it. Four columns with two per card make that middle. No section
@@ -31,7 +31,7 @@ export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
     <Section labelledBy="weitere-titel">
       <Container>
         <SectionHeading id="weitere-titel" title={t("moreTitle")} reveal />
-        <ul data-motion="stagger" className="mt-10 grid gap-8 md:grid-cols-4">
+        <ul className="mt-10 grid gap-x-gap gap-y-14 md:mt-16 md:grid-cols-4">
           {previous ? (
             <li className={card}>
               <ProjectCard

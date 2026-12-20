@@ -11,7 +11,6 @@ import { Stepper } from "@/components/form/Stepper";
 import { Textarea } from "@/components/form/Textarea";
 import { TextInput } from "@/components/form/TextInput";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { CodeVisual } from "@/components/ui/CodeVisual";
 import { Container } from "@/components/ui/Container";
 import {
   ArrowRightIcon,
@@ -21,13 +20,14 @@ import {
   PhoneIcon,
 } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
+import { Mass } from "@/components/ui/Mass";
+import { Photo } from "@/components/ui/Photo";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StepNumber } from "@/components/ui/StepNumber";
 import { TextLink } from "@/components/ui/TextLink";
-import { TiltVisual } from "@/components/ui/TiltVisual";
 import type { SiteContent } from "@/lib/content";
-import { VISUAL_MOTIFS } from "@/lib/visuals";
+import { photoOf } from "@/lib/photos";
 
 type ColorSwatch = {
   name: string;
@@ -36,119 +36,137 @@ type ColorSwatch = {
   swatchClass: string;
 };
 
-/** docs/REDESIGN.md "Токены", Цвета. tests/unit/tokens.test.ts keeps the hex in step with globals.css. */
+/**
+ * The palette of the look «Werkstatt im Licht» (docs/upgrade-brief.md,
+ * Fedor's decision 11). tests/unit/tokens.test.ts keeps the hex in step
+ * with globals.css.
+ */
 const COLORS: readonly ColorSwatch[] = [
-  { name: "Papier", hex: "#F8F9F7", swatchClass: "bg-papier" },
+  { name: "Papier", hex: "#F6F4EF", swatchClass: "bg-papier" },
   { name: "Weiß", hex: "#FFFFFF", swatchClass: "bg-weiss" },
-  { name: "Graphit", hex: "#24282A", swatchClass: "bg-graphit" },
-  { name: "Schiefer", hex: "#5B6266", swatchClass: "bg-schiefer" },
-  { name: "Linie", hex: "#D6DBD8", swatchClass: "bg-linie" },
-  { name: "Feldrand", hex: "#7C8482", swatchClass: "bg-feldrand" },
+  { name: "Graphit", hex: "#1C1A17", swatchClass: "bg-graphit" },
+  { name: "Schiefer", hex: "#5E574F", swatchClass: "bg-schiefer" },
+  { name: "Linie", hex: "#E2DDD4", swatchClass: "bg-linie" },
+  { name: "Feldrand", hex: "#8F877C", swatchClass: "bg-feldrand" },
+  { name: "Nacht", hex: "#171411", swatchClass: "bg-nacht" },
+  { name: "Stein", hex: "#A89F94", swatchClass: "bg-stein" },
+  { name: "Linie Nacht", hex: "#3A342E", swatchClass: "bg-linie-nacht" },
+  {
+    name: "Feldrand Nacht",
+    hex: "#6E655B",
+    swatchClass: "bg-feldrand-nacht",
+  },
   { name: "Tannengrün", hex: "#1F4537", swatchClass: "bg-tannengruen" },
   {
     name: "Tannengrün dunkel",
     hex: "#15332A",
     swatchClass: "bg-tannengruen-dunkel",
   },
-  { name: "Moos", hex: "#E4EBE6", swatchClass: "bg-moos" },
+  { name: "Moos", hex: "#ECE8DF", swatchClass: "bg-moos" },
   { name: "Fehler", hex: "#B42318", swatchClass: "bg-fehler" },
-  { name: "Holz hell", hex: "#D2BB92", swatchClass: "bg-holz-hell" },
-  { name: "Holz", hex: "#B98D60", swatchClass: "bg-holz" },
-  { name: "Holz dunkel", hex: "#7C5A40", swatchClass: "bg-holz-dunkel" },
-  { name: "Werkstatt", hex: "#8E8378", swatchClass: "bg-werkstatt" },
 ];
 
-/** The frames the pages give their pictures drawn in code (CodeVisual). */
-const VISUAL_FRAMES = [
-  { key: "card", className: "aspect-4/3" },
-  { key: "intro", className: "aspect-3/2" },
-  { key: "small", className: "h-52.5" },
-] as const;
+/** A third of the page from the tablet up, the whole width on a phone. */
+const PHOTO_SIZES = "(min-width: 48rem) 33vw, 100vw";
 
 type TextStep = {
   token: string;
   font: string;
-  /** Size, line height and weight as in docs/REDESIGN.md. */
+  /** Size, line height and weight as in the @theme of globals.css. */
   spec: string;
   className: string;
 };
 
-const ZILLA = "Zilla Slab";
-const ATKINSON = "Atkinson Hyperlegible Next";
+const ALBERT = "Albert Sans";
 
-/** docs/REDESIGN.md "Токены", Шкала текста: all 12 steps. */
+/**
+ * The scale of text, all 14 steps: the size on a phone and on a large
+ * monitor (it grows with the window between them), line height, weight.
+ */
 const TEXT_SCALE: readonly TextStep[] = [
   {
     token: "display",
-    font: ZILLA,
-    spec: "clamp(36px, 4.4vw, 60px) · 1.05 · 700",
-    className: "font-display text-display",
+    font: ALBERT,
+    spec: "46–120px · 1 · 300",
+    className: "text-display",
   },
   {
     token: "h1",
-    font: ZILLA,
-    spec: "clamp(36px, 3.6vw, 52px) · 1.08 · 700",
-    className: "font-display text-h1",
+    font: ALBERT,
+    spec: "40–80px · 1.05 · 300",
+    className: "text-h1",
   },
   {
     token: "h2",
-    font: ZILLA,
-    spec: "clamp(28px, 2.8vw, 40px) · 1.15 · 600",
-    className: "font-display text-h2",
+    font: ALBERT,
+    spec: "32–56px · 1.1 · 300",
+    className: "text-h2",
   },
   {
     token: "h3",
-    font: ZILLA,
-    spec: "26px · 1.2 · 600",
-    className: "font-display text-h3",
+    font: ALBERT,
+    spec: "22–28px · 1.25 · 400",
+    className: "text-h3",
   },
   {
     token: "h4",
-    font: ZILLA,
-    spec: "22px · 1.25 · 600",
-    className: "font-display text-h4",
+    font: ALBERT,
+    spec: "20px · 1.3 · 400",
+    className: "text-h4",
+  },
+  {
+    token: "statement",
+    font: ALBERT,
+    spec: "28–60px · 1.2 · 300",
+    className: "text-statement",
   },
   {
     token: "tel-lg",
-    font: ZILLA,
-    spec: "clamp(34px, 3.4vw, 48px) · 1.1 · 700",
-    className: "font-display text-tel-lg",
+    font: ALBERT,
+    spec: "34–48px · 1.1 · 300",
+    className: "text-tel-lg",
   },
   {
     token: "tel",
-    font: ZILLA,
-    spec: "32px · 1.15 · 700",
-    className: "font-display text-tel",
+    font: ALBERT,
+    spec: "32px · 1.15 · 300",
+    className: "text-tel",
   },
   {
     token: "lead",
-    font: ATKINSON,
-    spec: "20px, phone 18px · 1.6 · 400",
-    className: "font-sans text-lead",
+    font: ALBERT,
+    spec: "19–22px · 1.5 · 400",
+    className: "text-lead",
   },
   {
     token: "body",
-    font: ATKINSON,
-    spec: "18px, phone 17px · 1.6 · 400",
-    className: "font-sans text-body",
+    font: ALBERT,
+    spec: "17–18px · 1.6 · 400",
+    className: "text-body",
   },
   {
     token: "ui",
-    font: ATKINSON,
-    spec: "17px · 1.5 · 400 / 700",
-    className: "font-sans text-ui",
+    font: ALBERT,
+    spec: "16px · 1.5 · 400",
+    className: "text-ui",
   },
   {
     token: "small",
-    font: ATKINSON,
-    spec: "16px · 1.5 · 400 / 700",
-    className: "font-sans text-small",
+    font: ALBERT,
+    spec: "15px · 1.5 · 400",
+    className: "text-small",
   },
   {
     token: "xs",
-    font: ATKINSON,
-    spec: "15px · 1.5 · 400 / 700",
-    className: "font-sans text-xs",
+    font: ALBERT,
+    spec: "14px · 1.5 · 400",
+    className: "text-xs",
+  },
+  {
+    token: "label",
+    font: ALBERT,
+    spec: "15px · 1.3 · 500",
+    className: "text-label",
   },
 ];
 
@@ -174,7 +192,7 @@ function StatesRow({ label, children }: StatesRowProps) {
 
   return (
     <div className="border-t border-linie py-6">
-      <p className="text-small font-bold">{label}</p>
+      <p className="text-label">{label}</p>
       <div className="mt-4 grid gap-6 sm:grid-cols-3">
         {STATES.map((pin) => (
           <div key={pin ?? "normal"}>
@@ -192,9 +210,9 @@ const STEP_SIZES = [32, 44] as const;
 
 /**
  * The overview of the design tokens and the components: the palette, the type
- * scale, the logo, buttons, links, step numbers, icons, the pictures drawn
- * in code in every frame, the sections and the
- * form, put together as in mockup 03 with its error shown.
+ * scale, the logo, buttons, links, step numbers, icons, the photographs in
+ * their frames, the pictures drawn in code that the inner pages keep until
+ * B3, the sections and the form with its error shown.
  */
 type DevUiShowcaseProps = Pick<SiteContent, "company" | "openingHours">;
 
@@ -215,7 +233,7 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
                 <div
                   className={`h-20 rounded border border-linie ${color.swatchClass}`}
                 />
-                <p className="mt-3 text-small font-bold">{color.name}</p>
+                <p className="mt-3 text-label">{color.name}</p>
                 <p className="text-small text-schiefer">{color.hex}</p>
               </li>
             ))}
@@ -261,7 +279,7 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
             </li>
             <li>
               <p className="text-xs text-schiefer">{t("logo.light")}</p>
-              <div className="mt-3 rounded bg-graphit p-6">
+              <div className="mt-3 bg-nacht p-6">
                 <div id="dev-logo-light" className="flex w-fit">
                   <Logo variant="light" name={t("logo.name")} />
                 </div>
@@ -286,6 +304,22 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
                 </ButtonLink>
               )}
             </StatesRow>
+            <StatesRow label={t("buttons.arrow")}>
+              {(pin) => (
+                <ButtonLink href="#" arrow {...pinned(pin)}>
+                  {common("Header.cta")}
+                </ButtonLink>
+              )}
+            </StatesRow>
+            <StatesRow label={t("buttons.light")}>
+              {(pin) => (
+                <div className="focus-ring-light bg-nacht p-4">
+                  <ButtonLink href="#" variant="light" arrow {...pinned(pin)}>
+                    {common("HomePage.jobsCta")}
+                  </ButtonLink>
+                </div>
+              )}
+            </StatesRow>
             <StatesRow label={t("buttons.text")}>
               {(pin) => (
                 <Button variant="text" {...pinned(pin)}>
@@ -295,21 +329,44 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
             </StatesRow>
             <StatesRow label={t("buttons.header")}>
               {(pin) => (
-                <ButtonLink href="#" size="header" {...pinned(pin)}>
-                  {common("Header.cta")}
-                </ButtonLink>
+                <div className="bar-solid">
+                  <ButtonLink
+                    href="#"
+                    size="header"
+                    variant="bar"
+                    {...pinned(pin)}
+                  >
+                    {common("Header.cta")}
+                  </ButtonLink>
+                </div>
+              )}
+            </StatesRow>
+            <StatesRow label={t("buttons.headerOver")}>
+              {(pin) => (
+                <div className="bar-over focus-ring-light bg-nacht p-4">
+                  <ButtonLink
+                    href="#"
+                    size="header"
+                    variant="bar"
+                    {...pinned(pin)}
+                  >
+                    {common("Header.cta")}
+                  </ButtonLink>
+                </div>
               )}
             </StatesRow>
             <StatesRow label={t("buttons.menu")}>
               {(pin) => (
-                <Button
-                  variant="menu"
-                  icon={<MenuIcon />}
-                  aria-expanded="false"
-                  {...pinned(pin)}
-                >
-                  {common("Header.menuButton")}
-                </Button>
+                <div className="bar-solid">
+                  <Button
+                    variant="menu"
+                    icon={<MenuIcon />}
+                    aria-expanded="false"
+                    {...pinned(pin)}
+                  >
+                    {common("Header.menuButton")}
+                  </Button>
+                </div>
               )}
             </StatesRow>
             <StatesRow label={t("buttons.withIcon")}>
@@ -346,6 +403,13 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
                 )}
               </StatesRow>
             ))}
+            <StatesRow label={t("links.arrow")}>
+              {(pin) => (
+                <TextLink href="#" arrow {...pinned(pin)}>
+                  {common("HomePage.allProjects")}
+                </TextLink>
+              )}
+            </StatesRow>
           </div>
         </section>
 
@@ -394,40 +458,44 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
           </ul>
         </section>
 
-        <section aria-labelledby="dev-visuals" className="mt-16">
-          <h2 id="dev-visuals">{t("groups.visuals")}</h2>
-          <p className="mt-4 max-w-[36em] text-schiefer">{t("visuals.note")}</p>
-          <ul className="mt-8">
-            {VISUAL_MOTIFS.map((motif) => (
-              <li key={motif} className="border-t border-linie py-6">
-                <p className="text-small font-bold">{motif}</p>
-                <p className="text-small text-schiefer">
-                  {common(`Visuals.${motif}`)}
-                </p>
-                <div className="mt-4 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  {VISUAL_FRAMES.map((frame, index) => (
-                    <div key={frame.key}>
-                      <p className="text-xs text-schiefer">
-                        {t(`visuals.frames.${frame.key}`)}
-                      </p>
-                      {index === 0 ? (
-                        <TiltVisual
-                          motif={motif}
-                          frameClassName={`mt-2 ${frame.className}`}
-                        />
-                      ) : (
-                        <CodeVisual
-                          motif={motif}
-                          frameClassName={`mt-2 ${frame.className}`}
-                          decorative
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </li>
-            ))}
+        <section aria-labelledby="dev-photos" className="mt-16">
+          <h2 id="dev-photos">{t("groups.photos")}</h2>
+          <p className="mt-4 max-w-[36em] text-schiefer">{t("photos.note")}</p>
+          <ul className="mt-8 grid items-start gap-gap md:grid-cols-3">
+            <li>
+              <p className="text-xs text-schiefer">{t("photos.wide")}</p>
+              <Photo
+                photo={photoOf(9)}
+                sizes={PHOTO_SIZES}
+                className="mt-2 aspect-3/2"
+                opens
+              />
+            </li>
+            <li>
+              <p className="text-xs text-schiefer">{t("photos.upright")}</p>
+              <Photo
+                photo={photoOf(11)}
+                sizes={PHOTO_SIZES}
+                className="mt-2 aspect-4/5"
+                opens
+              />
+            </li>
+            <li className="bg-nacht p-4 text-stein">
+              <p className="text-xs">{t("photos.dark")}</p>
+              <Photo
+                photo={photoOf(18)}
+                sizes={PHOTO_SIZES}
+                className="mt-2 aspect-3/2"
+                opens
+                dark
+              />
+            </li>
           </ul>
+          <p className="mt-10 text-xs text-schiefer">{t("photos.mass")}</p>
+          <p className="mt-2 flex max-w-105 items-center gap-4 text-small text-schiefer">
+            {t("photos.massSample")}
+            <Mass className="flex-1" />
+          </p>
         </section>
 
         <section aria-labelledby="dev-sections" className="mt-16">
@@ -444,6 +512,21 @@ export function DevUiShowcase({ company, openingHours }: DevUiShowcaseProps) {
             title={common("HomePage.servicesTitle")}
             intro={t("sections.intro")}
             link={{ href: "#", label: common("HomePage.allProjects") }}
+          />
+        </Container>
+      </Section>
+
+      <Section variant="dark" labelledBy="dev-section-dark">
+        <Container>
+          <p className="text-xs text-stein">{t("sections.dark")}</p>
+          <SectionHeading
+            id="dev-section-dark"
+            className="mt-4"
+            title={common("Process.title")}
+            intro={t("sections.intro")}
+            link={{ href: "#", label: common("HomePage.aboutMore") }}
+            dark
+            reveal
           />
         </Container>
       </Section>

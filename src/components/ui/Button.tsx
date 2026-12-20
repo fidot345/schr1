@@ -1,19 +1,29 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { type AppHref, AppLink } from "./AppLink";
+import { ArrowIcon } from "./icons";
 
 /*
- * Buttons from the mockup (01b, 01a, 04). Sizes: 52px, 48px in the header,
- * 44px for the "Menü" button. Hover goes to Tannengrün dunkel. The focus
- * ring comes from the base styles in globals.css.
+ * Buttons of the look «Werkstatt im Licht»: square, a hair line as a
+ * frame, the label in the label step (15px, medium). Sizes: 52px, 48px in
+ * the header, 44px for the "Menü" button. The colour answers the hover
+ * softly (soft-colors in globals.css); the focus ring comes from the base
+ * styles.
  *
- * primary:   filled Tannengrün, the main action
- * secondary: Tannengrün frame, the second action next to it
+ * primary:   filled ink, the main action; Tannengrün on hover
+ * secondary: a Feldrand frame on paper, the second action next to it;
+ *            filled ink on hover
+ * light:     filled paper, the main action on a dark band and on the
+ *            first screen; Tannengrün on hover
+ * bar:       the request button of the header, in the colours the header
+ *            has at the moment (HeaderBar): ink on paper, paper over the
+ *            first screen
  * text:      the same height, no frame, underlined, for quiet actions
- * menu:      the "Menü" button of the phone header: Feldrand frame, Weiß
- *            ground, always 44px high
+ * menu:      the "Menü" button of the phone header: no frame, always 44px
+ *            high, in the header's colour
  */
-export type ButtonVariant = "primary" | "secondary" | "text" | "menu";
+export type ButtonVariant =
+  "primary" | "secondary" | "light" | "bar" | "text" | "menu";
 export type ButtonSize = "default" | "header";
 
 type StyleProps = {
@@ -24,34 +34,39 @@ type StyleProps = {
   fullWidth?: boolean;
   /** An icon from ui/icons, placed before the label. */
   icon?: ReactNode;
+  /** The thin arrow after the label: "go on". */
+  arrow?: boolean;
   className?: string;
 };
 
 const BASE =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded font-bold no-underline [&>svg]:shrink-0";
+  "inline-flex cursor-pointer items-center justify-center gap-3.5 rounded text-label no-underline [&>svg]:shrink-0";
 
-const HEIGHT: Record<ButtonVariant, Record<ButtonSize, string>> = {
-  primary: { default: "min-h-13 text-ui", header: "min-h-12 text-small" },
-  secondary: { default: "min-h-13 text-ui", header: "min-h-12 text-small" },
-  text: { default: "min-h-13 text-ui", header: "min-h-12 text-small" },
-  menu: { default: "min-h-11 text-small", header: "min-h-11 text-small" },
+const HEIGHT: Record<ButtonSize, string> = {
+  default: "min-h-13",
+  header: "min-h-12",
 };
 
-/** Total width of the side padding is the same with and without a frame: 26px, in the header 22px. */
+/** The side padding: 28px, in the header 22px; none without a frame. */
 const PADDING: Record<ButtonVariant, Record<ButtonSize, string>> = {
-  primary: { default: "px-6.5", header: "px-5.5" },
-  secondary: { default: "px-6", header: "px-5" },
+  primary: { default: "px-7 py-3", header: "px-5.5 py-2" },
+  secondary: { default: "px-7 py-3", header: "px-5.5 py-2" },
+  light: { default: "px-7 py-3", header: "px-5.5 py-2" },
+  bar: { default: "px-7 py-3", header: "px-5.5 py-2" },
   text: { default: "px-0", header: "px-0" },
-  menu: { default: "px-3.5", header: "px-3.5" },
+  menu: { default: "px-0", header: "px-0" },
 };
 
 const LOOK: Record<ButtonVariant, string> = {
   primary:
-    "bg-tannengruen text-weiss hover:bg-tannengruen-dunkel hover:text-weiss",
+    "border border-graphit bg-graphit text-papier hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
   secondary:
-    "border-2 border-tannengruen text-tannengruen hover:border-tannengruen-dunkel hover:text-tannengruen-dunkel",
-  text: "text-tannengruen underline hover:text-tannengruen-dunkel",
-  menu: "border border-feldrand bg-weiss text-graphit hover:border-tannengruen-dunkel hover:text-tannengruen-dunkel",
+    "border border-feldrand text-graphit hover:border-graphit hover:bg-graphit hover:text-papier",
+  light:
+    "border border-papier bg-papier text-graphit hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
+  bar: "border border-(--bar-ink) bg-(--bar-ink) text-(--bar-ground) hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
+  text: "text-graphit underline decoration-feldrand hover:text-tannengruen-dunkel hover:decoration-current",
+  menu: "min-h-11 text-(--bar-ink) hover:text-(--bar-ink)",
 };
 
 /** The classes of a button, for the rare element that cannot be a Button. */
@@ -63,7 +78,7 @@ export function buttonClassName({
 }: Pick<StyleProps, "variant" | "size" | "fullWidth" | "className"> = {}) {
   return cn(
     BASE,
-    HEIGHT[variant][size],
+    variant === "menu" ? undefined : HEIGHT[size],
     PADDING[variant][size],
     LOOK[variant],
     fullWidth && "w-full",
@@ -82,6 +97,7 @@ export function Button({
   size,
   fullWidth,
   icon,
+  arrow = false,
   className,
   children,
   type = "button",
@@ -95,6 +111,7 @@ export function Button({
     >
       {icon}
       {children}
+      {arrow ? <ArrowIcon /> : null}
     </button>
   );
 }
@@ -111,6 +128,7 @@ export function ButtonLink({
   size,
   fullWidth,
   icon,
+  arrow = false,
   className,
   children,
   ...rest
@@ -122,6 +140,7 @@ export function ButtonLink({
     >
       {icon}
       {children}
+      {arrow ? <ArrowIcon /> : null}
     </AppLink>
   );
 }

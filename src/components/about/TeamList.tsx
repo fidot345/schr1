@@ -31,7 +31,7 @@ export function TeamList({ team }: TeamListProps) {
               data-motion="reveal"
               className="grid gap-x-8 gap-y-1 border-t border-linie py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)] md:items-baseline"
             >
-              <dt className="font-display text-h4">{member.name}</dt>
+              <dt className="text-h4">{member.name}</dt>
               <dd>{member.role}</dd>
               <dd className="text-small text-schiefer">
                 {t("since", { year: String(member.since) })}

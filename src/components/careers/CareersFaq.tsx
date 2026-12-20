@@ -28,8 +28,8 @@ export function CareersFaq({ faq }: CareersFaqProps) {
         <SectionHeading id="fragen-titel" title={t("faqTitle")} reveal />
         <dl data-motion="each" className="mt-8 border-b border-linie">
           {faq.map((entry) => (
-            <div key={entry.id} className="border-t border-linie py-5">
-              <dt className="font-display text-h4">{entry.title}</dt>
+            <div key={entry.id} className="border-t border-linie py-6">
+              <dt className="text-h4">{entry.title}</dt>
               <dd className="mt-2 max-w-[34em]">{entry.text}</dd>
             </div>
           ))}

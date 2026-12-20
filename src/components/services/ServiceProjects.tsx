@@ -12,9 +12,9 @@ type ServiceProjectsProps = {
 
 /**
  * Projects of this service from "Referenzen", BRIEF.md section 2. The
- * cards are the small ones of "Ausgewählte Projekte" (01e): a picture
- * drawn in code, the title and the line of facts; the whole card is the
- * link. The row is always full: one project is a wide card, two stand in
+ * cards have the project's photo (session 77: on a service page "the
+ * photo of a matching project", docs/photos.md), the title and the line
+ * of facts; the whole card is the link and opens on its own. The row is always full: one project is a wide card, two stand in
  * two columns, more of them up to three in a row. No section when the
  * service has no projects yet.
  */
@@ -35,9 +35,8 @@ export function ServiceProjects({ projects }: ServiceProjectsProps) {
           reveal
         />
         <ul
-          data-motion="stagger"
           className={cn(
-            "mt-10 grid gap-8",
+            "mt-10 grid gap-x-gap gap-y-14 md:mt-16",
             !single && "md:grid-cols-2",
             projects.length > 2 && "lg:grid-cols-3",
           )}

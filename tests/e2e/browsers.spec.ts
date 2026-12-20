@@ -98,3 +98,137 @@ for (const path of PAGES) {
     expect(sceneSaid.filter((line) => SCENE_BROKE.test(line))).toEqual([]);
   });
 }
+
+/*
+ * A block that has come to its place stays there when the page is laid
+ * out anew (session 76). Firefox holds the page by a block where it is
+ * drawn (scroll anchoring), and a block on its way is drawn up to 24 px
+ * lower: when the 3D scene got ready or a component rendered again after
+ * the block had appeared, the window went back by that shift under a
+ * visitor who stood and read. globals.css keeps such a block out of the
+ * anchoring ([data-motion-state], overflow-anchor). Without that rule
+ * Firefox moves the window on each of these pages; Chromium and WebKit
+ * stand either way and run the test for the day they do as Firefox does.
+ *
+ * The first screen comes in by CSS alone right after the load: the walk
+ * starts when that has ended, and the first screen has a test of its own
+ * below.
+ */
+const STANDING = ["/", "/leistungen", "/ueber-uns"] as const;
+
+for (const path of STANDING) {
+  test(`${path} stands when it is laid out anew after a block has appeared`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1_500);
+
+    const moved: string[] = [];
+    for (let step = 1; step < 60; step++) {
+      const end = await page.evaluate((step) => {
+        window.scrollTo({
+          top: step * window.innerHeight,
+          behavior: "instant",
+        });
+        return (
+          window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 1
+        );
+      }, step);
+      // What came into the window has appeared and stands.
+      await page.waitForFunction(
+        () => !document.querySelector('[data-motion-state="appearing"]'),
+      );
+      await page.waitForTimeout(200);
+
+      const [before, after] = await page.evaluate(async () => {
+        const frames = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        const before = window.scrollY;
+        // Laid out anew above the window, as when a component there
+        // renders again: something comes into the page and leaves it.
+        const mark = document.createElement("div");
+        mark.style.position = "absolute";
+        (document.querySelector("main") ?? document.body).prepend(mark);
+        void document.documentElement.offsetHeight;
+        await frames();
+        mark.remove();
+        void document.documentElement.offsetHeight;
+        await frames();
+        return [before, window.scrollY];
+      });
+      if (Math.abs(after - before) > 0.5) {
+        moved.push(`${Math.round(before)} -> ${Math.round(after)}`);
+      }
+      if (end) break;
+    }
+
+    expect(moved).toEqual([]);
+  });
+}
+
+/*
+ * The first screen appears by CSS alone, with no state to hang the rule
+ * above on, and a visitor may scroll while it does: in Firefox a scroll in
+ * the first 0.6 s, and a new layout after it, took the window back by the
+ * block's shift (on /anfrage 720 -> 698, docs/review-s76.md section 6).
+ * globals.css keeps the blocks of the first screen out of the anchoring
+ * (session 77). Without that rule Firefox moves the window here.
+ */
+/** Pages whose first screen has no photo: its shifted lead is what Firefox holds. */
+const FIRST_SCREEN = ["/anfrage", "/leistungen", "/referenzen"] as const;
+
+for (const path of FIRST_SCREEN) {
+  test(`${path} stands after a scroll while its first screen still appears`, async ({
+    page,
+  }) => {
+    await page.goto(path, { waitUntil: "commit" });
+    // The first block of the first screen is drawn and on its way.
+    await page.waitForFunction(() =>
+      document
+        .querySelector(
+          '[data-motion="enter"], [data-motion="enter-stagger"] > *',
+        )
+        ?.getAnimations()
+        .some((animation) => animation.playState === "running"),
+    );
+    const [before, after] = await page.evaluate(async () => {
+      const frames = (count: number) =>
+        new Promise<void>((resolve) => {
+          const next = (left: number) =>
+            left === 0
+              ? resolve()
+              : requestAnimationFrame(() => next(left - 1));
+          next(count);
+        });
+      // A short scroll while the lead of the first screen is still on its
+      // way, just past the title: the lead is the first thing in the
+      // window, and Firefox holds the page by it. Without the rule this
+      // put /anfrage and /leistungen back by 24 px (259 -> 235 at 1280 px).
+      const lead = document.querySelector<HTMLElement>(
+        '[data-intro-text] [data-motion="enter"]',
+      );
+      if (!lead) throw new Error("no lead in the first screen");
+      window.scrollTo({ top: lead.offsetTop - 4, behavior: "instant" });
+      await frames(2);
+      // The first screen has come to its place.
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const before = window.scrollY;
+      // Laid out anew, as when a component renders again.
+      const mark = document.createElement("div");
+      mark.style.position = "absolute";
+      (document.querySelector("main") ?? document.body).prepend(mark);
+      void document.documentElement.offsetHeight;
+      await frames(2);
+      mark.remove();
+      void document.documentElement.offsetHeight;
+      await frames(2);
+      return [before, window.scrollY];
+    });
+    expect(before).toBeGreaterThan(50);
+    expect(Math.round(after)).toBe(Math.round(before));
+  });
+}

@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
+import { PageIntro } from "@/components/ui/PageIntro";
 import type { RichTextState } from "@/lib/content";
 import { LegalText } from "./LegalText";
 
@@ -14,46 +15,59 @@ type LegalPageProps = {
    * first that the firm is fictional (BRIEF.md section 2).
    */
   conceptNote?: boolean;
+  /** What follows the text, such as the "Bildnachweis". */
+  children?: ReactNode;
 };
 
 /**
- * Impressum and Datenschutz, laid out like the top of /leistungen: the h1,
- * optionally the concept note, and the text from SiteSettings.
+ * Impressum and Datenschutz, in «Werkstatt im Licht» (session 77): the h1
+ * as the first screen of every inner page (PageIntro, without a photo:
+ * docs/photos.md), optionally the concept note, the text from
+ * SiteSettings in a column that reads well, and what follows it (the
+ * Impressum's "Bildnachweis").
  */
 export function LegalPage({
   titleId,
   title,
   body,
   conceptNote = false,
+  children,
 }: LegalPageProps) {
   const tDemo = useTranslations("Demo");
 
   return (
-    <Section
-      labelledBy={titleId}
-      topSpace="none"
-      className="pt-10 pb-16 md:pt-14 md:pb-24"
-    >
-      <Container data-motion="enter-stagger">
-        {/*
-         * "Datenschutzerklärung" is wider than a 360px screen. Chrome on
-         * Windows has no German hyphenation for hyphens-auto, so the heading
-         * in messages carries a soft hyphen (Datenschutz-erklärung). The
-         * classes stay as a safety net for other long words.
-         */}
-        <h1
-          id={titleId}
-          className="wrap-break-word hyphens-auto font-display text-h1"
-        >
-          {title}
-        </h1>
-        {conceptNote ? (
-          <p className="mt-8 max-w-[34em] rounded bg-moos p-6 font-bold">
-            {tDemo("notice")}
-          </p>
-        ) : null}
-        <LegalText data={body} className="mt-10" />
+    <>
+      {/*
+       * "Datenschutzerklärung" is wider than a 360px screen. Chrome on
+       * Windows has no German hyphenation for hyphens-auto, so the heading
+       * in messages carries a soft hyphen (Datenschutz-erklärung). It is
+       * set whole, not word by word: the classes stay as a safety net for
+       * other long words.
+       */}
+      <PageIntro
+        id={titleId}
+        title={title}
+        heading={<span className="wrap-break-word hyphens-auto">{title}</span>}
+      />
+      <Container className="pb-16 md:pb-24">
+        <div className="max-w-[44rem]">
+          {/*
+            Only the note rises in with the first screen; the text stands, so
+            the browser can hold a reader's place in it (scroll anchoring,
+            which the blocks of the first screen are kept out of).
+          */}
+          {conceptNote ? (
+            <p
+              data-motion="enter"
+              className="mt-4 bg-moos p-6 font-medium [--motion-index:2]"
+            >
+              {tDemo("notice")}
+            </p>
+          ) : null}
+          <LegalText data={body} className="mt-10" />
+        </div>
+        {children}
       </Container>
-    </Section>
+    </>
   );
 }

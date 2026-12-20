@@ -8,13 +8,16 @@ import { NextSteps } from "@/components/form/NextSteps";
 import { RequestForm } from "@/components/request/RequestForm";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/ui/JsonLd";
-import { Section } from "@/components/ui/Section";
+import { PageIntro } from "@/components/ui/PageIntro";
+import { Photo } from "@/components/ui/Photo";
 import { TextLink } from "@/components/ui/TextLink";
+import { ClientMessages, FORM_MESSAGES } from "@/i18n/ClientMessages";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
 import { getSiteSettings } from "@/lib/content";
 import { telHref } from "@/lib/phone";
+import { blockPhoto } from "@/lib/photos";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -64,63 +67,59 @@ export default async function RequestPage({ params }: PageProps) {
   return (
     <>
       <JsonLd data={trail} />
-      <Section
-        labelledBy="anfrage-titel"
-        topSpace="none"
-        className="pt-10 pb-16 md:pt-14 md:pb-24"
-      >
-        <Container>
-          <div data-motion="enter-stagger">
-            <h1 id="anfrage-titel" className="font-display text-h1">
-              {t("title")}
-            </h1>
-            <p className="mt-4 max-w-[34em] text-lead">{t("lead")}</p>
-          </div>
-          <noscript>
-            <p className="mt-6 max-w-[34em] rounded bg-moos px-6 py-5 font-bold">
-              {tel && company.phone
-                ? t.rich("noscript", {
-                    phone: company.phone,
-                    link: (chunks) => <TextLink href={tel}>{chunks}</TextLink>,
-                  })
-                : t.rich("noscriptNoPhone", {
-                    link: (chunks) => (
-                      <TextLink href="/kontakt">{chunks}</TextLink>
-                    ),
-                  })}
-            </p>
-          </noscript>
+      <PageIntro id="anfrage-titel" title={t("title")} lead={t("lead")} />
+      <Container className="pb-16 md:pb-24">
+        <noscript>
+          <p className="mt-6 max-w-[34em] bg-moos px-6 py-5 font-medium">
+            {tel && company.phone
+              ? t.rich("noscript", {
+                  phone: company.phone,
+                  link: (chunks) => <TextLink href={tel}>{chunks}</TextLink>,
+                })
+              : t.rich("noscriptNoPhone", {
+                  link: (chunks) => (
+                    <TextLink href="/kontakt">{chunks}</TextLink>
+                  ),
+                })}
+          </p>
+        </noscript>
 
-          <div className="mt-10 flex flex-wrap items-start gap-14">
-            <div className="min-w-0 flex-[7_1_560px]">
+        <div className="mt-10 grid items-start gap-x-gap gap-y-14 md:mt-14 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-7">
+            <ClientMessages namespaces={["RequestForm", ...FORM_MESSAGES]}>
               <RequestForm phone={company.phone} />
-              <ConceptNote className="mt-4" />
-            </div>
-            <aside
-              aria-labelledby="anfrage-danach"
-              data-motion="enter"
-              className="min-w-0 flex-[4_1_300px]"
-            >
-              {/* On the phone the column is below the form: it appears again there. */}
-              <div data-motion="reveal">
-                <NextSteps
-                  headingId="anfrage-danach"
-                  steps={[
-                    t("nextSteps.first"),
-                    t("nextSteps.second"),
-                    t("nextSteps.third"),
-                  ]}
-                />
-                <CallBox
-                  className="mt-9"
-                  phone={company.phone}
-                  openingHours={openingHours}
-                />
-              </div>
-            </aside>
+            </ClientMessages>
+            <ConceptNote className="mt-4" />
           </div>
-        </Container>
-      </Section>
+          <aside
+            aria-labelledby="anfrage-danach"
+            className="min-w-0 lg:col-span-4 lg:col-start-9"
+          >
+            {/* Beside the form on a computer only (docs/photos.md): oiling oak. */}
+            <Photo
+              photo={blockPhoto("request")}
+              sizes="30vw"
+              className="mb-12 hidden aspect-4/5 lg:block"
+            />
+            {/* On the phone the column is below the form: it appears there. */}
+            <div data-motion="reveal">
+              <NextSteps
+                headingId="anfrage-danach"
+                steps={[
+                  t("nextSteps.first"),
+                  t("nextSteps.second"),
+                  t("nextSteps.third"),
+                ]}
+              />
+              <CallBox
+                className="mt-9"
+                phone={company.phone}
+                openingHours={openingHours}
+              />
+            </div>
+          </aside>
+        </div>
+      </Container>
     </>
   );
 }

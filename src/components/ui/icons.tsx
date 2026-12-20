@@ -77,3 +77,33 @@ export function ErrorIcon(props: IconProps) {
     </IconFrame>
   );
 }
+
+/**
+ * The thin arrow of the look, beside the label of a button or a link: to
+ * the right for "go on", down for a jump further down the page. It moves a
+ * little to the right when its link is hovered (globals.css, .arrow-shift).
+ */
+export function ArrowIcon({
+  down = false,
+  className,
+}: {
+  down?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={18}
+      height={12}
+      viewBox="0 0 18 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+      aria-hidden="true"
+      className={["shrink-0", down ? "rotate-90" : "arrow-shift", className]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <path d="M0 6h17M12 1l5 5-5 5" />
+    </svg>
+  );
+}

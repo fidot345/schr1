@@ -105,7 +105,7 @@ describe("visual field", () => {
       const field = asSelect(findField(fields, path));
       expect(field.name).toBe("visual");
       expect(field.hasMany).not.toBe(true);
-      // One drawing for both languages.
+      // One photo for both languages.
       expect(field.localized).not.toBe(true);
       expect(
         field.options.map((option) =>
@@ -117,10 +117,15 @@ describe("visual field", () => {
 
   it.each(ALL)("%s %s: labelled in German and English", (_, fields, path) => {
     const field = asSelect(findField(fields, path));
-    expect(field.label).toEqual({ de: "Zeichnung", en: "Drawing" });
+    // "Bild" / "Photo" since session 78: the key picks a photograph.
+    expect(field.label).toEqual({ de: "Bild", en: "Photo" });
     const description = field.admin?.description as Record<string, string>;
-    expect(description.de).toMatch(/\S/);
-    expect(description.en).toMatch(/\S/);
+    // It says what the field picks, and nothing of drawings.
+    expect(description.de).toMatch(/Foto/);
+    expect(description.en).toMatch(/photo/);
+    expect(`${description.de} ${description.en}`).not.toMatch(
+      /Zeichnung|drawing/i,
+    );
     for (const option of field.options) {
       if (typeof option === "string") {
         throw new Error(`option ${option} without a label`);
@@ -152,10 +157,10 @@ describe("visual field", () => {
       }
       for (const empty of [undefined, null, ""]) {
         expect(validate(field, empty), String(empty)).toBe(
-          "Bitte eine Zeichnung auswählen.",
+          "Bitte ein Bild auswählen.",
         );
       }
-      expect(validate(field, "hobel")).toBe("Diese Zeichnung gibt es nicht.");
+      expect(validate(field, "hobel")).toBe("Dieses Bild gibt es nicht.");
     },
   );
 
@@ -167,7 +172,7 @@ describe("visual field", () => {
       expect(validate(field, null)).toBe(true);
       expect(validate(field, undefined)).toBe(true);
       expect(validate(field, VISUAL_MOTIFS[0])).toBe(true);
-      expect(validate(field, "hobel")).toBe("Diese Zeichnung gibt es nicht.");
+      expect(validate(field, "hobel")).toBe("Dieses Bild gibt es nicht.");
     },
   );
 

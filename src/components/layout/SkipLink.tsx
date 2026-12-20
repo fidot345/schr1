@@ -12,7 +12,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-13 focus:items-center focus:rounded focus:bg-tannengruen focus:px-6.5 focus:text-ui focus:font-bold focus:text-weiss focus:no-underline"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-13 focus:items-center focus:rounded focus:bg-tannengruen focus:px-6.5 focus:text-ui focus:font-medium focus:text-weiss focus:no-underline"
     >
       {t("label")}
     </a>

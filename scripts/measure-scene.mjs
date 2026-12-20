@@ -8,7 +8,10 @@
  *
  * For each window size it opens the home page, waits without scrolling and
  * then scrolls down with the wheel at 300 px a second, through the pinned
- * panel of the scene to its end. It reports
+ * panel of the scene to its end. On the way the wheel rests once, as a
+ * reader's does: the scene gets ready only while the page stands (session
+ * 76), so the scroll waits half a screen before the section until the
+ * scene is drawn. It reports
  * - whether the 3D code was fetched and a canvas made before the first scroll;
  * - every long task (over 50 ms), before the first scroll and during it;
  * - when the 3D code, the canvas and the drawn scene came, and whether the
@@ -61,6 +64,8 @@ const SIZES = [
 const STEP = { pixels: 30, every: 100 };
 /** A scroll that never reaches the end of the pinned panel stops here, in ms. */
 const SCROLL_LIMIT = 60_000;
+/** The reader's rest before the section ends here at the latest, in ms. */
+const REST_LIMIT = 15_000;
 
 const args = process.argv.slice(2);
 const base = args.find((arg) => arg.startsWith("http"));
@@ -161,23 +166,24 @@ function readScene() {
     'section[aria-labelledby="szene-titel"]',
   );
   if (!section) return null;
-  const desktop = window.matchMedia("(width >= 48rem)").matches;
-  const spacer = section.querySelector(".pin-spacer");
-  const panel = desktop
-    ? section.querySelector(":scope > div")
-    : section.querySelector('div[class*="h-svh"][class*="md:contents"]');
-  const pinned = spacer ?? panel;
+  // The run the browser holds the panel over (position: sticky, session
+  // 77) as this window lays it out, and what it holds: the element before it.
+  const run = [...section.querySelectorAll("[data-scene-run]")].find(
+    (element) => element.getClientRects().length > 0,
+  );
+  const pinned = run?.previousElementSibling ?? null;
   return {
     now: Math.round(performance.now()),
     scrollY: Math.round(window.scrollY),
     panelTop: pinned ? Math.round(pinned.getBoundingClientRect().top) : null,
     // How much of the pinned scroll is left, in px: the panel lets go at 0.
-    pinLeft: spacer
-      ? Math.round(spacer.getBoundingClientRect().bottom - window.innerHeight)
-      : null,
-    spacer: spacer !== null,
+    pinLeft:
+      run && pinned
+        ? Math.round(run.getBoundingClientRect().bottom - pinned.offsetHeight)
+        : null,
+    spacer: run !== undefined,
     canvas: section.querySelector("canvas") !== null,
-    picture: section.querySelector(".visual-frame") !== null,
+    picture: section.querySelector("[data-scene-picture]") !== null,
     // The panel of the scene marks its current step, the still picture none.
     marked: section.querySelector("ol > li[aria-current]") !== null,
     captions: section.querySelectorAll("ol > li").length,
@@ -304,11 +310,33 @@ async function measure(browser, { width, height }) {
       ? await context.newCDPSession(page)
       : null;
   let halfway = false;
+  // How long the wheel rested for the scene, in ms; null if it never did.
+  let rested = null;
   const started = Date.now();
   let next = started;
-  while (Date.now() - started < SCROLL_LIMIT) {
+  while (Date.now() - started - (rested ?? 0) < SCROLL_LIMIT) {
     await page.mouse.wheel(0, STEP.pixels);
-    const state = await page.evaluate(readScene);
+    let state = await page.evaluate(readScene);
+    // The reader's rest: once, half a screen before the panel of the scene,
+    // until the scene is drawn or the still picture has taken its place.
+    if (
+      rested === null &&
+      state?.marked &&
+      !(state.canvas && !state.picture) &&
+      state.panelTop !== null &&
+      state.panelTop <= height * 1.5
+    ) {
+      const since = Date.now();
+      while (Date.now() - since < REST_LIMIT) {
+        await sleep(100);
+        state = await page.evaluate(readScene);
+        if (!state?.marked) break;
+        if (state.canvas) marks.canvas ??= state.now;
+        if (state.canvas && !state.picture) break;
+      }
+      rested = Date.now() - since;
+      next = Date.now();
+    }
     if (state) {
       if (state.canvas) marks.canvas ??= state.now;
       if (state.canvas && !state.picture) marks.drawn ??= state.now;
@@ -409,6 +437,8 @@ async function measure(browser, { width, height }) {
     sceneCodeBytes: sceneCode?.bytes ?? null,
     canvasAt: relative(marks.canvas),
     sceneDrawnAt: relative(marks.drawn),
+    // The reader's rest before the section, in ms.
+    rested,
     panelPinsAt: relative(marks.pinned),
     sceneDrawnWhenPanelPins: atPin ? atPin.canvas && !atPin.picture : null,
     sceneDrawnAtEnd: atEnd ? atEnd.canvas && !atEnd.picture : null,
@@ -489,7 +519,7 @@ for (const size of SIZES) {
               .join(" ") || "none"
           }`
         : "long tasks: not measured, this browser does not tell them",
-      `3D code at ${result.sceneCodeAt} ms, canvas at ${result.canvasAt} ms, scene drawn at ${result.sceneDrawnAt} ms, panel pins at ${result.panelPinsAt} ms: scene ${result.sceneDrawnWhenPanelPins ? "drawn" : "NOT drawn"} then`,
+      `3D code at ${result.sceneCodeAt} ms, canvas at ${result.canvasAt} ms, scene drawn at ${result.sceneDrawnAt} ms${result.rested === null ? "" : ` (the wheel rested ${result.rested} ms for it)`}, panel pins at ${result.panelPinsAt} ms: scene ${result.sceneDrawnWhenPanelPins ? "drawn" : "NOT drawn"} then`,
       result.still
         ? `THE STILL PICTURE instead of the scene, from ${result.still.since} ms: picture ${result.still.picture ? "there" : "MISSING"}, ${result.still.captions} captions, canvas ${result.still.canvas ? "THERE" : "none"}, ${result.still.pinned ? "PINNED" : "nothing pinned"}, 3D code ${result.sceneCodeFetched ? "FETCHED" : "not fetched"}`
         : result.pinned

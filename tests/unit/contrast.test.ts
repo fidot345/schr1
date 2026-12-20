@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
@@ -28,19 +29,23 @@ const contrast = (foreground: string, background: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-describe("contrast of token pairs (BRIEF.md section 3)", () => {
+describe("contrast of token pairs (docs/upgrade-brief.md, the look)", () => {
   it.each([
     ["graphit", "papier"],
     ["graphit", "weiss"],
     ["graphit", "moos"],
-    // footer text on Graphit
+    // the filled button
     ["papier", "graphit"],
+    // text on the dark bands: the first screen, the way of working, the footer
+    ["papier", "nacht"],
+    ["stein", "nacht"],
   ])("body text %s on %s passes AAA (7:1)", (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(7);
   });
 
   it.each([
-    // primary button and its hover / pressed state
+    // a button under the mouse, and the skip link
+    ["papier", "tannengruen"],
     ["weiss", "tannengruen"],
     ["weiss", "tannengruen-dunkel"],
     // secondary button, text button and links
@@ -56,22 +61,29 @@ describe("contrast of token pairs (BRIEF.md section 3)", () => {
     // field hints
     ["schiefer", "weiss"],
     ["schiefer", "papier"],
-    // disabled button
+    // quiet text on a Moos band and beside a line
     ["schiefer", "moos"],
-    // light links in the footer and their hover
-    ["papier", "graphit"],
-    ["weiss", "graphit"],
+    ["schiefer", "linie"],
+    // the light button on the dark bands
+    ["graphit", "papier"],
   ])("text %s on %s passes AA (4.5:1)", (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   });
 
+  /*
+   * A field stands on Weiß (the card of a form) or on Papier. On Moos no
+   * field stands, and no framed button: Feldrand on the warm Moos of the
+   * look is 2.9:1, so the pair of the old look is not asked for here, and
+   * the test below keeps Feldrand off a Moos ground.
+   */
   it.each([
     ["feldrand", "weiss"],
     ["feldrand", "papier"],
-    ["feldrand", "moos"],
     ["fehler", "weiss"],
     ["fehler", "papier"],
     ["fehler", "moos"],
+    // the frame of a field and of a framed button on the dark bands
+    ["feldrand-nacht", "nacht"],
   ])(
     "field border %s (normal, error, checkbox) on %s passes 3:1",
     (line, background) => {
@@ -79,8 +91,29 @@ describe("contrast of token pairs (BRIEF.md section 3)", () => {
     },
   );
 
-  it("light focus ring Weiß on the Graphit footer passes 3:1", () => {
-    expect(contrast("weiss", "graphit")).toBeGreaterThanOrEqual(3);
+  it("draws no Feldrand frame on a Moos ground", () => {
+    const sources = readdirSync("src/components", {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .filter((path) => path.endsWith(".tsx"))
+      .map(
+        (path) =>
+          [path, readFileSync(join("src/components", path), "utf8")] as const,
+      );
+
+    for (const [path, source] of sources) {
+      for (const [classes] of source.matchAll(
+        /"[^"\n]*(?<![\w:-])bg-moos\b[^"\n]*"/g,
+      )) {
+        expect(classes, path).not.toMatch(/(?<![\w:-])border-feldrand\b/);
+      }
+    }
+  });
+
+  it("light focus ring Papier on the dark bands passes 3:1", () => {
+    expect(contrast("papier", "nacht")).toBeGreaterThanOrEqual(3);
+    expect(contrast("papier", "graphit")).toBeGreaterThanOrEqual(3);
   });
 
   it.each([

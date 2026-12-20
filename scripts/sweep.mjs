@@ -1,7 +1,8 @@
 /*
  * The sweep of docs/upgrade-brief.md (A2, step 2): the 15 pages and the 404
- * at the four sizes in the three browsers, against a production server that
- * is already running with MAIL_TRANSPORT=log:
+ * at the four sizes in the three browsers, and at the window of Fedor's
+ * laptop (1265 × 667 at a display scale of 150 %, session 76), against a
+ * production server that is already running with MAIL_TRANSPORT=log:
  *
  *   node scripts/sweep.mjs http://localhost:3200 --out=docs/screenshots/s72
  *     [--browser=firefox] [--size=390x844] [--page=/kontakt] [--no-shots]
@@ -19,7 +20,8 @@
  * - whether the page is wider than the window, and what sticks out;
  * - text that another box lies over (between the header and the phone
  *   bar), text cut by its own box, pictures that did not load;
- * - text that is still half transparent a second after the scroll stopped;
+ * - text that is still half transparent, or still behind the mask it
+ *   appears from, a second after the scroll stopped;
  * - where the headings, pictures and sections stand and what the wardrobe
  *   section shows (the 3D scene or the still picture); when more than one
  *   browser was swept, the summary lists where they differ from the first;
@@ -78,6 +80,9 @@ const SIZES = [
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
+  // Chrome maximized on 1920 × 1200 at 150 %. The window here is whole
+  // pixels wide; the real one is 1264.67 (scripts/measure-width.mjs).
+  { width: 1265, height: 667, scale: 1.5 },
 ];
 const BROWSERS = { chromium, firefox, webkit };
 
@@ -183,6 +188,12 @@ function lookAtScreen() {
     const style = getComputedStyle(element);
     if (style.visibility === "hidden" || style.display === "none") continue;
     if (hiddenOnPurpose(element)) continue;
+    // A word of a heading on its way out from behind its mask (.word,
+    // AGENTS.md rule 13): for that moment it lies under the mask of the
+    // line below. Whether it arrived is asked at rest (lookAtPage).
+    if (element.matches(".word > span") && style.transform !== "none") {
+      continue;
+    }
     const range = document.createRange();
     range.selectNodeContents(node);
     for (const box of range.getClientRects()) {
@@ -248,7 +259,27 @@ function lookAtPage() {
       }
     }
   }
+  // Still behind its mask: a word of a heading, or a photo in its frame.
+  for (const part of document.body.querySelectorAll(
+    ".word > span, .photo-clip, .photo-inner",
+  )) {
+    if (
+      getComputedStyle(part).transform !== "none" &&
+      part.getClientRects().length > 0
+    ) {
+      faded.push(
+        `${part.tagName.toLowerCase()} behind its mask: ${
+          words(part.textContent) ||
+          part.querySelector("img")?.getAttribute("alt") ||
+          "a photo"
+        }`,
+      );
+    }
+  }
+  // A picture without a box is not shown and, loading lazily, was never
+  // asked for: the frame of the 3D scene that does not fit this window.
   const pictures = [...document.images]
+    .filter((image) => image.getClientRects().length > 0)
     .filter((image) => !(image.complete && image.naturalWidth > 0))
     .map((image) => image.currentSrc || image.src);
   const place = (element, index) => {
@@ -288,7 +319,10 @@ function lookAtPage() {
     scene: section
       ? {
           canvas: section.querySelectorAll("canvas").length,
-          pinned: document.querySelectorAll(".pin-spacer").length,
+          // The runs the browser holds the panel over (sticky, session 77).
+          pinned: [...document.querySelectorAll("[data-scene-run]")].filter(
+            (run) => run.getClientRects().length > 0,
+          ).length,
           captions: section.querySelectorAll("ol > li").length,
           marked: section.querySelectorAll("[aria-current]").length,
         }
@@ -346,8 +380,8 @@ async function switchLanguage(page, path, size) {
 
 async function sweepPage(browser, name, size, path) {
   const context = await browser.newContext({
-    viewport: size,
-    deviceScaleFactor: 1,
+    viewport: { width: size.width, height: size.height },
+    deviceScaleFactor: size.scale ?? 1,
   });
   const page = await context.newPage();
   const consoleLines = [];

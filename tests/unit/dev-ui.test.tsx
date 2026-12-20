@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DevUiPage, {
   generateMetadata,
 } from "@/app/(frontend)/[locale]/dev/ui/page";
-import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import { render } from "./support/render";
@@ -28,6 +27,15 @@ vi.mock("@/lib/content", () => ({
       { id: "a", days: "Mo–Do", hours: "7:00–16:30" },
       { id: "b", days: "Fr", hours: "7:00–12:00" },
     ],
+  }),
+}));
+
+/* The masters are imported as files, which only the Next.js build reads. */
+vi.mock("@/lib/photo-files", () => ({
+  photoFile: (photo: { file: string; width: number; height: number }) => ({
+    src: `/_next/static/media/${photo.file}`,
+    width: photo.width,
+    height: photo.height,
   }),
 }));
 
@@ -77,7 +85,8 @@ describe("/dev/ui", () => {
       const hexes = [...css.matchAll(/--color-[a-z-]+: (#[0-9a-f]{6});/g)].map(
         (match) => match[1].toUpperCase(),
       );
-      // The ten interface colors and the four wood colors.
+      // Ten colors of the light pages and four of the dark bands; the four
+      // wood colors went with the drawings in session 78.
       expect(hexes).toHaveLength(14);
       for (const hex of hexes) {
         expect(html).toContain(`>${hex}</p>`);
@@ -90,11 +99,14 @@ describe("/dev/ui", () => {
           ].map((match) => match[1]),
         ),
       ];
-      expect(steps).toHaveLength(12);
+      expect(steps).toHaveLength(14);
       for (const step of steps) {
-        expect(html).toContain(`text-${step}"`);
+        expect(html).toContain(`class="mt-2 text-${step}"`);
       }
-      expect(html.split(messages.DevUi.sample)).toHaveLength(13);
+      expect(html.split(messages.DevUi.sample)).toHaveLength(15);
+      // The look has one family; the fonts of the old look are gone.
+      expect(html).toContain("Albert Sans");
+      expect(html).not.toMatch(/Zilla|Atkinson/);
     },
   );
 
@@ -127,12 +139,18 @@ describe("/dev/ui", () => {
       // Every interactive component in its three states.
       const hover = html.split('data-pin="hover"').length - 1;
       const focus = html.split('data-pin="focus"').length - 1;
-      expect(hover).toBeGreaterThanOrEqual(10);
+      expect(hover).toBeGreaterThanOrEqual(14);
       expect(focus).toBe(hover);
 
-      // The three Section variants, each named by its heading.
+      // The buttons of the dark bands and of the bar over the first screen
+      // stand on their ground.
+      expect(html).toMatch(/class="bar-over [^"]*bg-nacht[^"]*"><a /);
+      expect(html.split("arrow-shift").length - 1).toBeGreaterThanOrEqual(9);
+
+      // The four Section variants, each named by its heading.
       for (const id of [
         "dev-section-default",
+        "dev-section-dark",
         "dev-section-moos",
         "dev-section-line",
       ]) {
@@ -141,12 +159,8 @@ describe("/dev/ui", () => {
       }
 
       // Step numbers: three states in two sizes, plus the three next steps
-      // of the form block. The drawings have round shapes of their own.
-      const withoutVisuals = html.replace(
-        /<section aria-labelledby="dev-visuals".*?<\/section>/s,
-        "",
-      );
-      expect(withoutVisuals.split("rounded-full").length - 1).toBe(9);
+      // of the form block.
+      expect(html.split("rounded-full").length - 1).toBe(9);
     },
   );
 
@@ -154,28 +168,42 @@ describe("/dev/ui", () => {
     ["de", de],
     ["en", en],
   ] as const)(
-    "shows every picture drawn in code in the three frames of the pages, in %s",
+    "shows the photographs in their frames and the dimension line, in %s",
     async (locale, messages) => {
       vi.stubEnv("NODE_ENV", "development");
       const html = render(await DevUiPage(props(locale)), locale);
+      const block =
+        html.match(
+          /<section aria-labelledby="dev-photos".*?<\/section>/s,
+        )?.[0] ?? "";
 
-      expect(html).toContain(`>${messages.DevUi.groups.visuals}</h2>`);
-      for (const motif of VISUAL_MOTIFS) {
-        const label = messages.Visuals[motif];
-        // The caption under the motif's name, and once on the first
-        // picture of its row, the one that tilts.
-        expect(html).toContain(`>${label}</p>`);
-        expect(html.split(`alt="${label}"`)).toHaveLength(2);
-      }
-      const rows = VISUAL_MOTIFS.length;
-      expect(html).toContain(`>${messages.DevUi.visuals.note}</p>`);
-      expect(html.split("relief-frame").length - 1).toBe(rows * 3);
-      expect(html.split("visual-frame").length - 1).toBe(rows * 3);
+      expect(block).toContain(`>${messages.DevUi.groups.photos}</h2>`);
+      expect(block).toContain(`>${messages.DevUi.photos.note}</p>`);
+      // A wide and an upright frame on paper, one on a dark ground; each
+      // opens once and has its alt text.
+      const frames = block.match(
+        /<span data-motion="open" data-photo="\d+"[^>]*>/g,
+      );
+      expect(frames).toHaveLength(3);
       expect(
-        html.match(/<div aria-hidden="true" class="visual-frame/g),
-      ).toHaveLength(rows * 2);
+        block.match(/--photo-ground:var\(--color-linie-nacht\)/g),
+      ).toHaveLength(1);
+      for (const number of ["09", "11", "18"] as const) {
+        expect(block).toContain(`alt="${messages.Photos[number]}"`);
+      }
+      expect(block).toContain('class="mass-line flex-1"');
     },
   );
+
+  it("shows no picture drawn in code: they went in session 78", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const html = render(await DevUiPage(props("de")), "de");
+
+    expect(html).not.toContain("dev-visuals");
+    expect(html).not.toContain("visual-frame");
+    expect(html).not.toContain("relief-frame");
+    expect(html).not.toContain("/visuals/");
+  });
 
   it.each([
     ["de", de],

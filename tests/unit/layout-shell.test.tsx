@@ -119,7 +119,15 @@ describe("Header", () => {
   );
 
   it("is a sticky <header> with a Linie line, as high as --header-height", () => {
-    const header = openingTag(html, /<header [^>]*>/);
+    route.pathname = "/leistungen";
+    const inner = render(
+      <Header
+        companyName={site.company.name}
+        brandName={site.company.logoWord}
+      />,
+    );
+    route.pathname = "/";
+    const header = openingTag(inner, /<header [^>]*>/);
     expect(classesOf(header)).toEqual(
       expect.arrayContaining([
         "sticky",
@@ -127,11 +135,47 @@ describe("Header", () => {
         "border-b",
         "border-linie",
         "bg-papier",
+        "bar-solid",
         "min-h-(--header-height)",
       ]),
     );
+    expect(header).not.toContain("data-over");
     // globals.css: focus inside a sticky bar gets no scroll margin.
     expect(header).toContain("data-sticky-bar");
+  });
+
+  it("lies clear over the dark first screen of the home page, in paper, until the page is scrolled", () => {
+    const header = openingTag(html, /<header [^>]*>/);
+
+    expect(header).toContain('data-over=""');
+    expect(classesOf(header)).toEqual(
+      expect.arrayContaining([
+        "sticky",
+        "bar-over",
+        "border-transparent",
+        "focus-ring-light",
+      ]),
+    );
+    expect(classesOf(header)).not.toContain("bg-papier");
+    // Without JavaScript nothing says when the page has left its top: the
+    // bar is solid from the start.
+    expect(classesOf(header)).toEqual(
+      expect.arrayContaining(["noscript:bar-solid", "noscript:bg-papier"]),
+    );
+    // And its focus ring is the dark one again: the light ring of the bar
+    // over the photo would be paper on paper (review of session 75).
+    expect(classesOf(header)).toContain(
+      "noscript:[--focus-ring-color:var(--color-tannengruen)]",
+    );
+    // What stands in the bar reads the colours of the bar.
+    for (const name of ["ink", "muted", "accent", "ground"]) {
+      expect(css).toMatch(
+        new RegExp(`@utility bar-over \\{[^}]*--bar-${name}:[^}]*\\}`),
+      );
+      expect(css).toMatch(
+        new RegExp(`@utility bar-solid \\{[^}]*--bar-${name}:[^}]*\\}`),
+      );
+    }
   });
 
   it("links the logo to the home page with a name that contains the visible text", () => {
@@ -139,9 +183,9 @@ describe("Header", () => {
       /<a href="\/" aria-label="Schreinerei Tannrieder, zur Startseite"/,
     );
     // The full logo (from xl) and the compact one (below xl), one of them hidden.
-    expect(html).toMatch(/text-xs[^>]*>Schreinerei<\/span> <span/);
+    expect(html).toMatch(/text-\[0\.75rem\][^>]*>Schreinerei<\/span> <span/);
     expect(html).toContain("max-xl:hidden");
-    expect(html).toMatch(/xl:hidden[^>]*><svg[^>]*width="24"/);
+    expect(html).toMatch(/xl:hidden[^>]*><svg[^>]*width="21"/);
   });
 
   it("has the main menu of five items in a row from xl", () => {
@@ -151,10 +195,11 @@ describe("Header", () => {
     );
     const row = html.slice(html.indexOf(nav), html.indexOf("</nav>"));
     expect(
-      [...row.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [
-        m[1],
-        m[2],
-      ]),
+      [
+        ...row.matchAll(
+          /<a href="([^"]+)"[^>]*><span class="link-line[^"]*">([^<]+)<\/span><\/a>/g,
+        ),
+      ].map((m) => [m[1], m[2]]),
     ).toEqual([
       ["/leistungen", "Leistungen"],
       ["/referenzen", "Referenzen"],
@@ -172,16 +217,19 @@ describe("Header", () => {
       /<a href="\/anfrage" class="[^"]*min-h-12[^"]*">/,
     );
     expect(button).not.toBe("");
-    expect(classesOf(button)).toContain("bg-tannengruen");
+    // Filled with the ink of the bar: paper over the first screen.
+    expect(classesOf(button)).toEqual(
+      expect.arrayContaining(["bg-(--bar-ink)", "text-(--bar-ground)"]),
+    );
     expect(html).toMatch(/>Projekt anfragen<\/a>/);
   });
 
-  it("has a Feldrand 'Menü' button below xl that controls the closed dialog", () => {
+  it("has a 'Menü' button in the ink of the bar below xl that controls the closed dialog", () => {
     const button = openingTag(html, /<button [^>]*>/);
     expect(button).toContain('type="button"');
     expect(button).toContain('aria-expanded="false"');
     expect(classesOf(button)).toEqual(
-      expect.arrayContaining(["min-h-11", "border-feldrand", "xl:hidden"]),
+      expect.arrayContaining(["min-h-11", "text-(--bar-ink)", "xl:hidden"]),
     );
     expect(html).toMatch(/<\/svg>Menü<\/button>/);
 
@@ -190,9 +238,17 @@ describe("Header", () => {
     expect(dialog).toMatch(/^<dialog /);
     expect(dialog).not.toMatch(/\sopen[\s=>]/);
     expect(dialog).toContain('aria-label="Menü"');
-    expect(dialog).toContain("data-lenis-prevent");
     expect(classesOf(dialog)).toEqual(
-      expect.arrayContaining(["bg-papier", "size-full", "xl:hidden"]),
+      // Always on paper, also when the bar behind it lies over the dark;
+      // it scrolls on its own and hands no scroll on to the page.
+      expect.arrayContaining([
+        "overflow-y-auto",
+        "overscroll-contain",
+        "bg-papier",
+        "bar-solid",
+        "size-full",
+        "xl:hidden",
+      ]),
     );
     // A display class would override the display:none of a closed dialog.
     expect(
@@ -202,19 +258,47 @@ describe("Header", () => {
     ).toEqual([]);
   });
 
-  it("fills the dialog with the top row, the menu in h3, DE | EN and the request button", () => {
+  it("fills the dialog with the top row, the menu in the size of a heading, DE | EN and the request button", () => {
     const dialog = html.slice(html.indexOf("<dialog"));
     expect(dialog).toMatch(/<\/svg>Schließen<\/button>/);
     expect(dialog).toContain("divide-y divide-linie");
     for (const item of MAIN_NAVIGATION) {
       expect(dialog).toMatch(
-        new RegExp(`<a href="${item.href}" class="[^"]*text-h3`),
+        new RegExp(`<a href="${item.href}" class="[^"]*text-h2`),
       );
     }
     expect(dialog).toContain('<nav aria-label="Sprache im Menü"');
+    // The request button ends with an arrow.
     expect(dialog).toMatch(
-      /<a href="\/anfrage" class="[^"]*w-full[^"]*">Projekt anfragen<\/a>/,
+      /<a href="\/anfrage" class="[^"]*w-full[^"]*">Projekt anfragen<svg [^>]*class="[^"]*arrow-shift/,
     );
+  });
+
+  it("puts the phone and the opening hours under the request button of the open menu", () => {
+    // docs/design-audit.md, G10 (session 78): the bar with "Anrufen" lies
+    // under the open menu, and the screen had room to spare under it.
+    const withContact = render(
+      <Header
+        companyName={site.company.name}
+        brandName={site.company.logoWord}
+        phone={site.company.phone}
+        openingHours={site.openingHours}
+      />,
+    );
+    const dialog = withContact.slice(withContact.indexOf("<dialog"));
+    const after = dialog.slice(dialog.indexOf(">Projekt anfragen<"));
+
+    expect(after).toMatch(/<a href="tel:\+?\d+" class="[^"]*text-tel[^"]*">/);
+    expect(after).toContain(`>${site.company.phone}</a>`);
+    for (const row of site.openingHours) {
+      expect(after).toContain(`${row.days} ${row.hours} Uhr`);
+    }
+    // Only in the phone menu: the header row from xl shows neither.
+    expect(withContact.slice(0, withContact.indexOf("<dialog"))).not.toContain(
+      "tel:",
+    );
+    // Without them in SiteSettings, nothing is left of the block.
+    expect(html.slice(html.indexOf("<dialog"))).not.toContain("tel:");
   });
 
   it("marks the current page in both menus, with a line and aria-current", () => {
@@ -234,15 +318,18 @@ describe("Header", () => {
       expect(links).toHaveLength(2);
       for (const link of links) {
         expect(link).toContain(`href="/leistungen" aria-current="${current}"`);
-        expect(classesOf(link)).toEqual(
-          expect.arrayContaining([
-            "aria-[current]:underline",
-            "aria-[current]:decoration-2",
-            "aria-[current]:decoration-tannengruen",
-          ]),
-        );
       }
+      // The line under a menu item is drawn for the mouse and stays under
+      // the current page.
+      expect(
+        page.match(
+          /<a [^>]*aria-current[^>]*><span class="link-line \[--link-rest:transparent\]">Leistungen<\/span>/g,
+        ),
+      ).toHaveLength(2);
     }
+    expect(css).toMatch(
+      /\[aria-current\] > \.link-line::after \{\s*transform: none;/,
+    );
   });
 
   it("is in English on /en", () => {
@@ -255,7 +342,7 @@ describe("Header", () => {
     expect(english).toMatch(/<\/svg>Menu<\/button>/);
     expect(english).toMatch(/<\/svg>Close<\/button>/);
     expect(english).toMatch(/>Request a project<\/a>/);
-    expect(english).toMatch(/>Services<\/a>/);
+    expect(english).toMatch(/>Services<\/span><\/a>/);
   });
 });
 
@@ -272,7 +359,7 @@ describe("LocaleSwitcher", () => {
       /<a lang="en" hrefLang="en" aria-label="EN – English"[^>]*href="\/en"[^>]*>EN<\/a>/,
     );
     expect(html).toMatch(
-      /<span aria-hidden="true" class="text-linie">\|<\/span>/,
+      /<span aria-hidden="true" class="text-\(--bar-muted\)">\|<\/span>/,
     );
     expect(html).toContain('<nav aria-label="Sprache"');
   });
@@ -302,7 +389,7 @@ describe("MobileActionBar", () => {
     return render(<MobileActionBar phone="089 99998 412" />, locale);
   };
 
-  it("is a sticky bar at the bottom, only below md, Weiß with a Linie line", () => {
+  it("is a sticky bar at the bottom, only below md, Papier with a Linie line", () => {
     const nav = openingTag(renderOn("/"), /^<nav [^>]*>/);
     expect(nav).toContain('aria-label="Schnellkontakt"');
     expect(classesOf(nav)).toEqual(
@@ -310,7 +397,7 @@ describe("MobileActionBar", () => {
         "sticky",
         "bottom-0",
         "md:hidden",
-        "bg-weiss",
+        "bg-papier",
         "border-t",
         "border-linie",
         "pt-3",
@@ -326,7 +413,7 @@ describe("MobileActionBar", () => {
     const html = renderOn("/");
     const link = openingTag(html, /<a href="tel:\+498999998412"[^>]*>/);
     expect(classesOf(link)).toEqual(
-      expect.arrayContaining(["border-2", "border-tannengruen", "w-full"]),
+      expect.arrayContaining(["border", "border-feldrand", "w-full"]),
     );
     expect(html).toMatch(
       /<svg[^>]*aria-hidden="true"[^>]*>.*<\/svg>Anrufen<\/a>/,
@@ -337,7 +424,7 @@ describe("MobileActionBar", () => {
     const html = renderOn("/");
     const link = openingTag(html, /<a href="\/anfrage"[^>]*>/);
     expect(classesOf(link)).toEqual(
-      expect.arrayContaining(["bg-tannengruen", "text-weiss", "w-full"]),
+      expect.arrayContaining(["bg-graphit", "text-papier", "w-full"]),
     );
     expect(html).toMatch(/>Anfrage<\/a>/);
   });
@@ -416,15 +503,15 @@ describe("Footer", () => {
     />,
   );
 
-  it("is Graphit with Moos text, 16px, and a Weiß focus ring", () => {
+  it("is a Nacht band with Stein text, 15px, and a light focus ring", () => {
     const footer = openingTag(html, /^<footer [^>]*>/);
     expect(classesOf(footer)).toEqual(
       expect.arrayContaining([
-        "bg-graphit",
-        "text-moos",
+        "bg-nacht",
+        "text-stein",
         "text-small",
         "focus-ring-light",
-        "pt-16",
+        "pt-20",
         "pb-8",
       ]),
     );
@@ -443,7 +530,9 @@ describe("Footer", () => {
   });
 
   it("has the light logo and the tagline", () => {
-    expect(html).toMatch(/<svg[^>]*width="26"[^>]*height="30"/);
+    expect(html).toMatch(
+      /<svg[^>]*width="24"[^>]*height="27"[^>]*class="[^"]*text-papier/,
+    );
     expect(html).toContain(">Tannrieder</span>");
     expect(html).toContain(
       "Schreinerei mit eigener Werkstatt in Wendelfing, seit 1989.",
@@ -451,7 +540,9 @@ describe("Footer", () => {
   });
 
   it("has the contact column with the phone, the e-mail and the address", () => {
-    expect(html).toMatch(/<h2 class="[^"]*font-bold[^"]*">Kontakt<\/h2>/);
+    expect(html).toMatch(
+      /<h2 class="[^"]*text-label[^"]*text-papier[^"]*">Kontakt<\/h2>/,
+    );
     expect(html).toMatch(
       /<a href="tel:\+498999998412"[^>]*>089 99998 412<\/a>/,
     );
@@ -489,8 +580,8 @@ describe("Footer", () => {
     }
   });
 
-  it("ends with the concept note and the legal pages under a Schiefer line", () => {
-    expect(html).toContain("border-t border-schiefer");
+  it("ends with the concept note and the legal pages under a line of the dark bands", () => {
+    expect(html).toContain("border-t border-linie-nacht");
     expect(html).toContain(
       "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen.",
     );
@@ -499,14 +590,14 @@ describe("Footer", () => {
     expect(html).toMatch(/<a href="\/datenschutz"[^>]*>Datenschutz<\/a>/);
   });
 
-  it("makes every link Moos with a Weiß hover, as high as its line", () => {
+  it("makes every link Stein with a Papier hover, as high as its line", () => {
     const links = [...html.matchAll(/<a [^>]*>/g)].map((match) => match[0]);
     expect(links.length).toBeGreaterThanOrEqual(9);
     for (const link of links) {
       expect(classesOf(link)).toEqual(
         expect.arrayContaining([
-          "text-moos",
-          "hover:text-weiss",
+          "text-stein",
+          "hover:text-papier",
           "inline-block",
         ]),
       );

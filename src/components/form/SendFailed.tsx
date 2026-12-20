@@ -26,7 +26,7 @@ export function SendFailed({ id, phone, tone }: SendFailedProps) {
       id={id}
       role="alert"
       tabIndex={-1}
-      className="mb-8 rounded border-2 border-fehler bg-weiss px-6 py-5 font-bold"
+      className="mb-8 rounded border-2 border-fehler bg-weiss px-6 py-5 font-medium"
     >
       {tel && phone
         ? t.rich(tone, {
