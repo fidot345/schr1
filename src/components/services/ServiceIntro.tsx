@@ -17,9 +17,9 @@ type ServiceIntroProps = {
 
 /**
  * The top of a service page, BRIEF.md section 2, in «Werkstatt im Licht»
- * (session 77): the title and the introduction on the left, the service's
- * photograph on the right from lg (its `visual` key, src/lib/photos.ts),
- * above the text below lg. The request button opens the form with this
+ * (session 77): the title and the introduction, and under them the
+ * service's photograph across the window (its `visual` key,
+ * src/lib/photos.ts; decision 15). The request button opens the form with this
  * service's kind of work chosen.
  */
 export function ServiceIntro({
@@ -32,13 +32,7 @@ export function ServiceIntro({
   const photo = photoFor("service", visual);
 
   return (
-    <PageIntro
-      id="leistung-titel"
-      title={title}
-      lead={intro}
-      photo={photo}
-      photoClassName="aspect-4/3 lg:aspect-4/5"
-    >
+    <PageIntro id="leistung-titel" title={title} lead={intro} photo={photo}>
       <ButtonLink
         href={
           requestType

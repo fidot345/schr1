@@ -14,8 +14,9 @@ type JobIntroProps = Pick<
 /**
  * The top of a job page, BRIEF.md section 2, in «Werkstatt im Licht»
  * (session 77): the title, the introduction and the facts (type, start,
- * working hours, pay), each value over a dimension line; beside it from lg
- * hands marking a board (photo 3, by block: docs/photos.md). The pay is
+ * working hours, pay), each value over a dimension line; under them hands
+ * marking a board across the window (photo 3, by block: docs/photos.md;
+ * decision 15). The pay is
  * left out when the job has none to show. The title keeps "(m/w/d)" whole
  * (SlashWords), so it rises in as one.
  */
@@ -48,7 +49,6 @@ export function JobIntro({
       heading={<SlashWords>{title}</SlashWords>}
       lead={intro}
       photo={blockPhoto("job")}
-      photoClassName="aspect-4/3 lg:aspect-4/5"
     >
       <dl className="grid gap-x-gap gap-y-6 sm:grid-cols-2">
         {rows.map((row) =>

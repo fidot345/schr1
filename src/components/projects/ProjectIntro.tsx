@@ -12,8 +12,8 @@ type ProjectIntroProps = Pick<
 /**
  * The top of a project page, BRIEF.md section 2, the first page of a short
  * story (session 77, B3): the kind of object and the year above the title,
- * the project's photograph beside it from lg (its `visual` key), and the
- * way to the service it belongs to. The facts follow the story
+ * the way to the service it belongs to, and under them the project's
+ * photograph across the window (its `visual` key; decision 15). The facts follow the story
  * (ProjectFacts).
  */
 export function ProjectIntro({
@@ -24,7 +24,6 @@ export function ProjectIntro({
 }: ProjectIntroProps) {
   const t = useTranslations("ProjectPage");
   const photo = photoFor("project", visual);
-  const upright = photo !== null && photo.height > photo.width;
 
   return (
     <PageIntro
@@ -35,7 +34,6 @@ export function ProjectIntro({
         year: String(facts.year),
       })}
       photo={photo}
-      photoClassName={upright ? "aspect-4/5" : "aspect-3/2 lg:aspect-4/5"}
     >
       {service ? (
         <p className="text-schiefer">

@@ -23,8 +23,8 @@ type ThanksPageProps = {
 /**
  * A thank-you page after a form (/anfrage/danke, /karriere/danke), in
  * «Werkstatt im Licht» (session 77): the title and the text as the first
- * screen of every inner page, a small detail photograph beside them from
- * lg, the ways on, and under a line what happens next.
+ * screen of every inner page, the ways on, a detail photograph across the
+ * window under them (decision 15), and under a line what happens next.
  */
 export function ThanksPage({
   title,
@@ -37,14 +37,7 @@ export function ThanksPage({
 }: ThanksPageProps) {
   return (
     <>
-      <PageIntro
-        id="danke-titel"
-        title={title}
-        lead={text}
-        photo={photo}
-        photoClassName="aspect-4/3 lg:aspect-square"
-        photoSizes="(min-width: 64rem) 42vw, 100vw"
-      >
+      <PageIntro id="danke-titel" title={title} lead={text} photo={photo}>
         {call ? <p className="max-w-[34em]">{call}</p> : null}
         <div className="mt-8 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-6">
           <ButtonLink href="/" arrow className="w-full md:w-auto">

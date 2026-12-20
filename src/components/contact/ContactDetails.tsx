@@ -15,8 +15,9 @@ type ContactDetailsProps = ContactDetailsData;
 /**
  * /kontakt, BRIEF.md section 2, in «Werkstatt im Licht» (session 77): the
  * h1 with the lead, the phone number at the top of the scale, the e-mail
- * and the address, beside the windows of a workshop from lg (photo 20, by
- * block: docs/photos.md); under it, over a line, the opening hours, where
+ * and the address, under them the windows of a workshop across the window
+ * (photo 20, by block: docs/photos.md; decision 15); then, over a line, the
+ * opening hours, where
  * we work and the request button. No map: the town is fictional. The page
  * has no mobile action bar, so the button is here.
  */
@@ -37,7 +38,6 @@ export function ContactDetails({
         title={t("title")}
         lead={t("intro")}
         photo={blockPhoto("contact")}
-        photoClassName="aspect-4/3 lg:aspect-4/5"
       >
         {tel && company.phone ? (
           <TextLink

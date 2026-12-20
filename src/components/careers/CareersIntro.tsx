@@ -10,8 +10,8 @@ type CareersIntroProps = {
 /**
  * The top of /karriere, BRIEF.md section 2, in «Werkstatt im Licht»
  * (session 77): the page title and a short text about working here, and
- * beside it from lg a joiner planing a board (photo 17, by block:
- * docs/photos.md), above it below lg.
+ * under them a joiner planing a board across the window (photo 17, by
+ * block: docs/photos.md; decision 15).
  */
 export function CareersIntro({ intro }: CareersIntroProps) {
   const t = useTranslations("CareersPage");
@@ -22,7 +22,6 @@ export function CareersIntro({ intro }: CareersIntroProps) {
       title={t("title")}
       lead={intro}
       photo={blockPhoto("careersIntro")}
-      photoClassName="aspect-4/3 lg:aspect-4/5"
     />
   );
 }
