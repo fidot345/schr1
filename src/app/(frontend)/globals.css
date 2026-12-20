@@ -444,6 +444,20 @@
 }
 
 /*
+ * The company's word across the footer (decision 15, session 79): its size
+ * a share of the footer's width (cqi of the @container around it), so
+ * TANNRIEDER fills the row at every width. Set once by the width, it does
+ * not change when the font arrives; the line keeps its height.
+ */
+@utility footer-word {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 17.4cqi, 20rem);
+  font-weight: 500;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+}
+
+/*
  * The serif italic (Instrument Serif Italic): the words of the intro
  * statement and the first words of the facts under the first screen, and
  * nowhere else (Fedor's decision 11). It is small on its body, so the

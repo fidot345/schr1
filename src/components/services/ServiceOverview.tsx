@@ -69,6 +69,7 @@ export function ServiceOverview({
         <SectionHeading
           id="ueberblick-titel"
           title={t("overviewTitle")}
+          link={{ href: "/leistungen", label: t("allServices") }}
           reveal
         />
         <div

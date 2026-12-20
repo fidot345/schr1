@@ -423,6 +423,17 @@ describe("ProjectNeighbors", () => {
     expect(count(html, /<h3[ >]/g)).toBe(2);
   });
 
+  it("leads to all projects from its head, where the band at the foot of the page did until session 79", () => {
+    const html = render(<ProjectNeighbors previous={previous} next={next} />);
+    expect(html).toMatch(
+      /href="\/referenzen"[^>]*><span class="link-line">Alle Referenzen ansehen</,
+    );
+    // In the head, before the cards.
+    expect(html.indexOf('href="/referenzen"')).toBeLessThan(
+      html.indexOf('href="/referenzen/garderobe"'),
+    );
+  });
+
   it("puts a pair side by side, two of four columns each", () => {
     const html = render(<ProjectNeighbors previous={previous} next={next} />);
     expect(html).toContain("md:grid-cols-4");

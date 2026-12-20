@@ -533,6 +533,19 @@ describe("TeamList", () => {
     expect(html).not.toContain("<img");
   });
 
+  it("leads to the open jobs from its head, where the band at the foot of the page did until session 79", () => {
+    const html = render(<TeamList team={team} />);
+    expect(html).toMatch(
+      /href="\/karriere"[^>]*><span class="link-line">Offene Stellen ansehen</,
+    );
+    expect(html.indexOf('href="/karriere"')).toBeLessThan(
+      html.indexOf("Johannes Tannrieder"),
+    );
+    expect(render(<TeamList team={team} />, "en")).toMatch(
+      /><span class="link-line">See open positions</,
+    );
+  });
+
   it("writes the year in English on /en and without a thousands separator", () => {
     const html = render(<TeamList team={team} />, "en");
 

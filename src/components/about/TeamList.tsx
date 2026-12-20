@@ -12,10 +12,13 @@ type TeamListProps = {
  * The team of /ueber-uns, BRIEF.md section 2: name, role and the year in
  * the workshop, as a list between lines. No photos: the brief wants names
  * and roles, not stock faces. A description list, so a screen reader reads
- * each person as "name, role, since …". No section without people.
+ * each person as "name, role, since …". No section without people. The
+ * way to the open jobs stands at the right end of its head (until session
+ * 79 in the band at the foot of the page, which went with decision 15).
  */
 export function TeamList({ team }: TeamListProps) {
   const t = useTranslations("AboutPage");
+  const tHome = useTranslations("HomePage");
   if (team.length === 0) {
     return null;
   }
@@ -23,7 +26,12 @@ export function TeamList({ team }: TeamListProps) {
   return (
     <Section labelledBy="team-titel">
       <Container>
-        <SectionHeading id="team-titel" title={t("teamTitle")} reveal />
+        <SectionHeading
+          id="team-titel"
+          title={t("teamTitle")}
+          link={{ href: "/karriere", label: tHome("openJobsCta") }}
+          reveal
+        />
         <dl className="mt-8 border-b border-linie">
           {team.map((member) => (
             <div

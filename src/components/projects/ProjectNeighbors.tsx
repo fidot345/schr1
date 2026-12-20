@@ -17,7 +17,9 @@ type ProjectNeighborsProps = {
  * on the right. With only two projects there is one neighbour: its card
  * stands in the middle, as wide as in a pair, so no empty cell is left
  * beside it. Four columns with two per card make that middle. No section
- * when the project is the only one.
+ * when the project is the only one. The way to all projects stands at the
+ * right end of its head (until session 79 in the band at the foot of the
+ * page, which went with decision 15).
  */
 export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
   const t = useTranslations("ProjectPage");
@@ -30,7 +32,12 @@ export function ProjectNeighbors({ previous, next }: ProjectNeighborsProps) {
   return (
     <Section labelledBy="weitere-titel">
       <Container>
-        <SectionHeading id="weitere-titel" title={t("moreTitle")} reveal />
+        <SectionHeading
+          id="weitere-titel"
+          title={t("moreTitle")}
+          link={{ href: "/referenzen", label: t("allProjects") }}
+          reveal
+        />
         <ul className="mt-10 grid gap-x-gap gap-y-14 md:mt-16 md:grid-cols-4">
           {previous ? (
             <li className={card}>

@@ -5,7 +5,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AboutIntro } from "@/components/about/AboutIntro";
 import { AboutPrinciples } from "@/components/about/AboutPrinciples";
 import { TeamList } from "@/components/about/TeamList";
-import { RequestCta } from "@/components/sections/RequestCta";
 import { DetailStrip } from "@/components/ui/DetailStrip";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
@@ -62,10 +61,9 @@ export default async function AboutPage({ params }: PageProps) {
   }
   setRequestLocale(locale);
 
-  const [home, team, t, trail] = await Promise.all([
+  const [home, team, trail] = await Promise.all([
     getHomePage(locale),
     getTeam(locale),
-    getTranslations({ locale, namespace: "HomePage" }),
     breadcrumbs(locale, "/ueber-uns"),
   ]);
 
@@ -81,7 +79,6 @@ export default async function AboutPage({ params }: PageProps) {
         ]}
       />
       <TeamList team={team} />
-      <RequestCta link={{ href: "/karriere", label: t("openJobsCta") }} />
     </>
   );
 }

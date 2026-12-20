@@ -513,9 +513,37 @@ describe("Footer", () => {
         "text-salbei",
         "text-small",
         "focus-ring-light",
-        "pt-20",
         "pb-8",
       ]),
+    );
+  });
+
+  it("carries the company's word across the width: text on one line, sized by the footer's width", () => {
+    // Decision 15: TANNRIEDER, not a picture; footer-word sets its size as
+    // a share of the @container around it, uppercase is the CSS's.
+    const container = openingTag(html, /<div [^>]*data-motion="reveal"[^>]*>/);
+    expect(classesOf(container)).toContain("@container");
+    const word = openingTag(html, /<p [^>]*footer-word[^>]*>/);
+    expect(classesOf(word)).toEqual(
+      expect.arrayContaining([
+        "footer-word",
+        "whitespace-nowrap",
+        "overflow-clip",
+        "uppercase",
+        "text-papier",
+      ]),
+    );
+    expect(word).toContain('translate="no"');
+    expect(html).toMatch(/footer-word[^>]*>Tannrieder<\/p>/);
+    // No logo picture in the footer any more: the word is the mark.
+    expect(html).not.toMatch(/<svg[^>]*width="24"[^>]*height="27"/);
+  });
+
+  it("sizes the word in a clamp of cqi, once, without a step", () => {
+    const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
+    const rule = css.slice(css.indexOf("@utility footer-word"));
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(
+      /font-size: clamp\([^)]*cqi[^)]*\);/,
     );
   });
 
@@ -527,32 +555,28 @@ describe("Footer", () => {
         tagline={null}
       />,
     );
-    expect(bare).not.toContain("max-w-[22em]");
-    expect(bare).toContain(">Tannrieder</span>");
+    expect(bare).not.toContain("seit 1989");
+    expect(bare).toContain(">Tannrieder</p>");
   });
 
-  it("has the light logo and the tagline", () => {
+  it("has the address in Wendelfing with the line of SiteSettings ('seit 1989'), the phone and the e-mail", () => {
     expect(html).toMatch(
-      /<svg[^>]*width="24"[^>]*height="27"[^>]*class="[^"]*text-papier/,
+      /<h2 class="[^"]*text-label[^"]*text-salbei[^"]*">Kontakt<\/h2>/,
     );
-    expect(html).toContain(">Tannrieder</span>");
+    expect(html).toMatch(
+      /<address [^>]*>Werkstattweg 4<br\/>85999 Wendelfing<\/address>/,
+    );
     expect(html).toContain(
       "Schreinerei mit eigener Werkstatt in Wendelfing, seit 1989.",
     );
-  });
-
-  it("has the contact column with the phone, the e-mail and the address", () => {
-    expect(html).toMatch(
-      /<h2 class="[^"]*text-label[^"]*text-papier[^"]*">Kontakt<\/h2>/,
-    );
+    const phone = openingTag(html, /<a href="tel:\+498999998412"[^>]*>/);
+    expect(classesOf(phone)).toContain("text-tel");
     expect(html).toMatch(
       /<a href="tel:\+498999998412"[^>]*>089 99998 412<\/a>/,
     );
     expect(html).toMatch(
       /<a href="mailto:info@tannrieder\.example"[^>]*>info@tannrieder\.example<\/a>/,
     );
-    expect(html).toContain("Werkstattweg 4");
-    expect(html).toContain("85999 Wendelfing");
   });
 
   it("has the opening hours with 'Uhr' in German and without it in English", () => {
@@ -571,15 +595,30 @@ describe("Footer", () => {
     expect(htmlEn).toContain("Mon–Thu 7:00–16:30<");
     expect(htmlEn).toContain("Fri 7:00–12:00<");
     expect(htmlEn).not.toContain("Uhr");
+    expect(htmlEn).toMatch(/>Request a project<\/span>/);
   });
 
-  it("has the pages as a named navigation with the five menu items", () => {
+  it("has the pages as a named navigation of large links", () => {
     expect(html).toMatch(/<nav aria-labelledby="footer-pages"/);
     expect(html).toMatch(/<h2 id="footer-pages"[^>]*>Seiten<\/h2>/);
-    const nav = html.slice(html.indexOf('<nav aria-labelledby="footer-pages"'));
+    const nav = html.slice(
+      html.indexOf('<nav aria-labelledby="footer-pages"'),
+      html.indexOf("</nav>"),
+    );
     for (const item of MAIN_NAVIGATION) {
-      expect(nav).toContain(`<a href="${item.href}"`);
+      const link = openingTag(nav, new RegExp(`<a href="${item.href}"[^>]*>`));
+      expect(classesOf(link)).toContain("text-h3");
     }
+  });
+
+  it("asks for the project with one large link, where the band at the foot of the pages did until session 79", () => {
+    const links = [...html.matchAll(/<a href="\/anfrage"[^>]*>/g)];
+    expect(links).toHaveLength(1);
+    expect(classesOf(links[0][0])).toEqual(
+      expect.arrayContaining(["text-h2", "text-papier"]),
+    );
+    expect(html).toMatch(/>Projekt anfragen<\/span><svg/);
+    expect(html).not.toContain("Erzählen Sie uns von Ihrem Projekt");
   });
 
   it("ends with the concept note and the legal pages under a line of the green", () => {
@@ -592,14 +631,17 @@ describe("Footer", () => {
     expect(html).toMatch(/<a href="\/datenschutz"[^>]*>Datenschutz<\/a>/);
   });
 
-  it("makes every link Salbei with a Papier hover, as high as its line", () => {
-    const links = [...html.matchAll(/<a [^>]*>/g)].map((match) => match[0]);
+  it("makes every link paper with a line that turns paper on hover, as high as its line", () => {
+    const links = [...html.matchAll(/<a [^>]*>/g)]
+      .map((match) => match[0])
+      .filter((link) => !link.startsWith('<a href="/anfrage"'));
     expect(links.length).toBeGreaterThanOrEqual(9);
     for (const link of links) {
       expect(classesOf(link)).toEqual(
         expect.arrayContaining([
-          "text-salbei",
-          "hover:text-papier",
+          "text-papier",
+          "decoration-salbei",
+          "hover:decoration-current",
           "inline-block",
         ]),
       );

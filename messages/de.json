@@ -149,11 +149,6 @@
     "services": "Unsere Leistungen",
     "contact": "Kontakt aufnehmen"
   },
-  "RequestCta": {
-    "title": "Erzählen Sie uns von Ihrem Projekt",
-    "text": "Beschreiben Sie in ein paar Sätzen, was Sie planen. Wir melden uns bei Ihnen und vereinbaren einen Termin für das Aufmaß vor Ort.",
-    "button": "Projekt anfragen"
-  },
   "EmploymentType": {
     "full_time": "Vollzeit",
     "part_time": "Teilzeit",
@@ -424,7 +419,8 @@
     "hoursHeading": "Öffnungszeiten",
     "hours": "{days} {hours} Uhr",
     "pagesHeading": "Seiten",
-    "legalHeading": "Rechtliches"
+    "legalHeading": "Rechtliches",
+    "request": "Projekt anfragen"
   },
   "Demo": {
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."

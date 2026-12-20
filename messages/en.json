@@ -82,11 +82,6 @@
     "allProjects": "See all projects",
     "kicker": "{objectType} · {year}"
   },
-  "RequestCta": {
-    "title": "Tell us about your project",
-    "text": "Describe in a few sentences what you are planning. We will get in touch and arrange a visit to measure up at your home.",
-    "button": "Request a project"
-  },
   "AboutPage": {
     "title": "About us",
     "master": "Master craftsman's workshop",
@@ -424,7 +419,8 @@
     "hoursHeading": "Opening hours",
     "hours": "{days} {hours}",
     "pagesHeading": "Pages",
-    "legalHeading": "Legal"
+    "legalHeading": "Legal",
+    "request": "Request a project"
   },
   "Demo": {
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
