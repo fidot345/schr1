@@ -234,6 +234,25 @@ describe("TextLink", () => {
     expect(down).not.toContain("arrow-shift");
   });
 
+  it("can begin with an arrow that points back, the way to a list (decision 16)", () => {
+    const html = render(
+      <TextLink href="#" arrow="back">
+        Referenzen
+      </TextLink>,
+    );
+
+    // The same thin arrow, turned round, before the label; none after it.
+    // The word keeps the link's baseline, so the link sits on the line of
+    // a text beside it; the padding holds the word in the middle of 44px.
+    expect(html).toMatch(
+      /<a [^>]*><svg [^>]*class="[^"]*\barrow-shift rotate-180"[^>]*>.*<\/svg><span class="link-line self-baseline">Referenzen<\/span><\/a>/,
+    );
+    expect(html.split("<svg")).toHaveLength(2);
+    expect(classesOf(html)).toEqual(
+      expect.arrayContaining(["min-h-11", "items-center", "py-2.5"]),
+    );
+  });
+
   it("plain has no extra classes, the base styles for links do the work", () => {
     expect(
       render(

@@ -4,7 +4,10 @@ import { expect, type Page, test } from "./support/test";
  * Changes of page (decision 15, session 79; src/lib/view-transitions.ts):
  * a link of the site changes the page softly, through View Transitions;
  * from the list of projects into a project the card's photo flows into the
- * photo of the first screen, and from the services into a service. Only
+ * photo of the first screen, and from the services into a service; by the
+ * link «← Referenzen» above a project's title the photo flows back into
+ * its card, when that card is in the first window of the list (decision
+ * 16, session 80). Only
  * transform and opacity, no animated clip-path, nothing longer than
  * 400 ms; none with reduced motion, none for the back button, and a
  * browser without View Transitions just opens the page.
@@ -143,6 +146,91 @@ for (const { name, list, href, photo } of [
   });
 }
 
+/** Opens a project and follows the way back to the list above its title. */
+async function followBack(page: Page, slug: string) {
+  await page.goto(`/referenzen/${slug}`);
+  await page.waitForLoadState("networkidle");
+  await page.locator("main [data-back-link]").click();
+  await page.waitForURL("**/referenzen");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}
+
+test("the way back from a project: its photo flows back into its card of the list, by a transform alone, within 400 ms", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(watchTransitions);
+  await followBack(page, "wohnkueche-in-eiche");
+
+  await expect.poll(async () => (await transitionsOf(page)).length).toBe(1);
+  const [seen] = await transitionsOf(page);
+  const group = seen.filter(
+    (item) =>
+      item.pseudo === "::view-transition-group(projekt-wohnkueche-in-eiche)",
+  );
+  expect(group.length, "the photo's group").toBe(1);
+  expect(group[0].changes).toEqual(["transform"]);
+  for (const item of seen) {
+    for (const change of item.changes) {
+      expect(ALLOWED, `${item.pseudo}: ${change}`).toContain(change);
+    }
+    expect(item.end, item.pseudo).toBeLessThanOrEqual(400);
+  }
+
+  // It has landed in its card, at the top of the list.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(
+    page
+      .locator('main a[href="/referenzen/wohnkueche-in-eiche"] [data-photo]')
+      .first(),
+  ).toBeInViewport();
+});
+
+test("a card below the first window takes no photo across the edge: the page just changes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(watchTransitions);
+  await followBack(page, "badmoebel-aus-massivholz");
+
+  await expect.poll(async () => (await transitionsOf(page)).length).toBe(1);
+  const [seen] = await transitionsOf(page);
+  // The list opens at its top, and the project's card is further down.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(
+    page
+      .locator(
+        'main a[href="/referenzen/badmoebel-aus-massivholz"] [data-photo]',
+      )
+      .first(),
+  ).not.toBeInViewport();
+  // Nothing carries the photo anywhere, and no picture of the card comes
+  // in from outside the window: the photo of the project fades where it
+  // stood, with its page.
+  const photo = seen.filter((item) =>
+    item.pseudo.endsWith("(projekt-badmoebel-aus-massivholz)"),
+  );
+  for (const item of photo) {
+    expect(item.pseudo).toBe(
+      "::view-transition-old(projekt-badmoebel-aus-massivholz)",
+    );
+    expect(item.changes, item.pseudo).toEqual(["opacity"]);
+  }
+  // The ordinary change of page: the old one out, the new one in.
+  expect(
+    seen.some((item) => item.pseudo.startsWith("::view-transition-old(")),
+  ).toBe(true);
+  expect(
+    seen.some((item) => item.pseudo.startsWith("::view-transition-new(")),
+  ).toBe(true);
+  for (const item of seen) {
+    for (const change of item.changes) {
+      expect(ALLOWED, `${item.pseudo}: ${change}`).toContain(change);
+    }
+    expect(item.end, item.pseudo).toBeLessThanOrEqual(400);
+  }
+});
+
 test("another page changes softly too: the page fades out and the new one rises in", async ({
   page,
 }) => {
@@ -211,6 +299,17 @@ test.describe("with reduced motion", () => {
     await expect
       .poll(() => page.evaluate(() => window.transitionsStarted))
       .toBe(1);
+    await expect.poll(async () => (await transitionsOf(page)).length).toBe(1);
+    const all = (await transitionsOf(page)).flat();
+    for (const item of all) {
+      expect(item.end, item.pseudo).toBe(0);
+    }
+  });
+
+  test("nothing moves on the way back either", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(watchTransitions);
+    await followBack(page, "wohnkueche-in-eiche");
     await expect.poll(async () => (await transitionsOf(page)).length).toBe(1);
     const all = (await transitionsOf(page)).flat();
     for (const item of all) {

@@ -22,7 +22,9 @@ type SharedPhotoProps = {
  * A photo that flows from its card into the first screen of the page the
  * card leads to, and back (decision 15, session 79): a project's card on
  * /referenzen and the photo across the first screen of the project, a
- * service's card on /leistungen and the photo of the service. React finds
+ * service's card on /leistungen and the photo of the service; back by the
+ * link above a project's title (ProjectIntro, decision 16), when the card
+ * is in the first window of the list. React finds
  * the two by their name when a link of the site changes the page, and the
  * browser carries the one into the other (View Transitions), by a
  * transform alone in 400 ms (morphByTransform). On any other change of

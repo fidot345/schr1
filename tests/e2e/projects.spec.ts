@@ -340,6 +340,92 @@ test.describe("a project page", () => {
   });
 });
 
+test.describe("the way back from a project (decision 16)", () => {
+  for (const { path, name, href, width, height } of [
+    {
+      path: "/referenzen/wohnkueche-in-eiche",
+      name: "Referenzen",
+      href: "/referenzen",
+      width: 1440,
+      height: 900,
+    },
+    {
+      path: "/referenzen/wohnkueche-in-eiche",
+      name: "Referenzen",
+      href: "/referenzen",
+      width: 390,
+      height: 844,
+    },
+    {
+      path: "/en/projects/bathroom-furniture-in-solid-wood",
+      name: "Projects",
+      href: "/en/projects",
+      width: 1265,
+      height: 667,
+    },
+  ]) {
+    test(`${path} at ${width} px: a small link to the list above the title`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      const link = page
+        .locator("main section")
+        .first()
+        .getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
+      // The thin arrow before the word points back.
+      const arrow = await link.evaluate((element) => {
+        const icon = element.querySelector("svg");
+        const word = element.querySelector("span");
+        if (!icon || !word) return null;
+        return {
+          before: icon.getBoundingClientRect().right,
+          word: word.getBoundingClientRect().left,
+          turned: getComputedStyle(icon).rotate,
+        };
+      });
+      expect(arrow?.before).toBeLessThan(arrow?.word ?? 0);
+      expect(arrow?.turned).toBe("180deg");
+      // The word and the line of facts beside it stand on one line: the
+      // same type, so the same top.
+      const tops = await link.evaluate((element) => {
+        const facts = element.parentElement?.nextElementSibling;
+        const word = element.querySelector("span");
+        if (!facts || !word) return null;
+        const topOf = (node: Node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect().top;
+        };
+        return { word: topOf(word), facts: topOf(facts) };
+      });
+      expect(tops).not.toBeNull();
+      expect(Math.abs((tops?.word ?? 0) - (tops?.facts ?? 9))).toBeLessThan(
+        0.6,
+      );
+      // Above the title, small, and still a target of 44 px.
+      const box = await link.boundingBox();
+      const title = await page.locator("h1").boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0) / 2).toBeLessThan(
+        title?.y ?? 0,
+      );
+      // Rounded: the block is still rising in, on a fraction of a pixel.
+      expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      expect(
+        await link.evaluate((element) =>
+          Number.parseFloat(getComputedStyle(element).fontSize),
+        ),
+      ).toBeLessThanOrEqual(16);
+
+      await link.click();
+      await page.waitForURL(`**${href}`);
+      await expect(page.locator("h1")).toHaveAccessibleName(name);
+    });
+  }
+});
+
 /*
  * "Weitere Referenzen" on the first, a middle and the last project (the
  * seed's order: Wohnküche first, Badmöbel last): always a pair, side by

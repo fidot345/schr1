@@ -15,10 +15,18 @@ type ProjectIntroProps = Pick<
 
 /**
  * The top of a project page, BRIEF.md section 2, the first page of a short
- * story (session 77, B3): the kind of object and the year above the title,
- * the way to the service it belongs to, and under them the project's
- * photograph across the window (its `visual` key; decision 15). The facts follow the story
- * (ProjectFacts).
+ * story (session 77, B3): the way back to the list and the kind of object
+ * with the year above the title, the way to the service it belongs to, and
+ * under them the project's photograph across the window (its `visual`
+ * key; decision 15). The facts follow the story (ProjectFacts).
+ *
+ * The way back, «← Referenzen» (decision 16, session 80): a link of the
+ * site, so the page changes softly and the project's photo flows back into
+ * its card of the list — the same name on both (SharedPhoto). A card that
+ * is below the first window of the list takes no part: React pairs two
+ * photos only when both are in the window, so nothing flies over the edge
+ * and the page just changes. The back button of the browser stays without
+ * a transition.
  */
 export function ProjectIntro({
   title,
@@ -34,10 +42,27 @@ export function ProjectIntro({
     <PageIntro
       id="referenz-titel"
       title={title}
-      kicker={t("kicker", {
-        objectType: facts.objectType,
-        year: String(facts.year),
-      })}
+      kicker={
+        <span className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          {/* In the ink of the page, the line of facts beside it in grey. */}
+          <span className="text-graphit">
+            <TextLink
+              href="/referenzen"
+              arrow="back"
+              data-back-link=""
+              className="-my-2.5"
+            >
+              {t("back")}
+            </TextLink>
+          </span>
+          <span>
+            {t("kicker", {
+              objectType: facts.objectType,
+              year: String(facts.year),
+            })}
+          </span>
+        </span>
+      }
       photo={photo}
       photoTransition={projectPhotoName(slug)}
     >

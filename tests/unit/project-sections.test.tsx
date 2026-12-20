@@ -48,6 +48,7 @@ vi.mock("@/i18n/navigation", () => ({
     className?: string;
     children: ReactNode;
     "aria-current"?: "page";
+    "data-back-link"?: "";
   }) => {
     const path =
       typeof href === "string"
@@ -65,6 +66,7 @@ vi.mock("@/i18n/navigation", () => ({
         href={`${path}${query}`}
         className={className}
         aria-current={rest["aria-current"]}
+        data-back-link={rest["data-back-link"]}
       >
         {children}
       </a>
@@ -298,6 +300,42 @@ describe("ProjectIntro", () => {
     expect(html).toContain("Leistung");
     expect(html).toMatch(
       /href="\/leistungen\/kuechen"[^>]*><span class="link-line">Küchen</,
+    );
+  });
+
+  it("has the way back to the list above the title, before the line of facts (decision 16)", () => {
+    const intro = (locale: "de" | "en") =>
+      render(
+        <ProjectIntro
+          title="Wohnküche in Eiche"
+          facts={facts}
+          service={null}
+          visual="kueche"
+          slug="wohnkueche-in-eiche"
+        />,
+        locale,
+      );
+    const html = intro("de");
+
+    // A link of the site to the list, so the page changes softly and the
+    // photo can flow back into its card; the arrow comes before the word.
+    const link = html.match(/<a [^>]*data-back-link=""[^>]*>.*?<\/a>/)?.[0];
+    expect(link).toContain('href="/referenzen"');
+    expect(link).toMatch(
+      /<svg [^>]*rotate-180[^>]*>.*<\/svg><span class="link-line self-baseline">Referenzen<\/span>/,
+    );
+    expect(link).toContain("min-h-11");
+    expect(html.indexOf("data-back-link")).toBeLessThan(
+      html.indexOf("Einfamilienhaus · 2025"),
+    );
+    expect(html.indexOf("Einfamilienhaus · 2025")).toBeLessThan(
+      html.indexOf('id="referenz-titel"'),
+    );
+    // The list is «Projects» in English, as in the menu and on its page.
+    expect(en.ProjectPage.back).toBe(en.Navigation.projects);
+    expect(de.ProjectPage.back).toBe(de.Navigation.projects);
+    expect(intro("en")).toMatch(
+      /data-back-link=""[^>]*>.*?<span class="link-line self-baseline">Projects<\/span>/,
     );
   });
 

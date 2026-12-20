@@ -81,7 +81,8 @@
     "previous": "Previous project",
     "next": "Next project",
     "allProjects": "See all projects",
-    "kicker": "{objectType} · {year}"
+    "kicker": "{objectType} · {year}",
+    "back": "Projects"
   },
   "AboutPage": {
     "title": "About us",

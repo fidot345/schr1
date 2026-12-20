@@ -3,7 +3,11 @@
  * page (PageChange), and a photo that flows from its card into the first
  * screen of the page the card leads to (SharedPhoto). React starts them
  * for the links of the site — a navigation of the router is a transition —
- * and the browser draws them (View Transitions). Only transform and
+ * and the browser draws them (View Transitions). By the link back above a
+ * project's title the photo flows back into its card (decision 16, session
+ * 80): React pairs the two only when both are in the window, so a card
+ * below the first window of the list takes no part and the page just
+ * changes. Only transform and
  * opacity, at most 400 ms (globals.css, "Changes of page"); none with
  * reduced motion, none in a browser without View Transitions, none for
  * the back and forward buttons of the browser (React leaves its history
