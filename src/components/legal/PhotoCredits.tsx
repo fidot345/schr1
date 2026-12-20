@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { photoAltKey } from "@/components/ui/Photo";
 import { TextLink } from "@/components/ui/TextLink";
-import { PHOTOS, SPARE_PHOTOS, unsplashPage } from "@/lib/photos";
+import { PHOTO_SOURCES, PHOTOS, SPARE_PHOTOS } from "@/lib/photos";
 
 /** The photos the site shows: all of the registry but the spares. */
 export const CREDITED_PHOTOS = PHOTOS.filter(
@@ -11,10 +11,11 @@ export const CREDITED_PHOTOS = PHOTOS.filter(
 /**
  * "Bildnachweis" of the Impressum (docs/upgrade-brief.md, `<integration>`;
  * session 77): every photograph the site shows, what it shows (its alt
- * text), who took it, with a link to its page on Unsplash, and the licence
- * they are used under. The names and the pages come from the registry
- * (src/lib/photos.ts), like docs/credits.md; the words from the messages.
- * The links lead away and load nothing from Unsplash on our pages.
+ * text), who took it, with a link to its page on Unsplash or on Pexels
+ * (decision 16, session 80), and the two licences they are used under.
+ * The names and the pages come from the registry (src/lib/photos.ts), like
+ * docs/credits.md; the words from the messages. The links lead away and
+ * load nothing from either source on our pages.
  */
 export function PhotoCredits() {
   const t = useTranslations("ImprintPage");
@@ -27,8 +28,15 @@ export function PhotoCredits() {
       </h2>
       <p className="mt-6 max-w-[34em] text-lead">
         {t.rich("creditsIntro", {
-          license: (chunks) => (
-            <TextLink href="https://unsplash.com/license">{chunks}</TextLink>
+          unsplash: (chunks) => (
+            <TextLink href={PHOTO_SOURCES.unsplash.licensePage}>
+              {chunks}
+            </TextLink>
+          ),
+          pexels: (chunks) => (
+            <TextLink href={PHOTO_SOURCES.pexels.licensePage}>
+              {chunks}
+            </TextLink>
           ),
         })}
       </p>
@@ -46,7 +54,9 @@ export function PhotoCredits() {
               <span className="text-schiefer">
                 {t("creditsBy", { name: entry.photographer })},{" "}
               </span>
-              <TextLink href={unsplashPage(entry)}>{t("creditsLink")}</TextLink>
+              <TextLink href={entry.page}>
+                {t("creditsLink", { source: PHOTO_SOURCES[entry.source].name })}
+              </TextLink>
             </span>
           </li>
         ))}

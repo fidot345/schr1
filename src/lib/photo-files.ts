@@ -5,14 +5,13 @@ import photo03 from "@/assets/photos/03-anreissen.jpg";
 import photo04 from "@/assets/photos/04-kueche-eiche-marmor.jpg";
 import photo05 from "@/assets/photos/05-kommode-eiche.jpg";
 import photo06 from "@/assets/photos/06-lamellentuer.jpg";
-import photo07 from "@/assets/photos/07-regalwand-tuer.jpg";
+import photo07 from "@/assets/photos/07-einbauwand-schreibtisch.jpg";
 import photo08 from "@/assets/photos/08-wohnkueche.jpg";
-import photo09 from "@/assets/photos/09-dachschraege.jpg";
-import photo10 from "@/assets/photos/10-garderobe.jpg";
-import garderobeOben from "@/assets/photos/10-garderobe-oben.jpg";
+import photo09 from "@/assets/photos/09-ankleide-dachschraege.jpg";
+import photo10 from "@/assets/photos/10-garderobe-sitzbank.jpg";
 import photo11 from "@/assets/photos/11-altbautuer-parkett.jpg";
-import photo12 from "@/assets/photos/12-buecherwand.jpg";
-import photo13 from "@/assets/photos/13-badmoebel.jpg";
+import photo12 from "@/assets/photos/12-buecherwand-eiche.jpg";
+import photo13 from "@/assets/photos/13-waschtisch-wanne.jpg";
 import photo14 from "@/assets/photos/14-detail-alte-tuer.jpg";
 import photo15 from "@/assets/photos/15-detail-eiche.jpg";
 import photo16 from "@/assets/photos/16-detail-oelen.jpg";
@@ -32,7 +31,7 @@ import type { Photo, PhotoNumber } from "./photos";
  * rule 6).
  *
  * For server components only: a client component that imports this file
- * would carry the 23 placeholders in its JavaScript.
+ * would carry the 22 placeholders in its JavaScript.
  */
 const FILES: Record<PhotoNumber, StaticImageData> = {
   1: photo01,
@@ -61,11 +60,3 @@ const FILES: Record<PhotoNumber, StaticImageData> = {
 
 /** The file of a photo of the registry, for next/image. */
 export const photoFile = (photo: Photo): StaticImageData => FILES[photo.number];
-
-/**
- * Photo 10 without the shelf of bags: the upper doors with their oak
- * handles and the niche. For a place that shows the wardrobe large
- * (docs/photos.md: "crop out the bag with a recognisable pattern where the
- * layout allows").
- */
-export const WARDROBE_UPPER: StaticImageData = garderobeOben;

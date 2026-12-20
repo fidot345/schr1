@@ -2,9 +2,10 @@ import type { VisualMotif } from "./visuals";
 
 /*
  * The photographs of the site, docs/photos.md (Fedor's decision 7 in
- * docs/upgrade-brief.md): 20 photos and 2 spares from Unsplash, numbered as
- * on Fedor's sheet. No JSX and no image imports here, so the list can be
- * tested and read by scripts; the files themselves are imported in
+ * docs/upgrade-brief.md): 20 photos and 2 spares, numbered as on Fedor's
+ * sheet — from Unsplash and, since session 80 (decision 16: photos 7, 9
+ * and 10), from Pexels. No JSX and no image imports here, so the list can
+ * be tested and read by scripts; the files themselves are imported in
  * src/lib/photo-files.ts.
  *
  * The web masters are in src/assets/photos/, made from the originals by
@@ -22,7 +23,37 @@ export const PHOTO_NUMBERS = [
 
 export type PhotoNumber = (typeof PHOTO_NUMBERS)[number];
 
-export type Photo = {
+/** Where a photo comes from; each has its own licence (PHOTO_SOURCES). */
+export type PhotoSource = "unsplash" | "pexels";
+
+/** The name of a source, its licence and the page that states it. */
+export const PHOTO_SOURCES = {
+  unsplash: {
+    name: "Unsplash",
+    license: "Unsplash License",
+    licensePage: "https://unsplash.com/license",
+  },
+  pexels: {
+    name: "Pexels",
+    license: "Pexels License",
+    licensePage: "https://www.pexels.com/license/",
+  },
+} as const satisfies Record<
+  PhotoSource,
+  { name: string; license: string; licensePage: `https://${string}` }
+>;
+
+/** Who took a photo and where its page is. */
+type Credit = {
+  source: PhotoSource;
+  photographer: string;
+  /** The photographer's name on Unsplash, without the "@"; none on Pexels. */
+  handle?: string;
+  /** The photo's page at its source. */
+  page: `https://${string}`;
+};
+
+export type Photo = Credit & {
   /** The number on Fedor's sheet and in the file name. */
   number: PhotoNumber;
   /** The master in src/assets/photos/. */
@@ -42,12 +73,26 @@ export type Photo = {
   scene: "interior" | "workshop";
   /** The widest frame the photo may fill, in CSS pixels; none when any. */
   maxWidth?: number;
-  photographer: string;
-  /** The photographer's name on Unsplash, without the "@". */
-  handle: string;
-  /** The photo's page is https://unsplash.com/photos/<id>. */
-  unsplashId: string;
 };
+
+/** A photo of Unsplash: its page is https://unsplash.com/photos/<id>. */
+const unsplash = (
+  photographer: string,
+  handle: string,
+  id: string,
+): Credit => ({
+  source: "unsplash",
+  photographer,
+  handle,
+  page: `https://unsplash.com/photos/${id}`,
+});
+
+/** A photo of Pexels: its page is https://www.pexels.com/photo/<slug>/. */
+const pexels = (photographer: string, slug: string): Credit => ({
+  source: "pexels",
+  photographer,
+  page: `https://www.pexels.com/photo/${slug}/`,
+});
 
 const photo = (
   number: PhotoNumber,
@@ -55,7 +100,7 @@ const photo = (
   size: readonly [number, number],
   focus: readonly [number, number],
   scene: Photo["scene"],
-  credit: readonly [string, string, string],
+  credit: Credit,
   maxWidth?: number,
 ): Photo => ({
   number,
@@ -65,49 +110,72 @@ const photo = (
   focus,
   scene,
   ...(maxWidth ? { maxWidth } : {}),
-  photographer: credit[0],
-  handle: credit[1],
-  unsplashId: credit[2],
+  ...credit,
 });
 
-const BAILEY = ["Bailey Alexander", "baileyal3xander"] as const;
-const PICKAWOOD = ["Pickawood", "pickawood"] as const;
+const bailey = (id: string) =>
+  unsplash("Bailey Alexander", "baileyal3xander", id);
+const pickawood = (id: string) => unsplash("Pickawood", "pickawood", id);
 
 /** One entry per photo, in the order of the sheet. */
 export const PHOTOS: readonly Photo[] = [
-  photo(1, "01-hero-hobel.jpg", [2560, 1706], [62, 50], "workshop", [
-    ...BAILEY,
-    "NbdUuX9p2Kw",
-  ]),
-  photo(2, "02-werkbank-fenster.jpg", [2560, 1920], [50, 55], "workshop", [
-    "HENG YIN",
-    "maple_yin",
-    "KKY0GrQPqVo",
-  ]),
-  photo(3, "03-anreissen.jpg", [2560, 1706], [58, 42], "workshop", [
-    "Craft Kitties",
-    "craftkitties",
-    "GfYA6q5ESLI",
-  ]),
-  photo(4, "04-kueche-eiche-marmor.jpg", [2560, 2560], [55, 50], "interior", [
-    "Tile Merchant Ireland",
-    "tilemerchant",
-    "OppZg8nWH2M",
-  ]),
-  photo(5, "05-kommode-eiche.jpg", [2049, 2560], [50, 62], "interior", [
-    "Imani Bahati",
-    "imani_bht",
-    "UrQeWGobTnI",
-  ]),
-  photo(6, "06-lamellentuer.jpg", [1706, 2560], [50, 50], "interior", [
-    "Jonathan Borba",
-    "jonathanborba",
-    "fUSb6H6oeis",
-  ]),
-  photo(7, "07-regalwand-tuer.jpg", [2560, 1482], [50, 45], "interior", [
-    ...PICKAWOOD,
-    "GN9JhLPw3ow",
-  ]),
+  photo(
+    1,
+    "01-hero-hobel.jpg",
+    [2560, 1706],
+    [62, 50],
+    "workshop",
+    bailey("NbdUuX9p2Kw"),
+  ),
+  photo(
+    2,
+    "02-werkbank-fenster.jpg",
+    [2560, 1920],
+    [50, 55],
+    "workshop",
+    unsplash("HENG YIN", "maple_yin", "KKY0GrQPqVo"),
+  ),
+  photo(
+    3,
+    "03-anreissen.jpg",
+    [2560, 1706],
+    [58, 42],
+    "workshop",
+    unsplash("Craft Kitties", "craftkitties", "GfYA6q5ESLI"),
+  ),
+  photo(
+    4,
+    "04-kueche-eiche-marmor.jpg",
+    [2560, 2560],
+    [55, 50],
+    "interior",
+    unsplash("Tile Merchant Ireland", "tilemerchant", "OppZg8nWH2M"),
+  ),
+  photo(
+    5,
+    "05-kommode-eiche.jpg",
+    [2049, 2560],
+    [50, 62],
+    "interior",
+    unsplash("Imani Bahati", "imani_bht", "UrQeWGobTnI"),
+  ),
+  photo(
+    6,
+    "06-lamellentuer.jpg",
+    [1706, 2560],
+    [50, 50],
+    "interior",
+    unsplash("Jonathan Borba", "jonathanborba", "fUSb6H6oeis"),
+  ),
+  /* Since session 80 (decision 16), as 9, 10, 12 and 13 below. */
+  photo(
+    7,
+    "07-einbauwand-schreibtisch.jpg",
+    [2560, 1708],
+    [50, 50],
+    "interior",
+    pexels("Curtis Adams", "desk-and-shelves-in-room-in-house-24245782"),
+  ),
   /*
    * The original is 3000 px wide: too small for the full width of a large
    * monitor (docs/photos.md), so half a page or a card at most.
@@ -118,71 +186,126 @@ export const PHOTOS: readonly Photo[] = [
     [2560, 1707],
     [50, 55],
     "interior",
-    ["Brad Chapman", "brad_chapman", "8fd0resdtBk"],
+    unsplash("Brad Chapman", "brad_chapman", "8fd0resdtBk"),
     960,
   ),
-  photo(9, "09-dachschraege.jpg", [2560, 1707], [58, 58], "interior", [
-    ...PICKAWOOD,
-    "5n2LgleNsaw",
-  ]),
-  photo(10, "10-garderobe.jpg", [2560, 1706], [42, 50], "interior", [
-    ...PICKAWOOD,
-    "O3ZeDMslEJw",
-  ]),
-  photo(11, "11-altbautuer-parkett.jpg", [1920, 2560], [50, 45], "interior", [
-    "Vienna Reyes",
-    "viennachanges",
-    "ZdBTkh7jHmg",
-  ]),
-  photo(12, "12-buecherwand.jpg", [2560, 1706], [66, 50], "interior", [
-    "Lotus Design N Print",
-    "lotusdnp",
-    "1ziCzV6X6dU",
-  ]),
-  photo(13, "13-badmoebel.jpg", [2560, 1798], [30, 55], "interior", [
-    ...PICKAWOOD,
-    "DQJCaypBrcE",
-  ]),
-  photo(14, "14-detail-alte-tuer.jpg", [2560, 1706], [60, 50], "interior", [
-    "Jorge Flores",
-    "jorgeflores",
-    "ojI3rhTqMLk",
-  ]),
-  photo(15, "15-detail-eiche.jpg", [2560, 1706], [60, 45], "interior", [
-    ...PICKAWOOD,
-    "6i90V1LjqyQ",
-  ]),
-  photo(16, "16-detail-oelen.jpg", [1920, 2560], [50, 45], "workshop", [
-    "Paulina Herpel",
-    "paulinaherpel",
-    "y54M7lMwfX0",
-  ]),
-  photo(17, "17-karriere-hobeln.jpg", [2560, 1707], [62, 62], "workshop", [
-    ...BAILEY,
-    "DfffcjQ106U",
-  ]),
-  photo(18, "18-werkzeugwand.jpg", [2560, 1845], [55, 50], "workshop", [
-    "Minh Đức",
-    "meanduck",
-    "WWLuyDP3t1U",
-  ]),
-  photo(19, "19-werkstatt-maschine.jpg", [2560, 2102], [62, 50], "workshop", [
-    ...PICKAWOOD,
-    "iEW3iKU9geI",
-  ]),
-  photo(20, "20-werkstattfenster.jpg", [2560, 1706], [40, 50], "workshop", [
-    "Ries Bosch",
-    "ries_bosch",
-    "rLHZqWi4gas",
-  ]),
-  photo(21, "21-reserve-esszimmer.jpg", [2560, 1576], [50, 50], "interior", [
-    ...PICKAWOOD,
-    "h2WbMAg56EM",
-  ]),
-  photo(22, "22-reserve-kueche.jpg", [2560, 1706], [50, 55], "interior", [
-    ...PICKAWOOD,
-    "oPcTFzIckGE",
-  ]),
+  /*
+   * His name on Pexels is written in Cyrillic, "Алан". The site's fonts
+   * carry Latin only, so the credit is set in Latin, "Alan"; docs/credits.md
+   * gives both spellings.
+   */
+  photo(
+    9,
+    "09-ankleide-dachschraege.jpg",
+    [2560, 1707],
+    [45, 60],
+    "interior",
+    pexels("Alan", "dressing-room-in-the-attic-20705883"),
+  ),
+  photo(
+    10,
+    "10-garderobe-sitzbank.jpg",
+    [2560, 1709],
+    [36, 78],
+    "interior",
+    pexels("Max Vakhtbovych", "modern-entrance-hallway-in-apartment-6312075"),
+  ),
+  photo(
+    11,
+    "11-altbautuer-parkett.jpg",
+    [1920, 2560],
+    [50, 45],
+    "interior",
+    unsplash("Vienna Reyes", "viennachanges", "ZdBTkh7jHmg"),
+  ),
+  photo(
+    12,
+    "12-buecherwand-eiche.jpg",
+    [2560, 1771],
+    [40, 50],
+    "interior",
+    pickawood("JzrpTIuooFc"),
+  ),
+  photo(
+    13,
+    "13-waschtisch-wanne.jpg",
+    [2560, 1707],
+    [35, 80],
+    "interior",
+    unsplash("Point3D Commercial Imaging Ltd.", "3dottawa", "EHa4PenNKoY"),
+  ),
+  photo(
+    14,
+    "14-detail-alte-tuer.jpg",
+    [2560, 1706],
+    [60, 50],
+    "interior",
+    unsplash("Jorge Flores", "jorgeflores", "ojI3rhTqMLk"),
+  ),
+  photo(
+    15,
+    "15-detail-eiche.jpg",
+    [2560, 1706],
+    [60, 45],
+    "interior",
+    pickawood("6i90V1LjqyQ"),
+  ),
+  photo(
+    16,
+    "16-detail-oelen.jpg",
+    [1920, 2560],
+    [50, 45],
+    "workshop",
+    unsplash("Paulina Herpel", "paulinaherpel", "y54M7lMwfX0"),
+  ),
+  photo(
+    17,
+    "17-karriere-hobeln.jpg",
+    [2560, 1707],
+    [62, 62],
+    "workshop",
+    bailey("DfffcjQ106U"),
+  ),
+  photo(
+    18,
+    "18-werkzeugwand.jpg",
+    [2560, 1845],
+    [55, 50],
+    "workshop",
+    unsplash("Minh Đức", "meanduck", "WWLuyDP3t1U"),
+  ),
+  photo(
+    19,
+    "19-werkstatt-maschine.jpg",
+    [2560, 2102],
+    [62, 50],
+    "workshop",
+    pickawood("iEW3iKU9geI"),
+  ),
+  photo(
+    20,
+    "20-werkstattfenster.jpg",
+    [2560, 1706],
+    [40, 50],
+    "workshop",
+    unsplash("Ries Bosch", "ries_bosch", "rLHZqWi4gas"),
+  ),
+  photo(
+    21,
+    "21-reserve-esszimmer.jpg",
+    [2560, 1576],
+    [50, 50],
+    "interior",
+    pickawood("h2WbMAg56EM"),
+  ),
+  photo(
+    22,
+    "22-reserve-kueche.jpg",
+    [2560, 1706],
+    [50, 55],
+    "interior",
+    pickawood("oPcTFzIckGE"),
+  ),
 ];
 
 /** The photo with this number. */
@@ -294,8 +417,9 @@ export type Crop = { zoom: number; focus: readonly [number, number] };
 /*
  * Two details of each project photo for the strip of a project page
  * (docs/upgrade-brief.md, B3 step 2: "crops of its own photo"), chosen on
- * the masters (session 77): the wood, the joints, the handles — what a
- * joiner would show close. Not the bag with a pattern on photo 10.
+ * the masters (session 77; 9, 10, 12 and 13 anew in session 80): the wood,
+ * the joints, the handles — what a joiner would show close. Not the socket
+ * between the taps of photo 13.
  */
 const DETAIL_CROPS: Partial<Record<PhotoNumber, readonly [Crop, Crop]>> = {
   8: [
@@ -303,24 +427,24 @@ const DETAIL_CROPS: Partial<Record<PhotoNumber, readonly [Crop, Crop]>> = {
     { zoom: 2.8, focus: [62, 18] },
   ],
   9: [
-    { zoom: 2.4, focus: [62, 66] },
-    { zoom: 3, focus: [80, 54] },
+    { zoom: 2.4, focus: [28, 74] },
+    { zoom: 3, focus: [72, 58] },
   ],
   10: [
-    { zoom: 3.2, focus: [82, 20] },
-    { zoom: 2.6, focus: [82, 84] },
+    { zoom: 2.4, focus: [34, 86] },
+    { zoom: 3, focus: [36, 28] },
   ],
   11: [
     { zoom: 2.6, focus: [48, 58] },
     { zoom: 2.6, focus: [55, 94] },
   ],
   12: [
-    { zoom: 2.6, focus: [72, 40] },
-    { zoom: 2.4, focus: [62, 62] },
+    { zoom: 2.6, focus: [46, 30] },
+    { zoom: 2.8, focus: [14, 14] },
   ],
   13: [
-    { zoom: 2.4, focus: [40, 55] },
-    { zoom: 3, focus: [33, 80] },
+    { zoom: 2.4, focus: [30, 82] },
+    { zoom: 3, focus: [47, 52] },
   ],
 };
 
@@ -330,7 +454,3 @@ export const detailCropsOf = (entry: Photo): readonly Crop[] =>
 
 /** Only when a layout needs one more photo or one of the 20 fails. */
 export const SPARE_PHOTOS: readonly PhotoNumber[] = [21, 22];
-
-/** The photo's page on Unsplash, for the credits. */
-export const unsplashPage = (entry: Photo): `https://${string}` =>
-  `https://unsplash.com/photos/${entry.unsplashId}`;

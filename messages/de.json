@@ -135,9 +135,9 @@
   "ImprintPage": {
     "title": "Impressum",
     "creditsTitle": "Bildnachweis",
-    "creditsIntro": "Die Fotos dieser Website stammen von Unsplash und stehen unter der <license>Unsplash-Lizenz</license>. Wir nennen trotzdem jede Fotografin und jeden Fotografen.",
+    "creditsIntro": "Die Fotos dieser Website stammen von Unsplash und Pexels und stehen unter der <unsplash>Unsplash-Lizenz</unsplash> und der <pexels>Pexels-Lizenz</pexels>. Wir nennen trotzdem jede Fotografin und jeden Fotografen.",
     "creditsBy": "Foto: {name}",
-    "creditsLink": "auf Unsplash"
+    "creditsLink": "auf {source}"
   },
   "PrivacyPage": {
     "title": "Datenschutzerklärung",
@@ -428,10 +428,10 @@
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."
   },
   "Photos": {
-    "10": "Weißer Einbauschrank im Flur vom Boden bis zur Decke mit Griffen aus Eiche und einer offenen Nische aus Eiche für Schuhe und Taschen",
+    "10": "Garderobe im Flur: eine Wand aus senkrechten Holzlamellen mit schwarzen Haken, davor eine gepolsterte Sitzbank mit zwei grauen Schubladen, daneben die Wohnungstür",
     "11": "Weiße zweiflügelige Kassettentür in einem Altbau, davor Fischgrätparkett aus Eiche",
-    "12": "Weiße Bücherwand vom Boden bis zur Decke um einen Durchgang, davor ein Klavier und ein roter Teppich",
-    "13": "Wandhängender Waschtischunterschrank in Weiß mit Fronten aus Eiche vor weißen Fliesen",
+    "12": "Bücherwand aus Eiche vom Boden bis zur Decke mit Fächern in verschiedenen Breiten und roter Rückwand, daneben ein großes Fenster",
+    "13": "Bad mit langem Waschtisch: Schubladenfronten in dunklem Holz unter einer weißen Platte mit zwei Becken, darüber ein großer Spiegel, daneben eine frei stehende Badewanne am Fenster",
     "14": "Weiße Kassettentür mit geschwungenen Füllungen und schwarzem Drücker, halb im Sonnenlicht, halb im Schatten",
     "15": "Untere Ecke eines Schranks aus Eiche mit weißen Fronten auf einem dunklen Holzboden, aus der Nähe",
     "16": "Eine Hand reibt mit einem Tuch Öl in eine Platte aus Eiche, die Maserung glänzt",
@@ -447,9 +447,9 @@
     "04": "Küche mit hohen Fronten aus Eiche, eingebauten Backöfen, einer Wand aus dunklen Holzlamellen und einer Arbeitsplatte aus hellem Marmor",
     "05": "Sideboard aus Eiche mit geriffelten Türen vor einer weißen Wand, darauf eine Lampe und eine Vase",
     "06": "Raumhohe Tür aus senkrechten Holzlamellen, halb geöffnet, in einer Wand aus denselben Lamellen",
-    "07": "Regalwand aus Holz mit offenen Fächern, gebaut um eine Tür und einen Fernseher, in einem Wohnzimmer mit Treppe",
+    "07": "Raumhohe Einbauwand in Schwarz mit offenen Fächern, Böden und Arbeitsplatten aus hellem Holz und einer Schreibtischnische mit einem schwarzen Stuhl in der Mitte",
     "08": "Wohnküche mit grifflosen Fronten aus Eiche, einer Kochinsel mit heller Steinplatte und drei Barhockern",
-    "09": "Niedriger Einbauschrank unter einer Dachschräge mit Fronten in Nussbaum, Weiß und Grau auf Eichenparkett"
+    "09": "Ankleidezimmer unter einer Dachschräge, ganz in Nussbaum: Wandpaneele, lange Schubladenschränke, ein Schminktisch mit Spiegel und Kleiderstangen unter einer Lichtleiste"
   },
   "DevUi": {
     "metaTitle": "UI-Komponenten",

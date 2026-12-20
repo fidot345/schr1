@@ -135,9 +135,9 @@
   "ImprintPage": {
     "title": "Imprint",
     "creditsTitle": "Photo credits",
-    "creditsIntro": "The photographs on this website come from Unsplash and are used under the <license>Unsplash License</license>. We name every photographer all the same.",
+    "creditsIntro": "The photographs on this website come from Unsplash and Pexels and are used under the <unsplash>Unsplash License</unsplash> and the <pexels>Pexels License</pexels>. We name every photographer all the same.",
     "creditsBy": "Photo: {name}",
-    "creditsLink": "on Unsplash"
+    "creditsLink": "on {source}"
   },
   "PrivacyPage": {
     "title": "Privacy policy",
@@ -428,10 +428,10 @@
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
   },
   "Photos": {
-    "10": "White built-in wardrobe in a hallway from floor to ceiling, with oak handles and an open oak niche for shoes and bags",
+    "10": "Hallway wardrobe: a wall of vertical wooden slats with black hooks, an upholstered bench with two grey drawers in front of it, the front door of the flat beside it",
     "11": "White panelled double door in an old building, with oak herringbone parquet in front of it",
-    "12": "White bookcase wall from floor to ceiling around a doorway, with a piano and a red rug in front of it",
-    "13": "Wall-hung vanity unit in white with oak fronts against white tiles",
+    "12": "Oak bookcase wall from floor to ceiling with compartments of different widths and a red back panel, beside a large window",
+    "13": "Bathroom with a long vanity: drawer fronts in dark wood under a white top with two basins, a large mirror above it and a freestanding bathtub at the window beside it",
     "14": "White panelled door with curved panels and a black handle, half in sunlight, half in shadow",
     "15": "Bottom corner of an oak cabinet with white fronts on a dark wooden floor, seen up close",
     "16": "A hand rubs oil into an oak board with a cloth; the grain shines",
@@ -447,9 +447,9 @@
     "04": "Kitchen with tall oak fronts, built-in ovens, a wall of dark wooden slats and a worktop of pale marble",
     "05": "Oak sideboard with fluted doors against a white wall, with a lamp and a vase on it",
     "06": "Floor-to-ceiling door of vertical wooden slats, half open, in a wall of the same slats",
-    "07": "Wooden wall of shelves with open compartments, built around a door and a television, in a living room with a staircase",
+    "07": "Floor-to-ceiling built-in wall in black with open compartments, shelves and worktops in pale wood and a desk niche with a black chair in the middle",
     "08": "Open-plan kitchen with handleless oak fronts, an island with a pale stone top and three bar stools",
-    "09": "Low built-in cupboard under a sloping roof with fronts in walnut, white and grey on oak parquet"
+    "09": "Dressing room under a sloping roof, all in walnut: wall panels, long runs of drawers, a dressing table with a mirror and clothes rails under a strip of light"
   },
   "DevUi": {
     "metaTitle": "UI components",
