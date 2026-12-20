@@ -158,7 +158,7 @@ Johannes Tannrieder — Schreinermeister, Inhaber · Georg Tannrieder — Gründ
 | Админка | `/admin` | — |
 
 #### Главная — блоки сверху вниз
-1. **Шапка.** Логотип, меню (Leistungen, Referenzen, Über uns, Karriere, Kontakt), переключатель DE/EN, кнопка «Projekt anfragen». Если в админке включён отпуск — над шапкой плашка с датами.
+1. **Шапка.** Логотип, кнопка «Projekt anfragen» (на телефоне «Anfrage») и «Menü»; меню открывается на весь экран: Leistungen, Referenzen, Über uns, Karriere, Kontakt, переключатель DE/EN, кнопка заявки, телефон и адрес (решение 15, сессия 79). Если в админке включён отпуск — над шапкой плашка с датами.
 2. **Первый экран.** Большое фото мастерской или готовой кухни. Заголовок «Möbel nach Maß aus unserer Werkstatt in Wendelfing». Строка под ним: «Küchen, Einbauschränke, Türen und Innenausbau – geplant, gebaut und montiert von unserem Team.» Две кнопки: «Projekt anfragen» и «Jobs bei uns».
 3. **«Was wir bauen».** Четыре услуги: фото, название, одна строка, ссылка.
 4. **3D-сцена «Vom Brett zum Schrank».** Шкаф собирается из досок по мере прокрутки. Подробно — в разделе 4.
@@ -168,7 +168,7 @@ Johannes Tannrieder — Schreinermeister, Inhaber · Georg Tannrieder — Gründ
 8. **«Familienbetrieb seit 1989».** Пара абзацев о семье и ссылка «Mehr über uns».
 9. **«Kundenstimmen».** Три коротких отзыва (вымышленные, как и вся фирма).
 10. **Контакты.** Телефон крупно, почта, адрес, часы работы, кнопка заявки.
-11. **Подвал.** Контакты, часы, меню, Impressum, Datenschutz, пометка «Konzeptprojekt».
+11. **Подвал.** Слово TANNRIEDER на всю ширину, страницы крупными ссылками, адрес со строкой «… seit 1989», телефон, почта, часы, крупная ссылка «Projekt anfragen →», Impressum, Datenschutz, пометка «Konzeptprojekt» (решение 15).
 
 #### Услуги и страница услуги
 Список: короткое вступление, четыре услуги крупнее, чем на главной, блок «So läuft Ihr Auftrag», кнопка заявки.
