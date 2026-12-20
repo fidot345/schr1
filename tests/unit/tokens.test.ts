@@ -32,13 +32,15 @@ const COLORS = {
 
 /**
  * The scale of text of the look: size, line height, weight. Display and
- * headings are light (300) and large, and grow with the window without a
- * step; text is 400, buttons and labels 500.
+ * headings are large and grow with the window without a step; display, h1
+ * and h2 are 400 since decision 15 (session 79; 300 before), h2 larger;
+ * the statement and the phone stay light (300); text is 400, buttons and
+ * labels 500.
  */
 const TEXT_SCALE = {
-  display: ["clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem)", "1", "300"],
-  h1: ["clamp(2.5rem, 1.863rem + 2.614vw, 5rem)", "1.05", "300"],
-  h2: ["clamp(2rem, 1.618rem + 1.569vw, 3.5rem)", "1.1", "300"],
+  display: ["clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem)", "1", "400"],
+  h1: ["clamp(2.5rem, 1.863rem + 2.614vw, 5rem)", "1.05", "400"],
+  h2: ["clamp(2.25rem, 1.676rem + 2.353vw, 4.5rem)", "1.05", "400"],
   h3: ["clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem)", "1.25", "400"],
   h4: ["1.25rem", "1.3", "400"],
   statement: ["clamp(1.75rem, 1.24rem + 2.092vw, 3.75rem)", "1.2", "300"],
@@ -129,6 +131,11 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
     for (const step of ["display", "h1", "h2", "h3", "statement"]) {
       expect(declaration(`--text-${step}--letter-spacing`)).toMatch(/^-/);
     }
+    // Decision 15: the headings of the display, h1 and h2 stand closer
+    // than they did at 300 (-0.035, -0.03, -0.025em).
+    expect(declaration("--text-display--letter-spacing")).toBe("-0.045em");
+    expect(declaration("--text-h1--letter-spacing")).toBe("-0.04em");
+    expect(declaration("--text-h2--letter-spacing")).toBe("-0.035em");
     expect(declaration("--text-label--letter-spacing")).toBe("0.01em");
   });
 

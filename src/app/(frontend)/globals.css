@@ -70,25 +70,28 @@
   --color-fehler: #b42318;
   /*
    * Type scale: size, line height, weight and letter spacing per step, all
-   * in Albert Sans. The large steps are light and set tighter; they grow
-   * with the window, from a phone (390px) to a monitor (1920px).
+   * in Albert Sans. The large steps are set tighter; they grow with the
+   * window, from a phone (390px) to a monitor (1920px). Display, h1 and h2
+   * are 400 since decision 15 (session 79; until then 300): denser, so a
+   * large heading never pales on a laptop at 150 %; h2 is larger (32-56 px
+   * before). The inner pages set their h1 in the display size (PageIntro).
    */
   --text-*: initial;
   /* 46px to 120px */
   --text-display: clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem);
   --text-display--line-height: 1;
-  --text-display--font-weight: 300;
-  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 400;
+  --text-display--letter-spacing: -0.045em;
   /* 40px to 80px */
   --text-h1: clamp(2.5rem, 1.863rem + 2.614vw, 5rem);
   --text-h1--line-height: 1.05;
-  --text-h1--font-weight: 300;
-  --text-h1--letter-spacing: -0.03em;
-  /* 32px to 56px */
-  --text-h2: clamp(2rem, 1.618rem + 1.569vw, 3.5rem);
-  --text-h2--line-height: 1.1;
-  --text-h2--font-weight: 300;
-  --text-h2--letter-spacing: -0.025em;
+  --text-h1--font-weight: 400;
+  --text-h1--letter-spacing: -0.04em;
+  /* 36px to 72px */
+  --text-h2: clamp(2.25rem, 1.676rem + 2.353vw, 4.5rem);
+  --text-h2--line-height: 1.05;
+  --text-h2--font-weight: 400;
+  --text-h2--letter-spacing: -0.035em;
   /* 22px to 28px */
   --text-h3: clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem);
   --text-h3--line-height: 1.25;

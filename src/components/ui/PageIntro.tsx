@@ -38,9 +38,10 @@ type PageIntroProps = {
 
 /**
  * The first screen of an inner page in «Werkstatt im Licht» (session 77;
- * decision 15, session 79): light paper under the header, the title large,
- * the lead under it, and right under them the page's photo across the
- * whole width of the window — no frame around it, no text on it. Its shape
+ * decision 15, session 79): light paper under the header, the title in the
+ * display size, the lead under it, and right under them the page's photo
+ * across the whole width of the window — no frame around it, no text on
+ * it. Its shape
  * is fixed for each width (3:2 on a phone, 2:1 from md, 12:5 from xl), so
  * its place is kept before the file comes (CLS 0), and the file is the
  * one for the window's width (sizes 100vw); what stays in the picture is
@@ -82,14 +83,18 @@ export function PageIntro({
             </div>
           ) : null}
           {heading ? (
-            <h1 id={id} data-motion="enter" className="text-h1 text-balance">
+            <h1
+              id={id}
+              data-motion="enter"
+              className="text-display text-balance"
+            >
               {heading}
             </h1>
           ) : (
             <h1
               id={id}
               data-motion="enter-words"
-              className="text-h1 text-balance"
+              className="text-display text-balance"
               {...wordsLabel(title)}
             >
               <Words text={title} />
