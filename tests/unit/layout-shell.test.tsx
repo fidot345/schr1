@@ -85,6 +85,8 @@ vi.mock("@/i18n/navigation", async () => ({
 
 vi.mock("next/navigation", () => ({
   useParams: () => route.params,
+  // The address in the browser (SiteMenu closes on a new one).
+  usePathname: () => route.pathname,
   notFound: () => {
     throw new Error("NEXT_HTTP_ERROR_FALLBACK;404");
   },
@@ -233,7 +235,10 @@ describe("Header", () => {
     expect(menu).toMatch(/^<div /);
     expect(menu).toContain('popover="auto"');
     expect(menu).toContain('role="dialog"');
-    expect(menu).toContain('aria-modal="true"');
+    // Modal only once the script keeps the focus inside (review of
+    // session 79): without it the popover is not modal.
+    expect(menu).not.toContain("aria-modal");
+    expect(menu).not.toContain("data-open");
     expect(menu).toContain('aria-label="Menü"');
     // On Tannengrün at every width, whatever the bar behind it looks like.
     expect(classesOf(menu)).toEqual(
@@ -522,7 +527,7 @@ describe("Footer", () => {
       expect.arrayContaining([
         "footer-word",
         "whitespace-nowrap",
-        "overflow-clip",
+        "overflow-x-clip",
         "uppercase",
         "text-papier",
       ]),

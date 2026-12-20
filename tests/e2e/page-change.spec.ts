@@ -207,6 +207,11 @@ test.describe("with reduced motion", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(watchTransitions);
     await followCard(page, "/referenzen", "/referenzen/wohnkueche-in-eiche");
+    // The transition is there, and nothing of it moves.
+    await expect
+      .poll(() => page.evaluate(() => window.transitionsStarted))
+      .toBe(1);
+    await expect.poll(async () => (await transitionsOf(page)).length).toBe(1);
     const all = (await transitionsOf(page)).flat();
     for (const item of all) {
       expect(item.end, item.pseudo).toBe(0);

@@ -151,9 +151,13 @@ describe("pages without saved settings", () => {
     );
 
     expect(html).toContain(">Kontakt</h2>");
+    // Since decision 15 the postal address stands in <address> and the
+    // phone and the e-mail are large links under it: without an address no
+    // empty <address>, without a phone no tel: link.
     expect(html).toMatch(
-      /<address[^>]*><a href="mailto:info@tannrieder\.example"[^>]*>info@tannrieder\.example<\/a><\/address>/,
+      /<a href="mailto:info@tannrieder\.example"[^>]*>info@tannrieder\.example<\/a>/,
     );
+    expect(html).not.toContain("<address");
     expect(html).not.toContain("tel:");
   });
 

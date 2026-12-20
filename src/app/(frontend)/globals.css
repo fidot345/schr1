@@ -205,6 +205,20 @@
   /* 24px */
   --motion-shift: 1.5rem;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /*
+   * A change of page (decision 15): the page that leaves fades out in
+   * --motion-page-out, the new one comes in --motion-page-in after
+   * --motion-page-pause, the photo of a card lands in --motion-morph
+   * (src/lib/view-transitions.ts, MORPH_MS, keeps the same number), its
+   * pictures cross over in --motion-morph-fade. The menu comes and goes in
+   * --motion-menu.
+   */
+  --motion-page-out: 150ms;
+  --motion-page-in: 250ms;
+  --motion-page-pause: 100ms;
+  --motion-morph: 400ms;
+  --motion-morph-fade: 200ms;
+  --motion-menu: 200ms;
 }
 
 /*
@@ -621,6 +635,7 @@
    * with reduced motion; at rest it is opaque.
    */
   .site-menu {
+    position: fixed;
     inset: 0;
     width: 100%;
     height: 100dvh;
@@ -633,6 +648,24 @@
     overscroll-behavior: contain;
     color: var(--color-papier);
     background-color: var(--color-tannengruen);
+    /* Over the page as it changes, when a link of the menu closes it. */
+    view-transition-name: site-menu;
+  }
+
+  /*
+   * A browser without the Popover API (Safari before 17, Firefox before
+   * 125) neither hides nor opens it: the script of SiteMenu opens it with
+   * data-open, over the header (z-index 40).
+   */
+  @supports not selector(:popover-open) {
+    .site-menu {
+      display: none;
+      z-index: 50;
+    }
+
+    .site-menu[data-open] {
+      display: block;
+    }
   }
 
   /*
@@ -647,9 +680,9 @@
   @media (prefers-reduced-motion: no-preference) {
     .site-menu {
       transition:
-        opacity 200ms ease-out,
-        display 200ms allow-discrete,
-        overlay 200ms allow-discrete;
+        opacity var(--motion-menu) ease-out,
+        display var(--motion-menu) allow-discrete,
+        overlay var(--motion-menu) allow-discrete;
     }
 
     .site-menu:not(:popover-open) {
@@ -1248,8 +1281,10 @@
  * Changes of page (decision 15, session 79; src/lib/view-transitions.ts).
  * When a link of the site changes the page, the page that leaves fades out
  * in 150 ms and the new one rises in by 12 px and fades in, 250 ms after a
- * pause of 100 ms (PageChange); the header, the footer and the ground cross
- * over in 250 ms. A photo that flows from its card into its page
+ * pause of 100 ms (PageChange); the footer and the ground cross over in
+ * 250 ms. The header and the phone bar stand above it all, in their new
+ * state at once (they never move, AGENTS.md rule 13), and a menu that a
+ * link has just closed fades out above them. A photo that flows from its card into its page
  * (SharedPhoto) moves and grows by a transform in 400 ms, from the card's
  * top left corner; the card's picture gives way to the large one in the
  * first 200 ms, neither of them stretched. Only opacity and transform, nothing longer than 400 ms; with
@@ -1263,19 +1298,46 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 250ms;
+  animation-duration: var(--motion-page-in);
 }
 
 ::view-transition-old(.page-out) {
-  animation: 150ms ease-in both page-out;
+  animation: var(--motion-page-out) ease-in both page-out;
 }
 
 ::view-transition-new(.page-in) {
-  animation: 250ms var(--motion-ease) 100ms both page-in;
+  animation: var(--motion-page-in) var(--motion-ease) var(--motion-page-pause)
+    both page-in;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(site-bar) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(site-bar) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(site-bar) {
+  animation: none;
+}
+
+::view-transition-group(site-menu) {
+  z-index: 20;
+  animation: none;
+}
+
+::view-transition-old(site-menu) {
+  animation: var(--motion-page-out) ease-in both page-out;
 }
 
 ::view-transition-group(.photo-morph) {
-  animation-duration: 400ms;
+  z-index: 5;
+  animation-duration: var(--motion-morph);
   transform-origin: 0 0;
 }
 
@@ -1287,7 +1349,7 @@
  */
 ::view-transition-old(.photo-morph),
 ::view-transition-new(.photo-morph) {
-  animation-duration: 200ms;
+  animation-duration: var(--motion-morph-fade);
 }
 
 ::view-transition-new(.photo-morph) {
@@ -1310,7 +1372,8 @@
 
 /*
  * With reduced motion no change of page moves: :root makes these win over
- * the named rules above (a pseudo-element of any name counts for nothing).
+ * the named rules above (a pseudo-element with a name counts as much as a
+ * type, one with * for nothing; :root adds a class's worth).
  */
 @media (prefers-reduced-motion: reduce) {
   :root::view-transition-group(*),

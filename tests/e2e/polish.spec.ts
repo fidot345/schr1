@@ -291,6 +291,12 @@ test("the band «Erzählen Sie uns von Ihrem Projekt» is gone, its ways on stan
       .getByRole("region", { name: "Das Team" })
       .getByRole("link", { name: "Offene Stellen ansehen" }),
   ).toHaveAttribute("href", "/karriere");
+  await page.goto("/leistungen/kuechen");
+  await expect(
+    page
+      .getByRole("region", { name: "Auf einen Blick" })
+      .getByRole("link", { name: "Alle Leistungen ansehen" }),
+  ).toHaveAttribute("href", "/leistungen");
 });
 
 test.describe("one stroke on the home page", () => {

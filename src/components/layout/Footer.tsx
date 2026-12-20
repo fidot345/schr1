@@ -56,7 +56,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
         {company.logoWord ? (
           <p
             translate="no"
-            className="footer-word overflow-clip whitespace-nowrap text-papier uppercase"
+            className="footer-word overflow-x-clip whitespace-nowrap text-papier uppercase"
           >
             {company.logoWord}
           </p>

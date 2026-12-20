@@ -10,10 +10,14 @@
  * alone).
  */
 
-/** How long the photo of a card takes to land in its page, in ms. */
+/**
+ * How long the photo of a card takes to land in its page, in ms: the
+ * token --motion-morph of globals.css (tests/unit/view-transitions.test.ts
+ * holds them equal).
+ */
 export const MORPH_MS = 400;
 
-/** The curve of the morph: fast away, slowing down towards its end. */
+/** The curve of the morph, --motion-ease: fast away, slowing down towards its end. */
 export const MORPH_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /** The name a project's photo carries from its card to its page. */

@@ -453,6 +453,64 @@ for (const { name, width, height } of [
   });
 }
 
+test.describe("the menu and the history", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("the back button closes it, also between two projects", async ({
+    page,
+  }) => {
+    // Review of session 79: the route stays /referenzen/[slug], the
+    // address changes; the menu closed only on a new route.
+    await page.goto("/referenzen/wohnkueche-in-eiche");
+    await page
+      .getByRole("region", { name: "Weitere Referenzen" })
+      .getByRole("listitem")
+      .getByRole("link")
+      .last()
+      .click();
+    await page.waitForURL(
+      (url) => !url.pathname.endsWith("wohnkueche-in-eiche"),
+    );
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: "Menü", exact: true })
+      .click();
+    const menu = page.getByRole("dialog", { name: "Menü" });
+    await expect(menu).toBeVisible();
+
+    await page.goBack();
+    await page.waitForURL("**/referenzen/wohnkueche-in-eiche");
+    await expect(menu).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+      .toBe("");
+  });
+
+  test("a menu opened before the script came stays open", async ({ page }) => {
+    // The page's scripts come late, as on a slow phone: "Menü" works
+    // before them (a popover), and they must not close it.
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto("/impressum", { waitUntil: "commit" });
+    const button = page
+      .getByRole("banner")
+      .getByRole("button", { name: "Menü", exact: true });
+    await button.click();
+    const menu = page.getByRole("dialog", { name: "Menü" });
+    await expect(menu).toBeVisible();
+    // The script has come: "Menü" says aria-expanded.
+    await expect(button).toHaveAttribute("aria-expanded", "true", {
+      timeout: 15_000,
+    });
+    await expect(menu).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.style.overflow),
+    ).toBe("hidden");
+  });
+});
+
 test.describe("the menu without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

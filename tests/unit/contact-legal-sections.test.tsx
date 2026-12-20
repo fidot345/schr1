@@ -108,7 +108,8 @@ describe("ContactDetails", () => {
     const html = render(<ContactDetails {...CONTACT} />);
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "kontakt-titel")).toContain("text-h1");
+    // The display size since decision 15 (session 79).
+    expect(tagWithId(html, "kontakt-titel")).toContain("text-display");
     expect(html).toContain('aria-labelledby="kontakt-titel"');
     expect(headingOf(html, "kontakt-titel")).toBe("Kontakt");
     // The windows of a workshop beside it (photo 20, by block), first.
@@ -180,7 +181,7 @@ describe("LegalPage", () => {
     );
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "impressum-titel")).toContain("text-h1");
+    expect(tagWithId(html, "impressum-titel")).toContain("text-display");
     expect(html).toContain('aria-labelledby="impressum-titel"');
     expect(html).toMatch(/<h2 class="[^"]*text-h3[^"]*">Konzeptprojekt<\/h2>/);
     expect(html).toMatch(/<h3 class="[^"]*text-h4[^"]*">Kleiner<\/h3>/);
@@ -261,7 +262,7 @@ describe("PageNotFound", () => {
     const html = render(<PageNotFound />);
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "nicht-gefunden-titel")).toContain("text-h1");
+    expect(tagWithId(html, "nicht-gefunden-titel")).toContain("text-display");
     expect(headingOf(html, "nicht-gefunden-titel")).toBe(
       "Seite nicht gefunden",
     );

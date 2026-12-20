@@ -16,6 +16,13 @@ import {
 
 const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
 
+/** A token of @theme in ms: --motion-page-out → 150. */
+const ms = (name: string): number => {
+  const match = css.match(new RegExp(`--${name}: (\\d+)ms;`));
+  if (!match) throw new Error(`No token --${name}`);
+  return Number(match[1]);
+};
+
 /** The group of a shared photo, with the browser's own morph running. */
 const groupOf = (
   from: Record<string, string> | null,
@@ -103,11 +110,38 @@ describe("the morph of a photo, by transform alone", () => {
   });
 });
 
+describe("the header, the phone bar and the menu in a change of page", () => {
+  it("stand above the changing page, in their new state at once; a menu just closed fades out above them", () => {
+    // Review of session 79: in the picture of the whole page they lay under
+    // the page that left, which covered them for 150 ms.
+    const header = readFileSync("src/components/layout/HeaderBar.tsx", "utf8");
+    const bar = readFileSync(
+      "src/components/layout/MobileActionBar.tsx",
+      "utf8",
+    );
+    expect(header).toContain("[view-transition-name:site-header]");
+    expect(bar).toContain("[view-transition-name:site-bar]");
+    expect(css).toMatch(/\.site-menu \{[^}]*view-transition-name: site-menu;/);
+    expect(css).toMatch(
+      /::view-transition-group\(site-header\),\s*::view-transition-group\(site-bar\) \{\s*z-index: 10;\s*animation: none;/,
+    );
+    expect(css).toMatch(
+      /::view-transition-old\(site-header\),\s*::view-transition-old\(site-bar\) \{\s*display: none;/,
+    );
+    expect(css).toMatch(
+      /::view-transition-group\(site-menu\) \{\s*z-index: 20;/,
+    );
+  });
+
+  it("has a menu for a browser without the Popover API: hidden, and open by the script's data-open", () => {
+    expect(css).toMatch(
+      /@supports not selector\(:popover-open\) \{\s*\.site-menu \{\s*display: none;\s*z-index: 50;\s*\}\s*\.site-menu\[data-open\] \{\s*display: block;/,
+    );
+  });
+});
+
 describe("the rules of a change of page (globals.css)", () => {
   const block = css.slice(css.indexOf("::view-transition {"));
-  const durations = [...block.matchAll(/(\d+)ms/g)].map((match) =>
-    Number(match[1]),
-  );
 
   it("move nothing but opacity and translate, and none of them longer than 400 ms", () => {
     for (const name of ["page-out", "page-in"]) {
@@ -122,7 +156,25 @@ describe("the rules of a change of page (globals.css)", () => {
       }
     }
     expect(block).not.toMatch(/clip-path/);
-    expect(Math.max(...durations)).toBeLessThanOrEqual(400);
+    // The settings are tokens (AGENTS.md rule 13), none longer than 400 ms,
+    // the new page in with its pause included; the morph of the code is the
+    // token's.
+    expect(block).not.toMatch(/\d+ms/);
+    for (const name of [
+      "motion-page-out",
+      "motion-page-in",
+      "motion-morph",
+      "motion-morph-fade",
+      "motion-menu",
+    ]) {
+      expect(ms(name), name).toBeLessThanOrEqual(400);
+    }
+    expect(ms("motion-page-pause") + ms("motion-page-in")).toBeLessThanOrEqual(
+      400,
+    );
+    expect(ms("motion-morph")).toBe(MORPH_MS);
+    expect(ms("motion-menu")).toBeGreaterThanOrEqual(150);
+    expect(ms("motion-menu")).toBeLessThanOrEqual(300);
   });
 
   it("let the mouse through, and stand still with reduced motion", () => {
@@ -140,7 +192,7 @@ describe("the rules of a change of page (globals.css)", () => {
       /::view-transition-new\(\.photo-morph\) \{[^}]*object-fit: cover;/,
     );
     expect(block).toMatch(
-      /::view-transition-old\(\.photo-morph\),\s*::view-transition-new\(\.photo-morph\) \{\s*animation-duration: 200ms;/,
+      /::view-transition-old\(\.photo-morph\),\s*::view-transition-new\(\.photo-morph\) \{\s*animation-duration: var\(--motion-morph-fade\);/,
     );
     // The old picture is not cut to the frame it flies in.
     expect(block).not.toMatch(/::view-transition-image-pair\(\.photo-morph\)/);
