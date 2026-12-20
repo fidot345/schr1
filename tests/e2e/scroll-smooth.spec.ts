@@ -9,12 +9,17 @@ import { expect, type Page, test } from "./support/test";
  *   a few pages (each page transition would add work to every frame);
  * - frames the page itself misses while the home page scrolls.
  *
- * And what a hold on hover must not cost, now that there is none: until
- * session 78 a clear sheet lay over the content while the wheel moved the
- * page (the former src/lib/glide.ts). It brought nothing measurable and could eat a
- * click or a hover (decision 13), so it went. Nothing lies over the
- * content on the way, a click right after the wheel reaches its link, and
- * hover follows the mouse once the page stands.
+ * - hover under a mouse at rest while the wheel glides the page: the
+ *   browser asks again what lies under the mouse, and every link that
+ *   slides past costs frames. A clear sheet keeps the moving content out of
+ *   the mouse's reach while the page glides (src/lib/glide.ts; gone in
+ *   session 78, back in session 79 by decision 14).
+ *
+ * And what the sheet must not cost: nothing but the sheet lies over the
+ * content, and only while the wheel carries the page; a click right after
+ * the wheel reaches its link (the sheet of session 77 took that press: it
+ * came with the notch, now it comes once the page glides); hover follows
+ * the mouse once the page stands.
  *
  * The frames on the display need a real window and the graphics card:
  * scripts/measure-scroll.mjs measures them. Here the browser is headless,
@@ -235,14 +240,16 @@ const linkAt = (page: Page, point: { x: number; y: number }) =>
     point,
   );
 
-test("nothing lies over the content while the wheel moves the page", async ({
+/** How long the sheet may stay after the last scroll: STILL and two frames. */
+const SHEET_AFTER_SCROLL = 150 + 2 * 17;
+
+test("nothing but the sheet lies over the content, and only while the wheel carries the page", async ({
   page,
 }) => {
-  // Until session 78 a clear sheet came over main and the footer with
-  // every turn of the wheel, so no link under a mouse at rest was hovered
-  // on the way (the former src/lib/glide.ts). It brought nothing measurable and could
-  // eat a click or a hover (decision 13): it is gone, and so is the older
-  // hold that took pointer-events from main.
+  // The clear sheet of src/lib/glide.ts (decision 14) is the one thing
+  // that may lie over main and the footer, and only while the wheel
+  // carries the page; at rest nothing does. The older hold that took
+  // pointer-events from main is gone for good (session 77).
   await page.goto("/referenzen");
   await page.waitForLoadState("networkidle");
   const mouse = middleOf(page);
@@ -250,38 +257,119 @@ test("nothing lies over the content while the wheel moves the page", async ({
   await page.waitForTimeout(400);
 
   // Every frame from the first notch until well after the page stands.
+  type Frame = { at: number; under: string; sheet: boolean };
   const watched = page.evaluate(
     ({ x, y }) =>
-      new Promise<{ frames: number; over: string[] }>((resolve) => {
-        const over: string[] = [];
-        let frames = 0;
-        const start = performance.now();
-        const look = () => {
-          frames += 1;
-          const under = document.elementFromPoint(x, y);
-          if (!under?.closest("main, footer")) {
-            over.push(under ? under.tagName.toLowerCase() : "nothing");
-          }
-          for (const part of document.querySelectorAll("main, footer")) {
-            if (getComputedStyle(part).pointerEvents === "none") {
-              over.push(`${part.tagName.toLowerCase()} without the mouse`);
+      new Promise<{ frames: Frame[]; scrolls: number[]; lost: string[] }>(
+        (resolve) => {
+          const frames: Frame[] = [];
+          const scrolls: number[] = [];
+          const lost: string[] = [];
+          addEventListener("scroll", () => scrolls.push(performance.now()), {
+            passive: true,
+          });
+          const start = performance.now();
+          const look = (at: number) => {
+            const under = document.elementFromPoint(x, y);
+            frames.push({
+              at,
+              under: under?.closest("main, footer")
+                ? "content"
+                : under
+                  ? under.tagName.toLowerCase()
+                  : "nothing",
+              sheet: document.documentElement.hasAttribute("data-gliding"),
+            });
+            for (const part of document.querySelectorAll("main, footer")) {
+              if (getComputedStyle(part).pointerEvents === "none") {
+                lost.push(`${part.tagName.toLowerCase()} without the mouse`);
+              }
             }
-          }
-          if (performance.now() - start < 1500) requestAnimationFrame(look);
-          else resolve({ frames, over });
-        };
-        requestAnimationFrame(look);
-      }),
+            if (performance.now() - start < 1500) requestAnimationFrame(look);
+            else resolve({ frames, scrolls, lost });
+          };
+          requestAnimationFrame(look);
+        },
+      ),
     mouse,
   );
   for (let notch = 0; notch < 4; notch += 1) {
     await page.mouse.wheel(0, 150);
     await page.waitForTimeout(60);
   }
-  const { frames, over } = await watched;
-  expect(frames, "frames watched").toBeGreaterThan(30);
-  expect(over, "what the mouse met instead of the content").toEqual([]);
+  const { frames, scrolls, lost } = await watched;
+  expect(frames.length, "frames watched").toBeGreaterThan(30);
+  expect(lost, "main or the footer out of the mouse's reach").toEqual([]);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+
+  const over = frames.filter((frame) => frame.under !== "content");
+  // What lay over the content was the sheet (<body>'s ::after), nothing else.
+  expect(
+    over.filter((frame) => frame.under !== "body" || !frame.sheet),
+    "something other than the sheet over the content",
+  ).toEqual([]);
+  // And only while the wheel carried the page: from its first scroll until
+  // it stood.
+  const late = over.filter((frame) => {
+    const before = scrolls.filter((at) => at <= frame.at);
+    const last = before.at(-1);
+    return last === undefined || frame.at - last > SHEET_AFTER_SCROLL;
+  });
+  expect(late, "the sheet while the page stood").toEqual([]);
+  // At rest nothing lies over the page.
+  const rest = frames.at(-1);
+  expect(rest?.under, "under the mouse at rest").toBe("content");
+  expect(rest?.sheet, "the sheet at rest").toBe(false);
+});
+
+test("the sheet keeps the content out of the mouse's reach while the wheel carries the page", async ({
+  page,
+}) => {
+  // A series of notches: headless Chromium carries out each at once, the
+  // second one moves the page in a later frame, as a glide does.
+  await page.goto("/referenzen");
+  await page.waitForLoadState("networkidle");
+  const mouse = middleOf(page);
+  await page.mouse.move(mouse.x, mouse.y);
+  await page.waitForTimeout(400);
+  const sheet = () =>
+    page.evaluate(() => document.documentElement.hasAttribute("data-gliding"));
+  const sheetSoon = () =>
+    page.waitForFunction(
+      () => document.documentElement.hasAttribute("data-gliding"),
+      null,
+      { polling: "raf", timeout: 2000 },
+    );
+  const series = async () => {
+    for (let notch = 0; notch < 3; notch += 1) {
+      await page.mouse.wheel(0, 120);
+      await page.waitForTimeout(50);
+    }
+  };
+  expect(await sheet()).toBe(false);
+
+  const watching = sheetSoon();
+  await series();
+  await watching;
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest("main, footer") === null,
+      mouse,
+    ),
+    "the mouse meets the sheet, not the content",
+  ).toBe(true);
+
+  // A real move of the mouse lifts it at once.
+  await page.mouse.move(mouse.x + 3, mouse.y);
+  expect(await sheet()).toBe(false);
+
+  // And the page coming to rest does, without the mouse.
+  await page.waitForTimeout(400);
+  const again = sheetSoon();
+  await series();
+  await again;
+  await expect.poll(sheet, { timeout: 2000 }).toBe(false);
 });
 
 test("a click right after the wheel goes to the link under the mouse", async ({

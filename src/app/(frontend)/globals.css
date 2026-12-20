@@ -359,6 +359,26 @@
   [data-sticky-bar] [id] {
     scroll-margin: 0;
   }
+
+  /*
+   * While the wheel glides the page under a mouse at rest (src/lib/glide.ts),
+   * the content that moves is out of the mouse's reach: a clear sheet lies
+   * over it, so nothing there is hovered. The header (z-index 40) and the
+   * phone bar (30) lie above the sheet and stay as they are. A press on the
+   * sheet lands on <body>, and the hold passes its click on. One element
+   * comes and goes: until session 77 the whole of main and footer took
+   * pointer-events: none, which the browser worked out anew for every
+   * element of the page at the start and the end of each turn of the
+   * wheel, and under the browser's own scroll that cost more jerks than
+   * the hover it saved (scripts/measure-wheel.mjs, /leistungen). Gone in
+   * session 78, back in session 79 (decision 14).
+   */
+  html[data-gliding] body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+  }
 }
 
 /*

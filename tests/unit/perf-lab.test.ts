@@ -66,8 +66,14 @@ describe("the choice in the address", () => {
     expect(readLab("?lab=lenis-off.lenis-soft.lenis-toString")).toEqual(
       LAB_DEFAULTS,
     );
-    // So is the hold on hover (session 78, decision 13).
-    expect(readLab("?lab=hover-off")).toEqual(LAB_DEFAULTS);
+  });
+
+  it("switches the hold on hover off again (session 79, decision 14)", () => {
+    expect(readLab("?lab=hover-off")).toEqual({
+      ...LAB_DEFAULTS,
+      hover: false,
+    });
+    expect(writeLab({ ...LAB_DEFAULTS, hover: false })).toBe("hover-off");
   });
 });
 

@@ -19,7 +19,7 @@ const RULES = {
 } as const;
 
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
-const FLAGS = ["reveal", "layers"] as const;
+const FLAGS = ["reveal", "hover", "layers"] as const;
 
 /** The address of this page with `choice` in it. */
 function addressOf(choice: LabChoice): string {

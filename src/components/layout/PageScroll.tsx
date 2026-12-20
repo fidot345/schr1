@@ -13,6 +13,8 @@ import {
   jumpWhenShown,
   watchLinkClicks,
 } from "@/lib/anchor-links";
+import { clickAgain, holdHoverWhileGliding } from "@/lib/glide";
+import { labChoice } from "@/lib/perf-lab";
 
 type PageScrollProps = {
   children: ReactNode;
@@ -30,11 +32,27 @@ type PageScrollProps = {
  * its address, also when that address is open already, as a plain anchor
  * does (jumpWhenShown). A plain anchor ("#id") is the browser's own jump.
  *
- * Nothing holds hover back while the wheel moves the page: the clear sheet
- * that did so until session 78 brought nothing measurable and could eat a
- * click (decision 13); the browser hovers as it does on any page.
+ * While the wheel glides the page, a mouse that stands still hovers nothing
+ * in the moving content (src/lib/glide.ts; gone in session 78, back in
+ * session 79 by decision 14).
  */
 export function PageScroll({ children }: PageScrollProps) {
+  useEffect(() => {
+    // The lab's switch (a local build with PERF_LAB=true) can take it away.
+    if (!labChoice().hover) return;
+    return holdHoverWhileGliding({
+      root: document.documentElement,
+      target: window,
+      now: () => performance.now(),
+      later: (run, ms) => {
+        const id = window.setTimeout(run, ms);
+        return () => window.clearTimeout(id);
+      },
+      elementAt: (x, y) => document.elementFromPoint(x, y),
+      passOn: clickAgain,
+    });
+  }, []);
+
   useEffect(() => {
     let cancelJump = () => {};
     const stopWatching = watchLinkClicks((href, to) => {

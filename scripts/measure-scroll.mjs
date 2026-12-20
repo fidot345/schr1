@@ -5,7 +5,7 @@
  *
  *   node scripts/measure-scroll.mjs http://localhost:3200 [--pages=/,/referenzen]
  *     [--phases=burst,steady] [--slow=4] [--trace=<folder>] [--out=<file>]
- *     [--off=lenis,reveal,prefetch,photos,fonts,webgl,motion]
+ *     [--off=lenis,reveal,prefetch,photos,fonts,webgl,motion,glide]
  *     (Lenis left in session 77: --off=lenis changes nothing any more)
  *     [--label=<text>] [--window=1280x800]
  *
@@ -179,6 +179,14 @@ function switchOff(parts) {
     for (const type of ["mouseover", "mouseout", "pointerover", "pointerout"]) {
       window.addEventListener(type, (event) => event.stopPropagation(), true);
     }
+  }
+  // The hold on hover while the wheel glides the page (src/lib/glide.ts).
+  if (parts.includes("glide")) {
+    const set = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+      if (name === "data-gliding") return;
+      set.call(this, name, value);
+    };
   }
   // A link without href is no link to the browser: under the mouse it
   // shows no address at the bottom of the window. Its :hover rules stay.

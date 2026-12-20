@@ -32,7 +32,7 @@ test("an address with a choice of the lab leaves the site as it is", async ({
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.goto("/?lab=reveal-off.layers-off.scene-off");
+  await page.goto("/?lab=reveal-off.hover-off.layers-off.scene-off");
 
   await expect(page.locator(`[${PANEL}]`)).toHaveCount(0);
   // The blocks below the first screen wait to appear.
