@@ -18,9 +18,16 @@ export type ProcessContent = {
 
 /**
  * "So läuft Ihr Auftrag" as the dark band of the workshop: the title with
- * how long it takes, the wall of tools across the whole window (photo 18),
- * then the steps in a row, each a number with a dimension line, a title
- * and a line of text, and under a thin line the request button.
+ * how long it takes, the wall of tools across the window (photo 18), then
+ * the steps in a row, each a number with a dimension line, a title and a
+ * line of text, and under a thin line the request button.
+ *
+ * From md a line of text stands upright along the left edge of the photo,
+ * read from the bottom up, «GEBAUT IN WENDELFING», under a thin line of the
+ * frame that runs up the photo (decision 15, session 79): in the margin of
+ * the page, so the photo starts after it and no word lies on the photo. It
+ * stands still. On a phone the margin is too narrow for it, and the photo
+ * takes the whole window as before.
  */
 export function Process({ steps, note }: ProcessContent) {
   const t = useTranslations("HomePage");
@@ -38,13 +45,24 @@ export function Process({ steps, note }: ProcessContent) {
           reveal
         />
       </Container>
-      <Photo
-        photo={blockPhoto("homeProcess")}
-        sizes="100vw"
-        className="mt-10 h-80 sm:h-112 md:mt-16 lg:h-160 xl:mt-20 2xl:h-184"
-        opens
-        dark
-      />
+      <div className="mt-10 md:mt-16 md:grid md:grid-cols-[var(--spacing-gutter)_minmax(0,1fr)] xl:mt-20">
+        <div
+          data-process-mark=""
+          className="flex flex-col items-center gap-4 pb-1 max-md:hidden"
+        >
+          <span aria-hidden="true" className="w-px flex-1 bg-feldrand-nacht" />
+          <p className="text-upright text-label tracking-[0.2em] text-stein uppercase">
+            {tProcess("mark")}
+          </p>
+        </div>
+        <Photo
+          photo={blockPhoto("homeProcess")}
+          sizes="(min-width: 48rem) 96vw, 100vw"
+          className="h-80 sm:h-112 lg:h-160 2xl:h-184"
+          opens
+          dark
+        />
+      </div>
       <Container>
         <ol
           data-motion="stagger"

@@ -42,7 +42,8 @@
     "hours": "{hours}"
   },
   "Process": {
-    "title": "How your project works"
+    "title": "How your project works",
+    "mark": "Built in Wendelfing"
   },
   "ProjectCard": {
     "meta": "{objectType}, {year}"

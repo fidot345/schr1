@@ -42,7 +42,8 @@
     "hours": "{hours} Uhr"
   },
   "Process": {
-    "title": "So läuft Ihr Auftrag"
+    "title": "So läuft Ihr Auftrag",
+    "mark": "Gebaut in Wendelfing"
   },
   "ProjectCard": {
     "meta": "{objectType}, {year}"

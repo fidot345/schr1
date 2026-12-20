@@ -826,8 +826,29 @@ describe("Process", () => {
   it("shows the wall of tools across the window, on a dark ground", () => {
     expect(photos(html)).toEqual([18]);
     expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["18"]);
-    expect(images(html)[0]).toContain('sizes="100vw"');
+    // From md the margin of the page beside it holds the mark (decision 15).
+    expect(images(html)[0]).toContain('sizes="(min-width: 48rem) 96vw, 100vw"');
     expect(html).toMatch(/data-motion="open"[^>]*data-photo="18"/);
+  });
+
+  it("has GEBAUT IN WENDELFING upright along the photo, under a thin line, from md, standing still", () => {
+    // Decision 15 (session 79): a line of text in the margin beside the
+    // photo, read from the bottom up, no word on the photo; the text from
+    // the messages, the capitals from the CSS.
+    const mark = html.match(/<div data-process-mark=""[^>]*>/)?.[0] ?? "";
+    expect(classesOf(mark)).toContain("max-md:hidden");
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="w-px flex-1 bg-feldrand-nacht"><\/span><p class="[^"]*text-upright[^"]*uppercase[^"]*">Gebaut in Wendelfing<\/p>/,
+    );
+    expect(html.indexOf("data-process-mark")).toBeLessThan(
+      html.indexOf('data-photo="18"'),
+    );
+    expect(mark).not.toContain("data-motion");
+    expect(en.Process.mark).toBe("Built in Wendelfing");
+    const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
+    expect(css).toMatch(
+      /@utility text-upright \{\s*writing-mode: vertical-rl;\s*rotate: 180deg;\s*\}/,
+    );
   });
 
   it("lists four steps, each a number with a dimension line, an h3 and a text", () => {

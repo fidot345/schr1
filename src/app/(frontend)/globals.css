@@ -460,6 +460,16 @@
 }
 
 /*
+ * A line of text along an edge, read from the bottom up (the mark beside
+ * the photo of the home page's dark band, decision 15). It stands still:
+ * the turn is its shape, not a motion.
+ */
+@utility text-upright {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+/*
  * The company's word across the footer (decision 15, session 79): its size
  * a share of the footer's width (cqi of the @container around it), so
  * TANNRIEDER fills the row at every width. Set once by the width, it does
