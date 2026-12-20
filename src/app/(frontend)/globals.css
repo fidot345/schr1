@@ -622,7 +622,8 @@
    */
   .site-menu {
     inset: 0;
-    width: 100%;
+    /* The whole window, the gutter of the page's scrollbar included. */
+    width: 100vw;
     height: 100dvh;
     max-width: none;
     max-height: none;
