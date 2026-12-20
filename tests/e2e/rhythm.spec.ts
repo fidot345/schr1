@@ -156,7 +156,7 @@ test.describe("the rhythm at 1440 px", () => {
     });
   }
 
-  test("the footer uses both halves of the row: the pages on the left, the contact and the request on the right", async ({
+  test("the footer uses the whole row: the pages on the left, the contact and the request in the columns beside them", async ({
     page,
   }) => {
     // Until session 79 the band «Erzählen Sie uns von Ihrem Projekt» at the
@@ -172,9 +172,12 @@ test.describe("the rhythm at 1440 px", () => {
       .boundingBox();
     const contact = await footer.getByText("85999 Wendelfing").boundingBox();
 
-    expect(pages?.x).toBeLessThan(DESKTOP.width / 2);
-    expect(request?.x).toBeGreaterThan(DESKTOP.width / 2);
-    expect(contact?.x).toBeGreaterThan(DESKTOP.width / 2);
+    // Five columns of twelve for the pages, seven for the rest.
+    const pagesEnd = (pages?.x ?? 0) + (pages?.width ?? 0);
+    expect(pages?.x).toBeLessThan(DESKTOP.width / 4);
+    expect(contact?.x).toBeGreaterThan(pagesEnd);
+    expect(request?.x).toBeGreaterThan(pagesEnd);
+    expect(contact?.x).toBeGreaterThan(DESKTOP.width * 0.4);
   });
 });
 
