@@ -74,29 +74,40 @@
   --color-moos: #ece8df;
   --color-fehler: #b42318;
   /*
-   * Type scale: size, line height, weight and letter spacing per step, all
-   * in Albert Sans. The large steps are set tighter; they grow with the
-   * window, from a phone (390px) to a monitor (1920px). Display, h1 and h2
-   * are 400 since decision 15 (session 79; until then 300): denser, so a
-   * large heading never pales on a laptop at 150 %; h2 is larger (32-56 px
-   * before). The inner pages set their h1 in the display size (PageIntro).
+   * Type scale: size, line height, weight and letter spacing per step. The
+   * three large steps — display, h1 and h2 — are Big Shoulders in capitals
+   * at weight 800 and optical size 72 since decision 16 (session 80; Albert
+   * Sans 400 until then): the rule after the base layer gives them the
+   * font, the capitals and the optical size. Everything from h3 down is
+   * Albert Sans. The large steps grow with the window, from a phone (390px)
+   * to a monitor (1920px), by the window's width alone.
+   *
+   * Display is the title of the home page: 100 px in a window of 1265 px,
+   * its lines 0.88 apart — the capitals are 0.81 of the size high, so the
+   * lines stand close. On a phone it is a share of the window's width
+   * (12.8vw: 50 px at 390 px), so «Möbel nach Maß» stays one line and the
+   * title has the four lines it has on a monitor. The dots of Ä, Ö and Ü rise to 0.95: they fit above
+   * a first line only, so every other heading has lines 1 apart
+   * (src/lib/display-type.ts, hasLateUmlaut). An inner page sets its h1
+   * across the column (title-fit below); h1 is the size of the items of
+   * the menu; h2 is between: 76 px at 1265 px (57 px before).
    */
   --text-*: initial;
-  /* 46px to 120px */
-  --text-display: clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem);
-  --text-display--line-height: 1;
-  --text-display--font-weight: 400;
-  --text-display--letter-spacing: -0.045em;
-  /* 40px to 80px */
-  --text-h1: clamp(2.5rem, 1.863rem + 2.614vw, 5rem);
-  --text-h1--line-height: 1.05;
-  --text-h1--font-weight: 400;
-  --text-h1--letter-spacing: -0.04em;
-  /* 36px to 72px */
-  --text-h2: clamp(2.25rem, 1.676rem + 2.353vw, 4.5rem);
-  --text-h2--line-height: 1.05;
-  --text-h2--font-weight: 400;
-  --text-h2--letter-spacing: -0.035em;
+  /* 40px to 144px: 50px at 390px, 100px at 1265px */
+  --text-display: clamp(2.5rem, min(12.8vw, 2rem + 5.33vw), 9rem);
+  --text-display--line-height: 0.88;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: 0;
+  /* 49px to 112px: 83px at 1265px */
+  --text-h1: clamp(3rem, 2.1rem + 3.9vw, 7rem);
+  --text-h1--line-height: 1;
+  --text-h1--font-weight: 800;
+  --text-h1--letter-spacing: 0;
+  /* 44px to 104px: 76px at 1265px */
+  --text-h2: clamp(2.75rem, 1.859rem + 3.657vw, 6.5rem);
+  --text-h2--line-height: 1;
+  --text-h2--font-weight: 800;
+  --text-h2--letter-spacing: 0;
   /* 22px to 28px */
   --text-h3: clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem);
   --text-h3--line-height: 1.25;
@@ -228,10 +239,47 @@
 @theme static inline {
   --font-*: initial;
   --font-sans: var(--font-albert), "Helvetica Neue", arial, sans-serif;
-  /* Headings are the same grotesk, light: the size makes the display. */
-  --font-display: var(--font-albert), "Helvetica Neue", arial, sans-serif;
+  /*
+   * The large headings: Big Shoulders (decision 16). Until its file is
+   * there, a narrow heavy font of the system stands in, cut to its widths
+   * ("Shoulders Fallback" below).
+   */
+  --font-display:
+    var(--font-shoulders), "Shoulders Fallback Impact", "Shoulders Fallback",
+    sans-serif;
   /* The serif italic: a few words, never a heading, never running text. */
   --font-serif: var(--font-instrument), georgia, serif;
+}
+
+/*
+ * What stands in for Big Shoulders until its file has come: Impact where
+ * the system has it (Windows, macOS), Arial Bold elsewhere, each made as
+ * narrow as the capitals of Big Shoulders at weight 800 are on average
+ * (measured over the site's titles, session 80) and given its heights, so
+ * a line of either stands exactly where the line of Big Shoulders will.
+ * The widths of single words still differ; a first screen's title keeps
+ * them by itself (Words `sized`).
+ */
+@font-face {
+  font-family: "Shoulders Fallback Impact";
+  src: local("Impact");
+  font-weight: 100 900;
+  size-adjust: 88%;
+  ascent-override: 112%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Shoulders Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Arial");
+  font-weight: 100 900;
+  size-adjust: 65%;
+  ascent-override: 151.7%;
+  descent-override: 33.1%;
+  line-gap-override: 0%;
 }
 
 @layer base {
@@ -275,10 +323,28 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-display);
     font-weight: var(--text-h4--font-weight);
     /* Lines of about the same length, no last line of one word. */
     text-wrap: balance;
+  }
+
+  /*
+   * The large headings (decision 16): Big Shoulders in capitals, always
+   * in its display cut — the optical size is set, not left to the
+   * browser, so a heading of 44 px on a phone has the letters of one of
+   * 100 px, and every browser draws the same. By the size, not by the
+   * tag: an h2 set small (a label, a legal heading) stays Albert Sans. A
+   * raw heading without a class (rich text) gets it by its tag.
+   */
+  :is(h1, h2):not([class]),
+  .text-display,
+  .text-h1,
+  .text-h2,
+  .title-fit,
+  .footer-word {
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 72;
+    text-transform: uppercase;
   }
 
   /* The introductions of the pages do not end in a line of one word. */
@@ -484,17 +550,57 @@
 }
 
 /*
- * The company's word across the footer (decision 15, session 79): its size
- * a share of the footer's width (cqi of the @container around it), so
- * TANNRIEDER fills the row at every width. Set once by the width, it does
- * not change when the font arrives; the line keeps its height.
+ * The company's word across the footer (decision 15, session 79; in Big
+ * Shoulders since decision 16): its size is the footer's width (cqi of the
+ * @container around it) divided by the word's width in ems (--title-em,
+ * from the server: src/lib/display-type.ts; TANNRIEDER is 4.25), so it
+ * fills the row at every width. Set once by the width, it does not change
+ * when the font arrives; the line keeps its height.
  */
 @utility footer-word {
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 17.4cqi, 20rem);
-  font-weight: 500;
+  font-size: clamp(3rem, calc(99.8cqi / var(--title-em, 4.25)), 20rem);
+  font-weight: 800;
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  letter-spacing: 0;
+}
+
+/*
+ * The title of an inner page (PageIntro, decision 16): one line across the
+ * column where the title fits. Its size is the column's width (cqi of the
+ * @container around it) divided by the title's width in ems, which the
+ * server knows (--title-em; --title-word-em is its widest word):
+ * - a title that fits in one line at the display size or larger is set as
+ *   large as the column allows — «Familienbetrieb seit 1989» 122 px,
+ *   «Wohnküche in Eiche» 155 px in a window of 1265 px;
+ * - a short one stops at --title-cap, so «Küchen» is no larger than the
+ *   largest one-liner: 13.5 % of the column (159 px at 1265 px), on a
+ *   phone up to 22 % of it but no more than 80 px;
+ * - a long one is set at the display size and wraps, and its widest word
+ *   still fits: «Datenschutzerklärung» on a phone.
+ * 99.8, not 100: the widths are rounded, and a line a hair too long would
+ * break. Lines 1 apart, for the umlauts of a second line.
+ */
+@utility title-fit {
+  --title-cap: max(var(--text-display), 13.5cqi, min(22cqi, 5rem));
+
+  font-size: min(
+    max(
+      calc(99.8cqi / var(--title-em)),
+      min(var(--text-display), calc(99.8cqi / var(--title-word-em)))
+    ),
+    var(--title-cap)
+  );
+  font-weight: var(--text-display--font-weight);
+  line-height: var(--text-h1--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+
+/*
+ * A title of the display size whose second line may have an umlaut: lines
+ * 1 apart, as h1 and h2 (hasLateUmlaut).
+ */
+@utility lines-open {
+  line-height: var(--text-h1--line-height);
 }
 
 /*
@@ -958,6 +1064,37 @@
   .word > span {
     display: inline-block;
   }
+
+  /*
+   * The words of a first screen's title with their widths set (Words
+   * `sized`, decision 16): each word is as wide as Big Shoulders makes it
+   * (--em, from the server), and the space after it is a margin of the
+   * font's space (--space), so the lines break at the same words and
+   * every word stands at the same place whether the font is there yet or
+   * not. The space itself stays in the text, without a width of its own
+   * (.word-space). The row is wider than its heading by one space, so the
+   * margin after the last word of a line is never what breaks it. A word
+   * with a hyphen is as many boxes as a line may break it into
+   * ("Made-to-measure"), the space after its last one (.word-end).
+   */
+  .words-sized {
+    display: block;
+    margin-inline-end: calc(var(--space) * -1em);
+  }
+
+  .words-sized .word {
+    /* The mask's room at both sides is part of the box (border-box). */
+    inline-size: calc(var(--em) * 1em + 0.12em);
+    white-space: nowrap;
+  }
+
+  .words-sized .word-end {
+    margin-inline-end: calc(var(--space) * 1em - 0.06em);
+  }
+
+  .word-space {
+    font-size: 0;
+  }
 }
 
 /*
@@ -1012,9 +1149,13 @@
   }
 }
 
+/*
+ * From 135 % below: the dots of Ä, Ö and Ü stand above their line's box,
+ * and at 115 % they showed under the mask while the line waited.
+ */
 @keyframes motion-rise {
   from {
-    transform: translateY(115%);
+    transform: translateY(135%);
   }
 }
 
@@ -1095,7 +1236,7 @@
      * sets both.
      */
     [data-motion="lines"][data-motion-state="waiting"] .word > span {
-      transform: translateY(115%);
+      transform: translateY(135%);
     }
 
     [data-motion="lines"][data-motion-state="appearing"] .word > span {

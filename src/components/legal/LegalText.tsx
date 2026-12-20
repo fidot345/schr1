@@ -19,11 +19,9 @@ const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
     switch (node.tag) {
       case "h1":
       case "h2":
-        return (
-          <h2 className="mt-12 font-display text-h3 first:mt-0">{children}</h2>
-        );
+        return <h2 className="mt-12 text-h3 first:mt-0">{children}</h2>;
       case "h3":
-        return <h3 className="mt-8 font-display text-h4">{children}</h3>;
+        return <h3 className="mt-8 text-h4">{children}</h3>;
       default: {
         const Tag = node.tag;
         return <Tag className="mt-6 text-ui font-bold">{children}</Tag>;

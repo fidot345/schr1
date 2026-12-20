@@ -22,6 +22,7 @@ import type {
   ServiceCard,
   TestimonialItem,
 } from "@/lib/content";
+import { measureTitle, WORD_SPACE } from "@/lib/display-type";
 import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
@@ -335,9 +336,33 @@ describe("Hero", () => {
     expect(tagWithId(html, "hero-titel")).toContain(
       'data-motion="enter-words"',
     );
-    expect(count(html, /<span class="word">/g)).toBe(
+    expect(count(html, /<span class="word word-end"/g)).toBe(
       hero.title.split(" ").length,
     );
+  });
+
+  it("gives each word of the title its width, so a late font moves nothing", () => {
+    // Decision 16: the words keep the widths of Big Shoulders whatever
+    // font draws them (Words `sized`, src/lib/display-type.ts).
+    const measure = measureTitle(hero.title);
+    expect(measure).not.toBeNull();
+    expect(html).toContain(
+      `<span aria-hidden="true" class="words-sized" style="--space:${WORD_SPACE}">`,
+    );
+    const widths = [
+      ...html.matchAll(/<span class="word word-end" style="--em:([\d.]+)">/g),
+    ].map((match) => Number(match[1]));
+    expect(widths).toEqual(measure?.words.map((parts) => parts[0]?.em));
+    // The space stays in the text, between the words, without a width.
+    expect(count(html, /<span class="word-space"> <\/span>/g)).toBe(
+      widths.length - 1,
+    );
+    // The display size with its close lines: the only umlaut of the title
+    // is in its first word.
+    expect(classesOf(tagWithId(html, "hero-titel"))).toEqual([
+      "text-display",
+      "lg:max-w-[7.5em]",
+    ]);
   });
 
   it("lists the facts with the first words in the serif italic", () => {

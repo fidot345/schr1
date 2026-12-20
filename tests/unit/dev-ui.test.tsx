@@ -105,8 +105,10 @@ describe("/dev/ui", () => {
         expect(html).toContain(`class="mt-2 text-${step}"`);
       }
       expect(html.split(messages.DevUi.sample)).toHaveLength(15);
-      // The look has one family; the fonts of the old look are gone.
+      // Albert Sans, and Big Shoulders for the three large steps (decision
+      // 16, session 80); the fonts of the old look are gone.
       expect(html).toContain("Albert Sans");
+      expect(html.split("Big Shoulders")).toHaveLength(4);
       expect(html).not.toMatch(/Zilla|Atkinson/);
     },
   );

@@ -1,8 +1,16 @@
 import type { CSSProperties } from "react";
+import { measureTitle, titleWords, WORD_SPACE } from "@/lib/display-type";
 
 type WordsProps = {
   /** The text of a heading. */
   text: string;
+  /**
+   * For the title of a first screen, set in the display font: each word
+   * gets the width the font gives it, known on the server, so the title
+   * breaks into the same lines and no word moves when the font arrives
+   * after the first paint (.words-sized in globals.css, decision 16).
+   */
+  sized?: boolean;
 };
 
 /**
@@ -21,8 +29,40 @@ type WordsProps = {
  * whole text as its name — give it `{...wordsLabel(text)}`. The text on
  * the page, its copy and its search stay as they were.
  */
-export function Words({ text }: WordsProps) {
-  const words = text.split(/[ \t\n\r]+/).filter(Boolean);
+export function Words({ text, sized = false }: WordsProps) {
+  const measure = sized ? measureTitle(text) : null;
+  if (measure) {
+    return (
+      <span
+        aria-hidden="true"
+        className="words-sized"
+        style={{ "--space": WORD_SPACE } as CSSProperties}
+      >
+        {measure.words.map((parts, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the words of one fixed text, in order
+          <span key={index}>
+            {parts.map((part, at) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed word, in order
+                key={at}
+                className={at === parts.length - 1 ? "word word-end" : "word"}
+                style={{ "--em": part.em } as CSSProperties}
+              >
+                <span style={{ "--word": index } as CSSProperties}>
+                  {part.text}
+                </span>
+              </span>
+            ))}
+            {index < measure.words.length - 1 ? (
+              <span className="word-space"> </span>
+            ) : null}
+          </span>
+        ))}
+      </span>
+    );
+  }
+
+  const words = titleWords(text);
 
   return (
     <span aria-hidden="true">

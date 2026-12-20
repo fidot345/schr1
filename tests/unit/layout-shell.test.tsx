@@ -12,6 +12,7 @@ import {
 } from "@/components/layout/navigation";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { VacationBanner } from "@/components/layout/VacationBanner";
+import { displayEm } from "@/lib/display-type";
 import { classesOf, render, tagWithId } from "./support/render";
 
 /*
@@ -518,8 +519,10 @@ describe("Footer", () => {
   });
 
   it("carries the company's word across the width: text on one line, sized by the footer's width", () => {
-    // Decision 15: TANNRIEDER, not a picture; footer-word sets its size as
-    // a share of the @container around it, uppercase is the CSS's.
+    // Decision 15: TANNRIEDER, not a picture; footer-word sets its size by
+    // the @container around it. Decision 16: in Big Shoulders, and the
+    // capitals are the rule's of the large headings (globals.css), so the
+    // word carries no class for them; its width in ems comes with it.
     const container = openingTag(html, /<div [^>]*data-motion="reveal"[^>]*>/);
     expect(classesOf(container)).toContain("@container");
     const word = openingTag(html, /<p [^>]*footer-word[^>]*>/);
@@ -528,10 +531,10 @@ describe("Footer", () => {
         "footer-word",
         "whitespace-nowrap",
         "overflow-x-clip",
-        "uppercase",
         "text-papier",
       ]),
     );
+    expect(word).toContain(`style="--title-em:${displayEm("Tannrieder")}"`);
     expect(word).toContain('translate="no"');
     expect(html).toMatch(/footer-word[^>]*>Tannrieder<\/p>/);
     // No logo picture in the footer any more: the word is the mark.
@@ -541,9 +544,11 @@ describe("Footer", () => {
   it("sizes the word in a clamp of cqi, once, without a step", () => {
     const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
     const rule = css.slice(css.indexOf("@utility footer-word"));
+    // The footer's width divided by the word's width in ems (decision 16).
     expect(rule.slice(0, rule.indexOf("}"))).toMatch(
-      /font-size: clamp\([^)]*cqi[^)]*\);/,
+      /font-size: clamp\(3rem, calc\(99\.8cqi \/ var\(--title-em, [\d.]+\)\), 20rem\);/,
     );
+    expect(rule.slice(0, rule.indexOf("}"))).toContain("font-weight: 800;");
   });
 
   it("leaves the tagline out when SiteSettings has none", () => {

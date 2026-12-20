@@ -210,8 +210,10 @@ describe("motion on a page", () => {
       .replace("@media (width >= 48rem)", "");
     expect(rules).not.toMatch(/\d(px|rem|em|ms|s|vh)/);
     // A share of its own size is no setting: a line or a photo starts
-    // wholly behind its mask (a line a little further, for its descenders).
-    expect(new Set(rules.match(/\d+%/g))).toEqual(new Set(["100%", "115%"]));
+    // wholly behind its mask — a line further, 135 % since decision 16:
+    // the dots of Ä, Ö and Ü stand above the line's box in Big Shoulders
+    // and showed under the mask at the 115 % of Albert Sans.
+    expect(new Set(rules.match(/\d+%/g))).toEqual(new Set(["100%", "135%"]));
     expect(rules).not.toMatch(/cubic-bezier/);
   });
 

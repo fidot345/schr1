@@ -1,10 +1,11 @@
 import { useTranslations } from "next-intl";
-import { Fragment } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { Container } from "@/components/ui/Container";
 import { ArrowIcon } from "@/components/ui/icons";
 import { TextLink } from "@/components/ui/TextLink";
 import type { CompanyData, OpeningHoursRow } from "@/lib/content";
+import { displayEm } from "@/lib/display-type";
 import { telHref } from "@/lib/phone";
 import { addressLines } from "@/lib/text";
 import { LEGAL_NAVIGATION, MAIN_NAVIGATION } from "./navigation";
@@ -18,6 +19,16 @@ type FooterProps = {
 
 const HEADING_CLASS = "font-sans text-label tracking-[0.01em] text-salbei";
 
+/**
+ * The width of the company's word in ems of the display font, for
+ * footer-word; with a letter the table does not know, the width of
+ * TANNRIEDER stands (the default in globals.css).
+ */
+const wordWidth = (word: string): CSSProperties | undefined => {
+  const em = displayEm(word);
+  return em ? ({ "--title-em": em } as CSSProperties) : undefined;
+};
+
 /*
  * Links on Tannengrün: paper, with a Linie Grün hair line that turns paper
  * on hover. inline-block makes each link as high as its line, so it is a
@@ -28,10 +39,11 @@ const LINK_CLASS =
 
 /**
  * The footer on Tannengrün (decision 15, session 79; on Nacht until then):
- * the company's word, TANNRIEDER, across almost the whole width — text, not
- * a picture, its size a share of the footer's width (footer-word: cqi of
- * the @container around it, in a clamp), so it fills the row at every
- * width, stays on one line and moves nothing when the font arrives; under
+ * the company's word, TANNRIEDER, across the whole width — text, not a
+ * picture, in Big Shoulders (decision 16), its size the footer's width
+ * divided by the word's width in ems (footer-word: cqi of the @container
+ * around it, in a clamp), so it fills the row at every width, stays on
+ * one line and moves nothing when the font arrives; under
  * it the pages as large links, the address in Wendelfing with the line of
  * SiteSettings ("… seit 1989"), the phone and the e-mail, the opening
  * hours, and one large link to the request. Under a thin line the concept
@@ -56,7 +68,8 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
         {company.logoWord ? (
           <p
             translate="no"
-            className="footer-word overflow-x-clip whitespace-nowrap text-papier uppercase"
+            className="footer-word overflow-x-clip whitespace-nowrap text-papier"
+            style={wordWidth(company.logoWord)}
           >
             {company.logoWord}
           </p>

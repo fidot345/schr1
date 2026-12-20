@@ -80,6 +80,8 @@ type TextStep = {
 };
 
 const ALBERT = "Albert Sans";
+/** The large headings since decision 16: capitals, optical size 72. */
+const SHOULDERS = "Big Shoulders";
 
 /**
  * The scale of text, all 14 steps: the size on a phone and on a large
@@ -88,20 +90,20 @@ const ALBERT = "Albert Sans";
 const TEXT_SCALE: readonly TextStep[] = [
   {
     token: "display",
-    font: ALBERT,
-    spec: "46–120px · 1 · 400",
+    font: SHOULDERS,
+    spec: "40–144px · 0.88 · 800",
     className: "text-display",
   },
   {
     token: "h1",
-    font: ALBERT,
-    spec: "40–80px · 1.05 · 400",
+    font: SHOULDERS,
+    spec: "49–112px · 1 · 800",
     className: "text-h1",
   },
   {
     token: "h2",
-    font: ALBERT,
-    spec: "36–72px · 1.05 · 400",
+    font: SHOULDERS,
+    spec: "44–104px · 1 · 800",
     className: "text-h2",
   },
   {

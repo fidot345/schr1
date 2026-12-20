@@ -35,14 +35,15 @@ const COLORS = {
 /**
  * The scale of text of the look: size, line height, weight. Display and
  * headings are large and grow with the window without a step; display, h1
- * and h2 are 400 since decision 15 (session 79; 300 before), h2 larger;
+ * and h2 are Big Shoulders at 800 since decision 16 (session 80; Albert
+ * Sans 400 since decision 15, 300 before), larger and with close lines;
  * the statement and the phone stay light (300); text is 400, buttons and
  * labels 500.
  */
 const TEXT_SCALE = {
-  display: ["clamp(2.875rem, 1.696rem + 4.837vw, 7.5rem)", "1", "400"],
-  h1: ["clamp(2.5rem, 1.863rem + 2.614vw, 5rem)", "1.05", "400"],
-  h2: ["clamp(2.25rem, 1.676rem + 2.353vw, 4.5rem)", "1.05", "400"],
+  display: ["clamp(2.5rem, min(12.8vw, 2rem + 5.33vw), 9rem)", "0.88", "800"],
+  h1: ["clamp(3rem, 2.1rem + 3.9vw, 7rem)", "1", "800"],
+  h2: ["clamp(2.75rem, 1.859rem + 3.657vw, 6.5rem)", "1", "800"],
   h3: ["clamp(1.375rem, 1.279rem + 0.392vw, 1.75rem)", "1.25", "400"],
   h4: ["1.25rem", "1.3", "400"],
   statement: ["clamp(1.75rem, 1.24rem + 2.092vw, 3.75rem)", "1.2", "300"],
@@ -129,23 +130,106 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
 
   it("grows the text with the window without a step: no size is set anew at a breakpoint", () => {
     expect(css).not.toMatch(/@variant \w+ \{\s*--text-/);
-    // The large steps stand closer, the labels a little wider.
-    for (const step of ["display", "h1", "h2", "h3", "statement"]) {
+    // The steps of Albert Sans stand closer, the labels a little wider.
+    for (const step of ["h3", "statement"]) {
       expect(declaration(`--text-${step}--letter-spacing`)).toMatch(/^-/);
     }
-    // Decision 15: the headings of the display, h1 and h2 stand closer
-    // than they did at 300 (-0.035, -0.03, -0.025em).
-    expect(declaration("--text-display--letter-spacing")).toBe("-0.045em");
-    expect(declaration("--text-h1--letter-spacing")).toBe("-0.04em");
-    expect(declaration("--text-h2--letter-spacing")).toBe("-0.035em");
+    // Decision 16: Big Shoulders is narrow by itself and is set as it is
+    // drawn (Albert Sans stood closer: -0.045, -0.04, -0.035em).
+    for (const step of ["display", "h1", "h2"]) {
+      expect(declaration(`--text-${step}--letter-spacing`)).toBe("0");
+    }
     expect(declaration("--text-label--letter-spacing")).toBe("0.01em");
   });
 
-  it("has one family for text and headings and the serif italic for a few words", () => {
+  it("sizes the large headings as decision 16 asks, by the window's width alone", () => {
+    // What a clamp of rem and vw gives in a window, in px (16 px root).
+    const px = (value: string, width: number): number => {
+      const term = (text: string): number =>
+        text
+          .split("+")
+          .map((part) => part.trim())
+          .reduce((sum, part) => {
+            const number = Number.parseFloat(part);
+            return (
+              sum + (part.endsWith("vw") ? (number * width) / 100 : number * 16)
+            );
+          }, 0);
+      const [, least, middle, most] =
+        value.match(/^clamp\(([^,]+), (.+), ([^,]+)\)$/) ?? [];
+      const inner = middle?.match(/^min\(([^,]+), (.+)\)$/);
+      const preferred = inner
+        ? Math.min(term(inner[1] ?? ""), term(inner[2] ?? ""))
+        : term(middle ?? "");
+      return Math.min(Math.max(term(least ?? ""), preferred), term(most ?? ""));
+    };
+    const at = (step: string, width: number) =>
+      px(declaration(`--text-${step}`) ?? "", width);
+
+    // The home page's title: about 100 px in Fedor's window of 1265 px.
+    expect(Math.round(at("display", 1265))).toBe(99);
+    // h2: larger than the 57 px it had, smaller than h1 and the display.
+    expect(at("h2", 1265)).toBeGreaterThan(57);
+    expect(at("h2", 1265)).toBeLessThan(at("h1", 1265));
+    expect(at("h1", 1265)).toBeLessThan(at("display", 1265));
+    // On a phone «Möbel nach Maß» (6.84 em) stays one line of the column.
+    expect(at("display", 390) * 6.84).toBeLessThan(390 - 2 * 20);
+    expect(at("display", 360) * 6.84).toBeLessThan(360 - 2 * 20);
+    // Each step only grows with the window.
+    for (const step of ["display", "h1", "h2"]) {
+      const sizes = [320, 390, 768, 1024, 1265, 1440, 1920, 2560].map((width) =>
+        at(step, width),
+      );
+      expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    }
+  });
+
+  it("has three families: Albert Sans for text, Big Shoulders for the large headings, the serif italic for a few words", () => {
     expect(declaration("--font-\\*")).toBe("initial");
     expect(declaration("--font-sans")).toMatch(/^var\(--font-albert\), /);
-    expect(declaration("--font-display")).toBe(declaration("--font-sans"));
+    // Decision 16 (session 80): the rule of two families is lifted.
+    expect(declaration("--font-display")).toMatch(
+      /^var\(--font-shoulders\),\s+"Shoulders Fallback Impact",\s+"Shoulders Fallback",\s+sans-serif$/,
+    );
     expect(declaration("--font-serif")).toMatch(/^var\(--font-instrument\), /);
+
+    // Big Shoulders by the size of a heading, in capitals, in its display
+    // cut (optical size 72) at every size; nothing else takes the family.
+    const large = css.match(
+      /:is\(h1, h2\):not\(\[class\]\),\s*\.text-display,\s*\.text-h1,\s*\.text-h2,\s*\.title-fit,\s*\.footer-word \{([^}]*)\}/,
+    )?.[1];
+    expect(large).toContain("font-family: var(--font-display);");
+    expect(large).toContain('font-variation-settings: "opsz" 72;');
+    expect(large).toContain("text-transform: uppercase;");
+    expect(css.match(/var\(--font-display\)/g)).toHaveLength(1);
+    const components = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.tsx?$/.test(path) && !path.includes("(payload)"))
+      .map((path) => readFileSync(join("src", path), "utf8"));
+    for (const source of components) {
+      // h3 and smaller stay Albert Sans: no component asks for the family.
+      expect(source).not.toMatch(/(?<![\w-])font-display\b/);
+    }
+
+    // Until the file is there, a system font cut to its widths and heights.
+    const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)].map(
+      (match) => match[1] ?? "",
+    );
+    expect(faces).toHaveLength(2);
+    for (const face of faces) {
+      expect(face).toMatch(/font-family: "Shoulders Fallback( Impact)?";/);
+      expect(face).toMatch(/src:\s*local\(/);
+      expect(face).not.toContain("url(");
+      expect(face).toMatch(/size-adjust: \d+%;/);
+      expect(face).toMatch(/ascent-override: [\d.]+%;/);
+      expect(face).toMatch(/descent-override: [\d.]+%;/);
+      // The heights of Big Shoulders (0.986 and 0.215 em) in the face's own
+      // size: the line stands where the line of the real font will.
+      const size = Number(face.match(/size-adjust: (\d+)%/)?.[1]) / 100;
+      const ascent = Number(face.match(/ascent-override: ([\d.]+)%/)?.[1]);
+      const descent = Number(face.match(/descent-override: ([\d.]+)%/)?.[1]);
+      expect((ascent * size) / 100).toBeCloseTo(0.986, 2);
+      expect((descent * size) / 100).toBeCloseTo(0.215, 2);
+    }
 
     // Decision 11: the italic only through its own utility, in two places.
     const sources = readdirSync("src", { recursive: true, encoding: "utf8" })

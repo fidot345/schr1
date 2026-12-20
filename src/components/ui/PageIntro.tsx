@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { hasLateUmlaut, measureTitle } from "@/lib/display-type";
 import type { Photo as PhotoEntry } from "@/lib/photos";
 import { Container } from "./Container";
 import { Photo } from "./Photo";
@@ -44,10 +45,15 @@ type PageIntroProps = {
 
 /**
  * The first screen of an inner page in «Werkstatt im Licht» (session 77;
- * decision 15, session 79): light paper under the header, the title in the
- * display size, the lead under it, and right under them the page's photo
- * across the whole width of the window — no frame around it, no text on
- * it. Its shape
+ * decision 15, session 79): light paper under the header, the title, the
+ * lead under it, and right under them the page's photo across the whole
+ * width of the window — no frame around it, no text on it. The title is
+ * Big Shoulders in capitals, in one line across the column where it fits
+ * (decision 16, session 80; title-fit in globals.css): its width in ems is
+ * known here, on the server (src/lib/display-type.ts), and the size
+ * follows from the column's width — no script. A title with a letter the
+ * table does not know is set in the display size and wraps. The photo's
+ * shape
  * is fixed for each width (3:2 on a phone, 2:1 from md, 12:5 from xl), so
  * its place is kept before the file comes (CLS 0), and the file is the
  * one for the window's width (sizes 100vw); what stays in the picture is
@@ -71,6 +77,18 @@ export function PageIntro({
   after,
 }: PageIntroProps) {
   const paragraphs = lead === undefined ? [] : [lead].flat();
+  const measure = measureTitle(title, { flowing: Boolean(heading) });
+  const titleClass = cn(
+    "text-balance",
+    measure ? "title-fit" : "text-display",
+    !measure && hasLateUmlaut(title) && "lines-open",
+  );
+  const titleStyle = measure
+    ? ({
+        "--title-em": measure.line,
+        "--title-word-em": measure.widest,
+      } as CSSProperties)
+    : undefined;
 
   return (
     <Section
@@ -82,7 +100,7 @@ export function PageIntro({
       )}
     >
       <Container>
-        <div data-intro-text="" className="min-w-0 max-w-300">
+        <div data-intro-text="" className="@container min-w-0">
           {kicker ? (
             <div
               data-motion="enter"
@@ -95,7 +113,8 @@ export function PageIntro({
             <h1
               id={id}
               data-motion="enter"
-              className="text-display text-balance"
+              className={titleClass}
+              style={titleStyle}
             >
               {heading}
             </h1>
@@ -103,10 +122,11 @@ export function PageIntro({
             <h1
               id={id}
               data-motion="enter-words"
-              className="text-display text-balance"
+              className={titleClass}
+              style={titleStyle}
               {...wordsLabel(title)}
             >
-              <Words text={title} />
+              <Words text={title} sized />
             </h1>
           )}
           {paragraphs.length > 0 || children ? (
