@@ -18,6 +18,11 @@ type SectionHeadingProps = {
   dark?: boolean;
   className?: string;
   /**
+   * The size of the title: an h2, or the heading beside the 3D scene
+   * (scene-title in globals.css).
+   */
+  titleClassName?: "text-h2" | "scene-title";
+  /**
    * The lines of the title rise in as it scrolls into view and the rest
    * follows; at rest without it (src/lib/motion.ts).
    */
@@ -39,6 +44,7 @@ export function SectionHeading({
   link,
   dark = false,
   className,
+  titleClassName = "text-h2",
   reveal = false,
   children,
 }: SectionHeadingProps) {
@@ -68,7 +74,7 @@ export function SectionHeading({
         <h2
           id={id}
           data-motion={reveal ? "lines" : undefined}
-          className="text-h2"
+          className={titleClassName}
           {...wordsLabel(title)}
         >
           <Words text={title} />

@@ -32,7 +32,8 @@ export type WardrobeStillProps = {
  * 4 ("Запасной вариант"): WardrobeSection shows it instead of the 3D scene
  * while the system asks to reduce motion, where the browser has no WebGL 2
  * or draws it without a graphics card and, through <noscript>, without
- * JavaScript. Nothing is pinned. The link that skips the section stands in
+ * JavaScript. Nothing is pinned; the heading has the size it has beside
+ * the scene (scene-title). The link that skips the section stands in
  * the corner of the frame from md, as in the scene, and comes first when
  * read.
  */
@@ -65,6 +66,7 @@ export function WardrobeStill({
             id={headingId}
             title={labels.title}
             intro={labels.intro}
+            titleClassName="scene-title"
           />
           <SceneCaptions
             steps={steps}

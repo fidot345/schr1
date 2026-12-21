@@ -342,7 +342,8 @@
   .text-h2,
   .title-fit,
   .footer-word,
-  .footer-ask {
+  .footer-ask,
+  .scene-title {
     font-family: var(--font-display);
     font-variation-settings: "opsz" 72;
     text-transform: uppercase;
@@ -582,6 +583,26 @@
     var(--text-h2),
     calc((100cqi - 1rem) / (var(--title-em, 1) + 0.66))
   );
+  font-weight: var(--text-h2--font-weight);
+  line-height: var(--text-h2--line-height);
+  letter-spacing: var(--text-h2--letter-spacing);
+}
+
+/*
+ * The heading beside the 3D scene (decision 16, session 80). On a computer
+ * the panel is one window high: the six captions take the height they need
+ * and the heading the rest (WardrobeSection). At the size of an h2 in Big
+ * Shoulders it stood in three lines in its narrow column and pushed the
+ * current caption out of the window — by 116 px at 1265 × 667. Here it is
+ * as high in its two lines as the heading was until session 80 (1.76rem +
+ * 2.47vw: 59 px at 1265 px) and no more than 8.1 % of the window's
+ * height, so the last caption stays on screen in a low window as well
+ * (54 px at 667 px). One formula, no breakpoint: on a phone, where the
+ * heading goes by above the pinned scene, it is the 44 px of an h2. The
+ * still picture has the same heading.
+ */
+@utility scene-title {
+  font-size: min(clamp(2.75rem, 1.76rem + 2.47vw, 6.5rem), 8.1svh);
   font-weight: var(--text-h2--font-weight);
   line-height: var(--text-h2--line-height);
   letter-spacing: var(--text-h2--letter-spacing);

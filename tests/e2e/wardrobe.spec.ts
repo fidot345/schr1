@@ -1648,6 +1648,70 @@ test.describe("captions on a low screen", () => {
     );
   });
 
+  /*
+   * Fedor's window (session 80, decision 16). At the size of an h2 the
+   * heading in Big Shoulders took three lines of this narrow column and
+   * pushed the current caption, the button and the scale under the scene
+   * out of the window (the caption of step 6 by 116 px). scene-title keeps
+   * the heading in two lines and the whole panel in the window.
+   */
+  test.describe("1265 x 667 at 150 %", () => {
+    test.use({
+      viewport: { width: 1265, height: 667 },
+      deviceScaleFactor: 1.5,
+    });
+
+    test("the heading in two lines, every name, the current text, the scale and the button in the window", async ({
+      page,
+    }) => {
+      await comeNear(page);
+      const start = await pinStart(page);
+      const heading = page.locator(SECTION).getByRole("heading", { level: 2 });
+
+      for (const [progress, marked] of [
+        [0.02, 1],
+        [0.48, 3],
+        [0.98, 6],
+      ]) {
+        await page.evaluate(
+          (y) => window.scrollTo(0, y),
+          start + progress * 3 * 667,
+        );
+        await expect.poll(() => markedStep(page)).toBe(marked);
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        expect(
+          await heading.evaluate(
+            (element) =>
+              new Set(
+                [...element.querySelectorAll(".word")].map((word) =>
+                  Math.round(word.getBoundingClientRect().top),
+                ),
+              ).size,
+          ),
+        ).toBe(2);
+        for (const item of await page.locator(`${SECTION} ol > li`).all()) {
+          await expect(item).toBeInViewport({ ratio: 1 });
+        }
+        await expect(page.locator(`${SECTION} .scene-scale`)).toBeInViewport({
+          ratio: 1,
+        });
+      }
+      await expect(button(page)).toBeInViewport({ ratio: 1 });
+      // Big Shoulders in capitals, as every large heading.
+      expect(
+        await heading.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [style.textTransform, style.fontWeight];
+        }),
+      ).toEqual(["uppercase", "800"]);
+      expect(
+        await heading.evaluate(
+          (element) => getComputedStyle(element).fontFamily,
+        ),
+      ).toContain("Big Shoulders");
+    });
+  });
+
   test("1440 x 900: every text", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await comeNear(page);

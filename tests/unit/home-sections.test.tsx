@@ -542,6 +542,10 @@ describe("WardrobeStill", () => {
     );
   });
 
+  it("has the heading of the scene's panel, in its size", () => {
+    expect(html).toMatch(/<h2 id="szene-titel" class="scene-title"/);
+  });
+
   it("shows the frame of the scene in the scene's frame and the intro from messages", () => {
     expect(html).toContain(`>${render(PICTURE)}</div>`);
     expect(count(html, /data-scene-picture/g)).toBe(1);

@@ -184,6 +184,32 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
     }
   });
 
+  it("sizes the heading beside the 3D scene by the window, so the panel of one window keeps its captions on screen", () => {
+    const rule = css.match(/@utility scene-title \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toContain(
+      "font-size: min(clamp(2.75rem, 1.76rem + 2.47vw, 6.5rem), 8.1svh);",
+    );
+    expect(rule).toContain("line-height: var(--text-h2--line-height);");
+    expect(rule).toContain("font-weight: var(--text-h2--font-weight);");
+    const size = (width: number, height: number) =>
+      Math.min(
+        Math.min(Math.max(44, 1.76 * 16 + 0.0247 * width), 104),
+        0.081 * height,
+      );
+    // Two lines no higher than the 119 px of the heading until session 80
+    // (57 px, lines 1.05 apart) in Fedor's window, and lower where the
+    // window is low: there the last caption did not fit before either.
+    expect(2 * size(1265, 900)).toBeLessThanOrEqual(119);
+    expect(size(1265, 667)).toBeCloseTo(54, 0);
+    // «ZUM SCHRANK», the wider of the two lines (5.1 em), in the column
+    // of the captions: 366 px at 1265 px, 432 px at 1440 px.
+    expect(size(1265, 667) * 5.1).toBeLessThan(366);
+    expect(size(1440, 900) * 5.1).toBeLessThan(432);
+    // On a phone it is the 44 px of an h2: the heading is not pinned there.
+    expect(size(390, 844)).toBe(44);
+    expect(size(360, 640)).toBe(44);
+  });
+
   it("has three families: Albert Sans for text, Big Shoulders for the large headings, the serif italic for a few words", () => {
     expect(declaration("--font-\\*")).toBe("initial");
     expect(declaration("--font-sans")).toMatch(/^var\(--font-albert\), /);
@@ -196,7 +222,7 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
     // Big Shoulders by the size of a heading, in capitals, in its display
     // cut (optical size 72) at every size; nothing else takes the family.
     const large = css.match(
-      /:is\(h1, h2\):not\(\[class\]\),\s*\.text-display,\s*\.text-h1,\s*\.text-h2,\s*\.title-fit,\s*\.footer-word,\s*\.footer-ask \{([^}]*)\}/,
+      /:is\(h1, h2\):not\(\[class\]\),\s*\.text-display,\s*\.text-h1,\s*\.text-h2,\s*\.title-fit,\s*\.footer-word,\s*\.footer-ask,\s*\.scene-title \{([^}]*)\}/,
     )?.[1];
     expect(large).toContain("font-family: var(--font-display);");
     expect(large).toContain('font-variation-settings: "opsz" 72;');

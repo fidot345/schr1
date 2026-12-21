@@ -386,6 +386,23 @@ describe("SectionHeading", () => {
     expect(html).not.toContain("<a");
   });
 
+  it("sets the title as an h2, or as the heading beside the 3D scene where the panel asks for it", () => {
+    const plain = render(<SectionHeading id="a" title="Was wir bauen" />);
+    expect(plain).toMatch(/<h2 id="a" class="text-h2"/);
+
+    // Session 80: beside the scene an h2 in Big Shoulders is too high for
+    // the panel of one window; scene-title is the size that fits it.
+    const scene = render(
+      <SectionHeading
+        id="a"
+        title="Vom Brett zum Schrank"
+        titleClassName="scene-title"
+      />,
+    );
+    expect(scene).toMatch(/<h2 id="a" class="scene-title"/);
+    expect(scene).not.toContain("text-h2");
+  });
+
   it("writes the title word by word, each in its mask, and still as one text", () => {
     const html = render(<SectionHeading id="a" title="Was wir bauen" />);
 
