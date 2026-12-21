@@ -24,13 +24,22 @@
  * There the steps other than the current one show only their name (Maxon,
  * session 36). Measured: from xl the panel needs about 780px, narrower
  * columns wrap the captions into more lines and need up to about 930px.
+ * Measured again in session 81, with the heading in Big Shoulders
+ * (scene-title, decision 16): from 1280 px wide the panel needs 872 px
+ * (1366 px wide) to 896 px (1920 px and wider) for every text, the same
+ * in the three browsers — at 1536 x 864 the last caption was cut by 15 px,
+ * at 1440 x 810 by 64, at 1280 x 800 by 88. So from 900 px down: 1440 x 900
+ * keeps every text with 26 px to spare, 1920 x 900 with 5 (decision 17).
+ * Narrower than 1280 px the panel needs up to 937 px (768 px wide): from
+ * 944 px down there.
+ * The panel's e2e test walks the six windows of decision 17.
  */
 @custom-variant low-screen {
-  @media (height < 50rem) {
+  @media (height < 56.25rem) {
     @slot;
   }
 
-  @media (width < 80rem) and (height < 58rem) {
+  @media (width < 80rem) and (height < 59rem) {
     @slot;
   }
 }

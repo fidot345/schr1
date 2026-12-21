@@ -37,7 +37,10 @@ type HeaderProps = {
  * sibling. Its height comes from --header-height in globals.css, which the
  * scroll margins use as well. On a phone the request button says it
  * shorter ("Anfrage", as the phone bar does): the logo, the button and
- * "Menü" share 360 px.
+ * "Menü" share 360 px. There the gaps are 12 px and the button's sides 16
+ * px (session 81): with 16 and 22 px the logo kept 86 px and «Tannrieder»
+ * broke into «Tannried / er» on a phone of 360 px; now the word has 106 px
+ * and stands in one line, the company name in two.
  */
 export function Header({
   company,
@@ -71,11 +74,16 @@ export function Header({
 
   return (
     <HeaderBar>
-      <Container className="flex w-full items-center justify-between gap-4 max-md:pr-4 sm:gap-8">
+      <Container className="flex w-full items-center justify-between gap-3 max-md:pr-4 sm:gap-8">
         {homeLink}
 
-        <div className="ml-auto flex items-center gap-4 sm:gap-8">
-          <ButtonLink href="/anfrage" size="header" variant="bar">
+        <div className="ml-auto flex items-center gap-3 sm:gap-8">
+          <ButtonLink
+            href="/anfrage"
+            size="header"
+            variant="bar"
+            className="max-sm:px-4"
+          >
             <span className="sm:hidden">{t("ctaShort")}</span>
             <span className="max-sm:hidden">{t("cta")}</span>
           </ButtonLink>
