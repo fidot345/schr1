@@ -321,22 +321,22 @@ export const projects: ProjectSeed[] = [
         slug: "einbauschrank-unter-der-dachschraege",
         objectType: "Dachgeschosswohnung",
         duration: "6 Wochen",
-        material: "Weiß lackiertes MDF",
+        material: "Nussbaum",
         challenge:
           "Unter der Dachschräge lag ein schmaler Raum, in den kein fertiger Schrank passte. Er sollte zum Ankleidezimmer werden, mit Platz für Kleidung, Schuhe und einen Schminktisch.",
         solution:
-          "Wir haben Regale und Schubladen Wand für Wand in die Schräge eingepasst. Auf der niedrigen Seite liegen die Schubladen, unter dem Dachfenster steht der Schminktisch.",
+          "Wir haben den ganzen Raum in Nussbaum ausgekleidet, Wände und Möbel aus einem Holz. An der langen Seite laufen niedrige Schubladenschränke bis zur Stirnwand, darüber hängen die Kleiderstangen unter einer Lichtleiste. Gegenüber steht der Schminktisch, sein Spiegel ist in die Verkleidung eingelassen.",
       },
       en: {
         title: "Built-in wardrobe under the eaves",
         slug: "built-in-wardrobe-under-the-eaves",
         objectType: "Attic flat",
         duration: "6 weeks",
-        material: "White lacquered MDF",
+        material: "Walnut",
         challenge:
           "Under the sloping roof there was a narrow room that no ready-made wardrobe would fit. It was to become a dressing room with space for clothes, shoes and a dressing table.",
         solution:
-          "We fitted shelves and drawers into the slope, wall by wall. The drawers sit on the low side, and the dressing table stands under the roof window.",
+          "We lined the whole room in walnut, walls and furniture in one wood. Along the long side, low runs of drawers reach the end wall, with the clothes rails above them under a strip of light. Opposite stands the dressing table, its mirror set into the panelling.",
       },
     },
   },
@@ -351,22 +351,22 @@ export const projects: ProjectSeed[] = [
         slug: "garderobe-mit-sitzbank",
         objectType: "Reihenhaus",
         duration: "4 Wochen",
-        material: "Eiche massiv",
+        material: "Nussbaum, graue Fronten",
         challenge:
           "Im Flur landeten Jacken, Schuhe und Taschen auf dem Boden. Der Flur ist schmal, eine tiefe Garderobe hätte den Weg versperrt.",
         solution:
-          "Eine flache Sitzbank aus Eichenlatten mit Platz für Schuhe darunter, darüber Haken und eine Ablage. Die Einfassungen der Türen haben wir aus demselben Holz gebaut.",
+          "Über der Sitzbank steht eine Wand aus senkrechten Latten in Nussbaum, mit schwarzen Haken für die Jacken. Die Bank ist schmal, damit der Weg zur Haustür frei bleibt. Unter ihrem Polster liegen zwei graue Schubladen für die Schuhe.",
       },
       en: {
         title: "Hallway unit with bench",
         slug: "hallway-unit-with-bench",
         objectType: "Terraced house",
         duration: "4 weeks",
-        material: "Solid oak",
+        material: "Walnut, grey fronts",
         challenge:
           "Coats, shoes and bags kept ending up on the hallway floor. The hallway is narrow, and a deep unit would have blocked the way.",
         solution:
-          "A shallow bench made of oak slats with room for shoes underneath, and hooks and a shelf above. We made the door trims from the same wood.",
+          "Above the bench stands a wall of upright walnut slats with black hooks for coats. The bench is shallow, so the way to the front door stays clear. Under its cushion sit two grey drawers for shoes.",
       },
     },
   },
@@ -411,22 +411,22 @@ export const projects: ProjectSeed[] = [
         slug: "buecherwand-im-wohnzimmer",
         objectType: "Doppelhaushälfte",
         duration: "7 Wochen",
-        material: "Weiß lackiertes Multiplex",
+        material: "Eiche natur, Rückwand weinrot",
         challenge:
-          "Eine große Büchersammlung brauchte endlich Platz. In der Mitte der Wohnzimmerwand liegt eine Tür, die frei bleiben musste.",
+          "Eine große Büchersammlung brauchte endlich Platz. Dafür blieb die lange Wohnzimmerwand bis zum Fenster.",
         solution:
-          "Wir haben die Bücherwand vom Boden bis zur Decke um die Tür herum gebaut. Die Fachböden sind 25 mm stark, damit sie auch volle Reihen tragen, ohne sich zu biegen.",
+          "Wir haben die Bücherwand vom Boden bis zur Decke über die ganze Wand gebaut, mit Fächern in verschiedenen Breiten und einer weinroten Rückwand hinter den Büchern. Die Fachböden aus Eiche sind 25 mm stark, damit sie auch volle Reihen tragen, ohne sich zu biegen, und lassen sich in der Höhe versetzen.",
       },
       en: {
         title: "Bookcase wall in the living room",
         slug: "bookcase-wall-in-the-living-room",
         objectType: "Semi-detached house",
         duration: "7 weeks",
-        material: "White lacquered plywood",
+        material: "Natural oak, wine-red back panel",
         challenge:
-          "A large collection of books finally needed a home. There is a door in the middle of the living room wall that had to stay clear.",
+          "A large collection of books finally needed a home. The long living room wall up to the window was the place for it.",
         solution:
-          "We built the bookcase from floor to ceiling around the door. The shelves are 25 mm thick so they carry full rows without bending.",
+          "We built the bookcase from floor to ceiling across the whole wall, with compartments of different widths and a wine-red back panel behind the books. The oak shelves are 25 mm thick so they carry full rows without bending, and they can be moved up or down.",
       },
     },
   },
@@ -441,22 +441,22 @@ export const projects: ProjectSeed[] = [
         slug: "badmoebel-aus-massivholz",
         objectType: "Einfamilienhaus",
         duration: "5 Wochen",
-        material: "Massivholz, geölt",
+        material: "Dunkles Massivholz, geölt",
         challenge:
-          "Das Bad ist klein, und der Waschtisch sollte frei an der Wand hängen, damit sich der Boden leicht putzen lässt. Holz im Bad muss mit Feuchtigkeit zurechtkommen.",
+          "Am Waschtisch sollten zwei Personen zugleich Platz haben, mit viel Stauraum darunter. Holz im Bad muss mit Feuchtigkeit zurechtkommen.",
         solution:
-          "Wir haben einen wandhängenden Waschtisch aus Massivholz mit Aufsatzbecken gebaut. Die Oberfläche ist mehrfach geölt und hält Spritzwasser stand.",
+          "Wir haben einen langen Waschtisch mit zwei Becken gebaut, der bis an die Badewanne reicht. Die Schubladen haben grifflose Fronten aus dunklem Holz, darauf liegt eine weiße Platte mit eingelassenen Becken. Das Holz ist mehrfach geölt und hält Spritzwasser stand.",
       },
       en: {
         title: "Bathroom furniture in solid wood",
         slug: "bathroom-furniture-in-solid-wood",
         objectType: "Detached house",
         duration: "5 weeks",
-        material: "Solid wood, oiled",
+        material: "Dark solid wood, oiled",
         challenge:
-          "The bathroom is small, and the vanity was to hang on the wall so the floor is easy to clean. Wood in a bathroom has to cope with moisture.",
+          "Two people were to have room at the vanity at the same time, with plenty of storage underneath. Wood in a bathroom has to cope with moisture.",
         solution:
-          "We built a wall-hung vanity in solid wood with a countertop basin. The surface is oiled several times and stands up to splashes.",
+          "We built a long vanity with two basins that reaches as far as the bathtub. The drawers have handleless fronts in dark wood, under a white top with undermount basins. The wood is oiled several times and stands up to splashes.",
       },
     },
   },

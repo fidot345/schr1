@@ -70,11 +70,26 @@ describe("the registry of photos", () => {
 
   it("sets every credit in letters the site's fonts carry", () => {
     // Latin with its accents (Minh Đức): a Cyrillic name would fall out
-    // into a fallback font, so photo 9's "Алан" is written "Alan".
+    // into a fallback font, so the name of the Pexels account that posted
+    // photo 9 is written "Alan".
     for (const photo of PHOTOS) {
       expect(photo.photographer).toMatch(/^[\p{Script=Latin}\d .]+$/u);
+      if (photo.uploader !== undefined) {
+        expect(photo.uploader).toMatch(/^[\p{Script=Latin}\d .]+$/u);
+      }
     }
-    expect(photoOf(9).photographer).toBe("Alan");
+  });
+
+  it("credits photo 9 to its author and to the one who posted it (decision 17)", () => {
+    // The file's data name Danila Leonov; on Pexels Alan posted it.
+    expect(photoOf(9).photographer).toBe("Danila Leonov");
+    expect(photoOf(9).uploader).toBe("Alan");
+    // Every other photo was posted by its photographer.
+    expect(
+      PHOTOS.filter((photo) => photo.uploader !== undefined).map(
+        (photo) => photo.number,
+      ),
+    ).toEqual([9]);
   });
 
   it("has the five frames of decision 16 at their numbers", () => {
@@ -396,14 +411,21 @@ describe("the credits and the alt texts", () => {
       if (photo.handle) {
         expect(row).toContain(`@${photo.handle}`);
       }
+      if (photo.uploader) {
+        expect(row).toContain(photo.uploader);
+      }
       expect(row).toContain(photo.page);
       expect(row).toContain(PHOTO_SOURCES[photo.source].license);
     }
-    // Both licences are named with their pages, and photo 9's author in
-    // the spelling of his own page as well.
+    // Both licences are named with their pages; photo 9's row names its
+    // author with his mark and the account that posted it (decision 17).
     expect(credits).toContain(PHOTO_SOURCES.unsplash.licensePage);
     expect(credits).toContain(PHOTO_SOURCES.pexels.licensePage);
-    expect(credits).toContain("«Алан»");
+    const row9 = credits
+      .split("\n")
+      .find((line) => line.includes(`| ${photoOf(9).file} |`));
+    expect(row9).toContain("Danila Leonov (автор, © danilaleonov)");
+    expect(row9).toContain("Alan (@albeg)");
   });
 
   it("has an alt text for every photo in both languages", () => {

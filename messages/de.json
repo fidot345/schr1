@@ -138,7 +138,8 @@
     "creditsTitle": "Bildnachweis",
     "creditsIntro": "Die Fotos dieser Website stammen von Unsplash und Pexels und stehen unter der <unsplash>Unsplash-Lizenz</unsplash> und der <pexels>Pexels-Lizenz</pexels>. Wir nennen trotzdem jede Fotografin und jeden Fotografen.",
     "creditsBy": "Foto: {name}",
-    "creditsLink": "auf {source}"
+    "creditsLink": "auf {source}",
+    "creditsUploader": "eingestellt von {name}"
   },
   "PrivacyPage": {
     "title": "Datenschutzerklärung",

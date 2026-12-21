@@ -49,6 +49,12 @@ type Credit = {
   photographer: string;
   /** The photographer's name on Unsplash, without the "@"; none on Pexels. */
   handle?: string;
+  /**
+   * Who posted the photo at its source, when that is someone other than
+   * the photographer (decision 17: photo 9 is Danila Leonov's, posted on
+   * Pexels by Alan).
+   */
+  uploader?: string;
   /** The photo's page at its source. */
   page: `https://${string}`;
 };
@@ -88,9 +94,14 @@ const unsplash = (
 });
 
 /** A photo of Pexels: its page is https://www.pexels.com/photo/<slug>/. */
-const pexels = (photographer: string, slug: string): Credit => ({
+const pexels = (
+  photographer: string,
+  slug: string,
+  uploader?: string,
+): Credit => ({
   source: "pexels",
   photographer,
+  ...(uploader === undefined ? {} : { uploader }),
   page: `https://www.pexels.com/photo/${slug}/`,
 });
 
@@ -190,9 +201,10 @@ export const PHOTOS: readonly Photo[] = [
     960,
   ),
   /*
-   * His name on Pexels is written in Cyrillic, "Алан". The site's fonts
-   * carry Latin only, so the credit is set in Latin, "Alan"; docs/credits.md
-   * gives both spellings.
+   * The file's own data name its author, Danila Leonov (© danilaleonov);
+   * on Pexels the frame was posted by Alan (@albeg), whose name is written
+   * in Cyrillic there. Both are credited in Latin letters, the only ones
+   * the site's fonts carry (decision 17).
    */
   photo(
     9,
@@ -200,7 +212,7 @@ export const PHOTOS: readonly Photo[] = [
     [2560, 1707],
     [45, 60],
     "interior",
-    pexels("Alan", "dressing-room-in-the-attic-20705883"),
+    pexels("Danila Leonov", "dressing-room-in-the-attic-20705883", "Alan"),
   ),
   photo(
     10,

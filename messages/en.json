@@ -138,7 +138,8 @@
     "creditsTitle": "Photo credits",
     "creditsIntro": "The photographs on this website come from Unsplash and Pexels and are used under the <unsplash>Unsplash License</unsplash> and the <pexels>Pexels License</pexels>. We name every photographer all the same.",
     "creditsBy": "Photo: {name}",
-    "creditsLink": "on {source}"
+    "creditsLink": "on {source}",
+    "creditsUploader": "posted by {name}"
   },
   "PrivacyPage": {
     "title": "Privacy policy",

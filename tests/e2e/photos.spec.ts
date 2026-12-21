@@ -255,6 +255,12 @@ test("every photo the pages show is credited in the Impressum, with its photogra
     await expect(
       credits.getByText(entry?.photographer ?? "?").first(),
     ).toBeVisible();
+    if (entry?.uploader !== undefined) {
+      // Photo 9: the one who posted it on Pexels (decision 17).
+      await expect(
+        credits.getByText(`eingestellt von ${entry.uploader}`),
+      ).toBeVisible();
+    }
   }
   // Both sources and both licences (decision 16: Pexels beside Unsplash).
   await expect(
