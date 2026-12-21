@@ -49,7 +49,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 describe("Button", () => {
-  it("is a primary 52px button, filled with ink, by default and never submits by accident", () => {
+  it("is a primary 52px button, filled with Tannengrün, by default and never submits by accident", () => {
     const html = render(<Button>Projekt anfragen</Button>);
 
     expect(html).toMatch(/^<button type="button"/);
@@ -57,11 +57,12 @@ describe("Button", () => {
       expect.arrayContaining([
         "min-h-13",
         "px-7",
-        "border-graphit",
-        "bg-graphit",
+        // Decision 15 (session 79): the main action is green, with paper
+        // text (filled ink until then); the darker green answers the mouse.
+        "border-tannengruen",
+        "bg-tannengruen",
         "text-papier",
-        // Tannengrün is the answer to the mouse, not the colour at rest.
-        "hover:bg-tannengruen",
+        "hover:bg-tannengruen-dunkel",
         "text-label",
       ]),
     );
@@ -106,7 +107,9 @@ describe("Button", () => {
     expect(
       classesOf(render(<Button variant="bar">Projekt anfragen</Button>)),
     ).toEqual(
-      expect.arrayContaining(["bg-(--bar-ink)", "text-(--bar-ground)"]),
+      // The action colours of the bar: green on paper, paper over the
+      // dark first screen (decision 15).
+      expect.arrayContaining(["bg-(--bar-action)", "text-(--bar-action-ink)"]),
     );
   });
 
@@ -229,6 +232,25 @@ describe("TextLink", () => {
     expect(right).toMatch(/<\/span><svg [^>]*class="[^"]*arrow-shift/);
     expect(down).toMatch(/<\/span><svg /);
     expect(down).not.toContain("arrow-shift");
+  });
+
+  it("can begin with an arrow that points back, the way to a list (decision 16)", () => {
+    const html = render(
+      <TextLink href="#" arrow="back">
+        Referenzen
+      </TextLink>,
+    );
+
+    // The same thin arrow, turned round, before the label; none after it.
+    // The word keeps the link's baseline, so the link sits on the line of
+    // a text beside it; the padding holds the word in the middle of 44px.
+    expect(html).toMatch(
+      /<a [^>]*><svg [^>]*class="[^"]*\barrow-shift rotate-180"[^>]*>.*<\/svg><span class="link-line self-baseline">Referenzen<\/span><\/a>/,
+    );
+    expect(html.split("<svg")).toHaveLength(2);
+    expect(classesOf(html)).toEqual(
+      expect.arrayContaining(["min-h-11", "items-center", "py-2.5"]),
+    );
   });
 
   it("plain has no extra classes, the base styles for links do the work", () => {
@@ -362,6 +384,23 @@ describe("SectionHeading", () => {
     expect(headingOf(html, "leistungen-titel")).toBe("Was wir bauen");
     expect(html).not.toContain("<p");
     expect(html).not.toContain("<a");
+  });
+
+  it("sets the title as an h2, or as the heading beside the 3D scene where the panel asks for it", () => {
+    const plain = render(<SectionHeading id="a" title="Was wir bauen" />);
+    expect(plain).toMatch(/<h2 id="a" class="text-h2"/);
+
+    // Session 80: beside the scene an h2 in Big Shoulders is too high for
+    // the panel of one window; scene-title is the size that fits it.
+    const scene = render(
+      <SectionHeading
+        id="a"
+        title="Vom Brett zum Schrank"
+        titleClassName="scene-title"
+      />,
+    );
+    expect(scene).toMatch(/<h2 id="a" class="scene-title"/);
+    expect(scene).not.toContain("text-h2");
   });
 
   it("writes the title word by word, each in its mask, and still as one text", () => {

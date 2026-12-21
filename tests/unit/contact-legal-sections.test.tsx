@@ -7,6 +7,7 @@ import type {
   ContactDetails as ContactData,
   RichTextState,
 } from "@/lib/content";
+import { displayEm } from "@/lib/display-type";
 import { headingOf, photosOf, render, tagWithId } from "./support/render";
 
 /* next-intl's Link needs a Next.js request: here it is a plain <a>. */
@@ -108,7 +109,15 @@ describe("ContactDetails", () => {
     const html = render(<ContactDetails {...CONTACT} />);
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "kontakt-titel")).toContain("text-h1");
+    // Across the column where it fits, never smaller than the display
+    // size (decision 16, session 80; the display size since decision 15):
+    // the title's width in ems comes with it.
+    const title = tagWithId(html, "kontakt-titel");
+    expect(title).toContain('class="text-balance title-fit"');
+    const width = displayEm("Kontakt");
+    expect(title).toContain(
+      `style="--title-em:${width};--title-word-em:${width}"`,
+    );
     expect(html).toContain('aria-labelledby="kontakt-titel"');
     expect(headingOf(html, "kontakt-titel")).toBe("Kontakt");
     // The windows of a workshop beside it (photo 20, by block), first.
@@ -180,7 +189,7 @@ describe("LegalPage", () => {
     );
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "impressum-titel")).toContain("text-h1");
+    expect(tagWithId(html, "impressum-titel")).toContain("title-fit");
     expect(html).toContain('aria-labelledby="impressum-titel"');
     expect(html).toMatch(/<h2 class="[^"]*text-h3[^"]*">Konzeptprojekt<\/h2>/);
     expect(html).toMatch(/<h3 class="[^"]*text-h4[^"]*">Kleiner<\/h3>/);
@@ -261,7 +270,7 @@ describe("PageNotFound", () => {
     const html = render(<PageNotFound />);
 
     expect(count(html, /<h1/g)).toBe(1);
-    expect(tagWithId(html, "nicht-gefunden-titel")).toContain("text-h1");
+    expect(tagWithId(html, "nicht-gefunden-titel")).toContain("title-fit");
     expect(headingOf(html, "nicht-gefunden-titel")).toBe(
       "Seite nicht gefunden",
     );

@@ -18,7 +18,7 @@ export function NextSteps({ headingId, steps, className }: NextStepsProps) {
 
   return (
     <div className={className}>
-      <h2 id={headingId} className="font-display text-h3">
+      <h2 id={headingId} className="text-h3">
         {t("title")}
       </h2>
       <ol className="mt-6 flex flex-col gap-5">

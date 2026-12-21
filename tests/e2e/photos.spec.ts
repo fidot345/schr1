@@ -244,19 +244,32 @@ test("every photo the pages show is credited in the Impressum, with its photogra
   const credits = page.locator('section[aria-labelledby="bildnachweis-titel"]');
   await expect(credits.locator("h2")).toHaveText("Bildnachweis");
   const pages = await credits
-    .locator('a[href^="https://unsplash.com/photos/"]')
+    .locator(
+      'a[href^="https://unsplash.com/photos/"], a[href^="https://www.pexels.com/photo/"]',
+    )
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   for (const number of shown) {
     const entry = PHOTOS.find((photo) => photo.number === number);
     expect(entry, `photo ${number} in the registry`).toBeDefined();
-    expect(pages, `photo ${number} credited`).toContain(
-      `https://unsplash.com/photos/${entry?.unsplashId}`,
-    );
+    expect(pages, `photo ${number} credited`).toContain(entry?.page);
     await expect(
       credits.getByText(entry?.photographer ?? "?").first(),
     ).toBeVisible();
+    if (entry?.uploader !== undefined) {
+      // Photo 9: the one who posted it on Pexels (decision 17).
+      await expect(
+        credits.getByText(`eingestellt von ${entry.uploader}`),
+      ).toBeVisible();
+    }
   }
+  // Both sources and both licences (decision 16: Pexels beside Unsplash).
   await expect(
     credits.locator('a[href="https://unsplash.com/license"]'),
-  ).not.toHaveCount(0);
+  ).toHaveCount(1);
+  await expect(
+    credits.locator('a[href="https://www.pexels.com/license/"]'),
+  ).toHaveCount(1);
+  await expect(credits.getByRole("link", { name: "auf Pexels" })).toHaveCount(
+    PHOTOS.filter((photo) => photo.source === "pexels").length,
+  );
 });

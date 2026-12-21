@@ -357,7 +357,8 @@ export function WardrobeSection({
         >
           {/*
             On a computer the captions take the height they need and the heading
-            the rest, so the last step stays on screen. The skip link and the
+            the rest, so the last step stays on screen: the heading has a size
+            of its own for that (scene-title, two lines in this column). The skip link and the
             button share the cell of the scene: one in its upper corner, the
             other in its lower one, so the button follows the captions when read.
           */}
@@ -373,6 +374,7 @@ export function WardrobeSection({
               id={SCENE_HEADING}
               title={labels.title}
               intro={labels.intro}
+              titleClassName="scene-title"
               className="max-md:mt-4 md:col-start-2 md:row-start-1 md:self-end"
             />
             {/*

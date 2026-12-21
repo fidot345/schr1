@@ -309,9 +309,15 @@ describe("JobIntro", () => {
     const html = render(<JobIntro {...props} />);
 
     expect(tagWithId(html, "stelle-titel")).toMatch(/^<h1 /);
-    // "(m/w/d)" on one line: Firefox would break it after a slash.
-    expect(html).toMatch(
-      /<h1 [^>]*>Schreiner <span class="whitespace-nowrap">\(m\/w\/d\)<\/span><\/h1>/,
+    // Word by word in boxes as wide as the display font sets each word
+    // (SizedWords, session 81), read as one phrase; "(m/w/d)" is one box,
+    // on one line: Firefox would break it after a slash.
+    const h1 = html.slice(html.indexOf("<h1 "), html.indexOf("</h1>"));
+    expect(h1).toContain('data-motion="enter-words"');
+    expect(h1).toContain('aria-label="Schreiner (m/w/d)"');
+    expect(h1).toContain('class="words-sized"');
+    expect(h1).toMatch(
+      /<span class="word word-end" style="--em:[\d.]+"><span style="--word:1">\(m\/w\/d\)<\/span><\/span>/,
     );
     expect(html).toContain('aria-labelledby="stelle-titel"');
     expect(html).toContain("Du hast deine Ausbildung abgeschlossen?");
@@ -531,6 +537,19 @@ describe("TeamList", () => {
     expect(html).toContain("seit 1989");
     expect(count(html, /<dt /g)).toBe(2);
     expect(html).not.toContain("<img");
+  });
+
+  it("leads to the open jobs from its head, where the band at the foot of the page did until session 79", () => {
+    const html = render(<TeamList team={team} />);
+    expect(html).toMatch(
+      /href="\/karriere"[^>]*><span class="link-line">Offene Stellen ansehen</,
+    );
+    expect(html.indexOf('href="/karriere"')).toBeLessThan(
+      html.indexOf("Johannes Tannrieder"),
+    );
+    expect(render(<TeamList team={team} />, "en")).toMatch(
+      /><span class="link-line">See open positions</,
+    );
   });
 
   it("writes the year in English on /en and without a thousands separator", () => {

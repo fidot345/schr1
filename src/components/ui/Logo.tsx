@@ -71,7 +71,8 @@ type LogoProps = {
   /**
    * full: the header from 1280px, with the descriptor above the name.
    * compact: the phone header, without the descriptor.
-   * light: for the dark footer.
+   * light: paper on a dark or green ground (/dev/ui; the footer had it
+   * until session 79, when its word became the mark).
    * In the header the mark and the name take the bar's colours (--bar-*,
    * HeaderBar): Tannengrün and ink on paper, paper over the first screen.
    */

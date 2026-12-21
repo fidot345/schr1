@@ -10,14 +10,16 @@ import { ArrowIcon } from "./icons";
  * softly (soft-colors in globals.css); the focus ring comes from the base
  * styles.
  *
- * primary:   filled ink, the main action; Tannengrün on hover
+ * primary:   filled Tannengrün with paper text, the main action; the
+ *            darker green on hover (decision 15, session 79: until then
+ *            filled ink)
  * secondary: a Feldrand frame on paper, the second action next to it;
  *            filled ink on hover
  * light:     filled paper, the main action on a dark band and on the
  *            first screen; Tannengrün on hover
  * bar:       the request button of the header, in the colours the header
- *            has at the moment (HeaderBar): ink on paper, paper over the
- *            first screen
+ *            has at the moment (HeaderBar, --bar-action-*): Tannengrün on
+ *            paper, paper over the dark first screen
  * text:      the same height, no frame, underlined, for quiet actions
  * menu:      the "Menü" button of the phone header: no frame, always 44px
  *            high, in the header's colour
@@ -59,12 +61,12 @@ const PADDING: Record<ButtonVariant, Record<ButtonSize, string>> = {
 
 const LOOK: Record<ButtonVariant, string> = {
   primary:
-    "border border-graphit bg-graphit text-papier hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
+    "border border-tannengruen bg-tannengruen text-papier hover:border-tannengruen-dunkel hover:bg-tannengruen-dunkel hover:text-papier",
   secondary:
     "border border-feldrand text-graphit hover:border-graphit hover:bg-graphit hover:text-papier",
   light:
     "border border-papier bg-papier text-graphit hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
-  bar: "border border-(--bar-ink) bg-(--bar-ink) text-(--bar-ground) hover:border-tannengruen hover:bg-tannengruen hover:text-papier",
+  bar: "border border-(--bar-action) bg-(--bar-action) text-(--bar-action-ink) hover:border-(--bar-action-hover) hover:bg-(--bar-action-hover) hover:text-(--bar-action-hover-ink)",
   text: "text-graphit underline decoration-feldrand hover:text-tannengruen-dunkel hover:decoration-current",
   menu: "min-h-11 text-(--bar-ink) hover:text-(--bar-ink)",
 };

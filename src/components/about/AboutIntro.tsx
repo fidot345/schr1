@@ -13,8 +13,9 @@ type AboutIntroProps = {
 /**
  * The top of /ueber-uns, BRIEF.md section 2, in «Werkstatt im Licht»
  * (session 77): the story from 1989 to today and under it the mark
- * "Meisterbetrieb" on a dimension line; the workbench at the window beside
- * it from lg (photo 2, by block: docs/photos.md), above it below lg.
+ * "Meisterbetrieb" on a dimension line; under them the workbench at the
+ * window across the window (photo 2, by block: docs/photos.md; decision
+ * 15).
  */
 export function AboutIntro({ title, story }: AboutIntroProps) {
   const t = useTranslations("AboutPage");
@@ -25,7 +26,6 @@ export function AboutIntro({ title, story }: AboutIntroProps) {
       title={title}
       lead={story}
       photo={blockPhoto("aboutIntro")}
-      photoClassName="aspect-4/3 lg:aspect-4/5"
     >
       <p className="flex items-center gap-4 text-label text-graphit">
         {t("master")}

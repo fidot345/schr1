@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Process } from "@/components/home/Process";
-import { RequestCta } from "@/components/sections/RequestCta";
 import { ServiceIntro } from "@/components/services/ServiceIntro";
 import { ServiceList } from "@/components/services/ServiceList";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
@@ -124,6 +123,7 @@ describe("ServiceIntro", () => {
       intro={["Erster Absatz.", "Zweiter Absatz."]}
       visual="kueche"
       requestType={null}
+      slug="kuechen"
     />,
   );
 
@@ -142,6 +142,7 @@ describe("ServiceIntro", () => {
         intro={["Erster Absatz."]}
         visual="kueche"
         requestType="kueche"
+        slug="kuechen"
       />,
     );
 
@@ -163,6 +164,7 @@ describe("ServiceIntro", () => {
         intro={["First paragraph."]}
         visual="kueche"
         requestType={null}
+        slug="kuechen"
       />,
       "en",
     );
@@ -172,6 +174,7 @@ describe("ServiceIntro", () => {
         intro={["Erster Absatz."]}
         visual={null}
         requestType={null}
+        slug="kuechen"
       />,
     );
 
@@ -294,26 +297,28 @@ describe("ServiceProjects", () => {
   });
 });
 
-describe("RequestCta", () => {
-  it("is a band under a line with the request button and the optional link", () => {
+/*
+ * The band «Erzählen Sie uns von Ihrem Projekt» at the foot of the pages
+ * went with decision 15 (session 79): the footer asks for the project
+ * (layout-shell.test.tsx, "Footer"), and the band's second links stand in
+ * their places. The way to all services is the head of the overview of a
+ * service; the way to all projects and to the open jobs: project-sections
+ * and about-careers-sections.
+ */
+describe("the way to all services, where the band at the foot of a service had it", () => {
+  it("stands at the right end of the head of the overview", () => {
     const html = render(
-      <RequestCta link={{ href: "/leistungen", label: "Alle Leistungen" }} />,
+      <ServiceOverview included={[]} materials={[]} duration="8–10 Wochen" />,
     );
-
-    expect(html).toContain('aria-labelledby="anfrage-titel"');
-    // On the paper of the page: the line alone sets the band off.
-    expect(html).toMatch(/<section [^>]*class="[^"]*border-t border-linie /);
-    expect(html).not.toContain("bg-weiss");
-    expect(html).toContain("Erzählen Sie uns von Ihrem Projekt");
-    expect(html).toMatch(/href="\/anfrage"[^>]*>Projekt anfragen</);
+    const head = html.slice(0, html.indexOf("</h2>") + 200);
     expect(html).toMatch(
-      /href="\/leistungen"[^>]*><span class="link-line">Alle Leistungen</,
+      /href="\/leistungen"[^>]*><span class="link-line">Alle Leistungen ansehen</,
     );
-  });
-
-  it("has only the button without a link", () => {
-    const html = render(<RequestCta />);
-    expect(count(html, /<a /g)).toBe(1);
+    expect(html.indexOf('href="/leistungen"')).toBeLessThan(
+      html.indexOf("8–10 Wochen"),
+    );
+    expect(head).toContain('aria-label="Auf einen Blick"');
+    expect(html).not.toContain("Erzählen Sie uns von Ihrem Projekt");
   });
 });
 

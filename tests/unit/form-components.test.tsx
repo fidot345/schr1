@@ -365,7 +365,7 @@ describe("NextSteps", () => {
     const html = render(<NextSteps headingId="danach-titel" steps={steps} />);
 
     expect(html).toContain(
-      `<h2 id="danach-titel" class="font-display text-h3">${de.Form.nextSteps.title}</h2>`,
+      `<h2 id="danach-titel" class="text-h3">${de.Form.nextSteps.title}</h2>`,
     );
     expect(html).toContain("<ol");
     expect(html.split("rounded-full")).toHaveLength(3);

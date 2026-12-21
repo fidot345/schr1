@@ -43,7 +43,7 @@ export function MobileActionBar({ phone }: MobileActionBarProps) {
     <nav
       aria-label={t("label")}
       data-sticky-bar
-      className="sticky bottom-0 z-30 border-t border-linie bg-papier px-4 pt-3 pb-4 md:hidden"
+      className="sticky bottom-0 z-30 border-t border-linie bg-papier px-4 pt-3 pb-4 [view-transition-name:site-bar] md:hidden"
     >
       <ul className="flex gap-3">
         {tel ? (

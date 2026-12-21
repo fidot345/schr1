@@ -9,7 +9,7 @@ Demo: https://schr1.vercel.app. Search engines are kept out (see [Demo mode](#de
 - Node.js 26, npm
 - Next.js 16 (App Router), React 19, TypeScript in strict mode
 - Payload CMS 3.97.0 inside the same app: admin panel at `/admin`, pages read their data through the Local API
-- PostgreSQL on Neon; no file storage: the photographs (docs/photos.md, Unsplash License) are static files of the build in `src/assets/photos/`, served through `next/image` from our own domain
+- PostgreSQL on Neon; no file storage: the photographs (docs/photos.md, Unsplash License and Pexels License) are static files of the build in `src/assets/photos/`, served through `next/image` from our own domain
 - Tailwind CSS 4, fonts through `next/font` (served from our own domain)
 - next-intl: German without a prefix in the address, English under `/en`
 - 3D: three.js, `@react-three/fiber`, `@react-three/drei`; the scene follows the scroll with GSAP ScrollTrigger and is held by CSS sticky; the browser scrolls the page itself (no Lenis since session 77)
@@ -184,4 +184,4 @@ Authors, links and licenses are in [`docs/credits.md`](docs/credits.md).
 
 ## License
 
-The project's own code and files are under the [MIT License](LICENSE). The photographs (Unsplash License) and the fonts (SIL OFL 1.1) keep their own licenses, listed in [`docs/credits.md`](docs/credits.md) and, for the photos, in the Impressum (Bildnachweis).
+The project's own code and files are under the [MIT License](LICENSE). The photographs (Unsplash License, Pexels License) and the fonts (SIL OFL 1.1) keep their own licenses, listed in [`docs/credits.md`](docs/credits.md) and, for the photos, in the Impressum (Bildnachweis).

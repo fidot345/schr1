@@ -160,7 +160,7 @@ describe("seed content", () => {
     expect(siteSettings.company.name).toContain(siteSettings.company.logoWord);
   });
 
-  it("has no walnut, placeholder text or invented counters", () => {
+  it("has no placeholder text or invented counters", () => {
     const text = JSON.stringify({
       services,
       projects,
@@ -170,7 +170,37 @@ describe("seed content", () => {
       homePage,
       siteSettings,
     });
-    expect(text).not.toMatch(/Nussbaum|walnut|lorem|ipsum|\d+\s*\+/i);
+    expect(text).not.toMatch(/lorem|ipsum|\d+\s*\+/i);
+  });
+
+  /*
+   * The texts say the wood the photos show. Until session 81 the seed had
+   * no walnut at all: the brief's «Badmöbel aus Nussbaum» had a photo of
+   * light wood (seed/images/MANIFEST.md, November 2026). Since decision 16
+   * the dressing room under the eaves (photo 9) and the hallway unit (photo
+   * 10) are walnut, and decision 17 rewrote their texts for it; nothing
+   * else says walnut.
+   */
+  it("says walnut only where the photo shows walnut (decision 17)", () => {
+    const walnut = /Nussbaum|walnut/i;
+    for (const project of projects) {
+      expect(
+        walnut.test(JSON.stringify(project.text)),
+        project.text.de.slug,
+      ).toBe(
+        project.visual === "dachschraege" || project.visual === "garderobe",
+      );
+    }
+    expect(
+      JSON.stringify({
+        services,
+        jobs,
+        team,
+        testimonials,
+        homePage,
+        siteSettings,
+      }),
+    ).not.toMatch(walnut);
   });
 
   it("states the pay the brief gives", () => {

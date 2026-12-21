@@ -51,7 +51,7 @@ export function RadioCards({
 
   return (
     <fieldset aria-describedby={errorId} className={cn("min-w-0", className)}>
-      <legend className="font-display text-h3">{legend}</legend>
+      <legend className="text-h3">{legend}</legend>
       <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         {options.map(({ value, label }, index) => (
           <label

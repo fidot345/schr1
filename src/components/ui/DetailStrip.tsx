@@ -45,7 +45,8 @@ const PAIR = [
 /**
  * A strip of details (`<concept>`, docs/photos.md, session 77): close
  * crops and detail photographs side by side, a step apart, as a magazine
- * closes a story. Each opens once as it comes into the window. Not a
+ * closes a story. Each stands as it comes into the window (decision 17;
+ * the lab panel can fade it in). Not a
  * section: it has nothing to name; a crop says nothing to a screen reader,
  * a detail photo says what it shows. Marked data-detail-strip: the crops
  * of a project's own photo in it are the one exception to "one photo, one

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Albert_Sans, Instrument_Serif } from "next/font/google";
+import { Albert_Sans, Big_Shoulders, Instrument_Serif } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -13,18 +13,39 @@ import { robotsMetadata, siteUrl } from "@/lib/seo";
 import "../globals.css";
 
 /*
- * The two fonts of the look (Fedor's decision 11), both under the SIL Open
- * Font License 1.1 (docs/credits.md). next/font fetches the files while the
- * site is built and serves them from our own domain; the browser never asks
- * Google (AGENTS.md rule 6).
+ * The three fonts of the look (Fedor's decisions 11 and 16), all under the
+ * SIL Open Font License 1.1 (docs/credits.md). next/font fetches the files
+ * while the site is built and serves them from our own domain; the browser
+ * never asks Google (AGENTS.md rule 6).
  *
- * Albert Sans is one variable file for every weight: 300 for display and
- * headings, 400 for text, 500 for buttons and labels.
+ * Albert Sans is one variable file for every weight: 400 for text and the
+ * small headings, 300 for the statement and the phone number, 500 for
+ * buttons and labels.
  */
 const albertSans = Albert_Sans({
   subsets: ["latin"],
   variable: "--font-albert",
   display: "swap",
+});
+
+/*
+ * Big Shoulders for the large headings (decision 16, session 80): the
+ * first screen's title, h1, h2, the items of the menu and the company's
+ * word in the footer — in capitals, weight 800, optical size 72 (the
+ * display cut; globals.css sets both). One variable file with the two axes.
+ * Fetched ahead: it is the title of every first screen.
+ *
+ * No fallback of next/font's own: that one is fitted to the width of mixed
+ * text in the regular weight, and these are narrow heavy capitals. The
+ * fallback is "Shoulders Fallback" in globals.css, and a title's words
+ * keep their widths whatever font draws them (src/lib/display-type.ts).
+ */
+const bigShoulders = Big_Shoulders({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-shoulders",
+  display: "swap",
+  adjustFontFallback: false,
 });
 
 /*
@@ -106,7 +127,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   return (
     <html
       lang={locale}
-      className={`${albertSans.variable} ${instrumentSerif.variable}`}
+      className={`${albertSans.variable} ${bigShoulders.variable} ${instrumentSerif.variable}`}
     >
       <body className="flex min-h-dvh flex-col">
         <SkipLink />

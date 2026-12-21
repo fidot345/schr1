@@ -27,11 +27,11 @@ export function CallBox({ phone, openingHours, className }: CallBoxProps) {
 
   return (
     <div className={cn("rounded bg-moos p-6", className)}>
-      <h3 className="font-display text-h4">{t("title")}</h3>
+      <h3 className="text-h4">{t("title")}</h3>
       <TextLink
         href={tel}
         tone="plain"
-        className="mt-2.5 inline-block font-display text-tel no-underline"
+        className="mt-2.5 inline-block text-tel no-underline"
       >
         {phone}
       </TextLink>

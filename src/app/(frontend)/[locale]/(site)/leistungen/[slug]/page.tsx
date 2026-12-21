@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { RequestCta } from "@/components/sections/RequestCta";
+import { setRequestLocale } from "next-intl/server";
 import { ServiceIntro } from "@/components/services/ServiceIntro";
 import { ServiceOverview } from "@/components/services/ServiceOverview";
 import { ServiceProjects } from "@/components/services/ServiceProjects";
@@ -67,8 +66,9 @@ export async function generateMetadata({
 /**
  * A service, BRIEF.md section 2: title and introduction with the picture,
  * what is included, the materials and how long it takes, projects of this
- * type and the request button, which opens the form with the kind of work
- * of this service chosen. Its photos (docs/photos.md, session 77): its
+ * type; the request button in the first screen opens the form with the
+ * kind of work of this service chosen, and the footer asks for the
+ * project (decision 15). Its photos (docs/photos.md, session 77): its
  * own at the top, two details of the trade (15 and 16) in a strip, and
  * the photos of its projects in their cards.
  */
@@ -79,10 +79,7 @@ export default async function ServicePage({ params }: PageProps) {
   }
   setRequestLocale(locale);
 
-  const [service, t] = await Promise.all([
-    getService(locale, slug),
-    getTranslations({ locale, namespace: "ServicePage" }),
-  ]);
+  const service = await getService(locale, slug);
   if (!service) {
     notFound();
   }
@@ -99,6 +96,7 @@ export default async function ServicePage({ params }: PageProps) {
         intro={service.intro}
         visual={service.visual}
         requestType={projectTypeOfService(service.slugs.de)}
+        slug={slug}
       />
       <ServiceOverview
         included={service.included}
@@ -107,7 +105,6 @@ export default async function ServicePage({ params }: PageProps) {
       />
       <DetailStrip items={[{ photo: photoOf(15) }, { photo: photoOf(16) }]} />
       <ServiceProjects projects={service.projects} />
-      <RequestCta link={{ href: "/leistungen", label: t("allServices") }} />
     </>
   );
 }

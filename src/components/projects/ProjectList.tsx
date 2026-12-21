@@ -74,6 +74,7 @@ export function ProjectList({
                       sizes="(min-width: 48rem) 45vw, 100vw"
                       // No photo in the first screen above it (rule 5).
                       first={index === 0}
+                      flows
                     />
                   </li>
                 );

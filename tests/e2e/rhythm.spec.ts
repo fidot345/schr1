@@ -29,6 +29,12 @@ const INNER_PAGES = [
 ] as const;
 
 /**
+ * The sections of the page: in <main>, inside the element that changes
+ * with the page (PageChange, decision 15, session 79).
+ */
+const PAGE_SECTIONS = "main > section, main [data-page-change] > section";
+
+/**
  * Opens a page without motion, so every box is where it stays. On the home
  * page the still picture takes the place of the 3D panel as the page comes
  * to life: the panel it replaces has no box to measure any more.
@@ -40,7 +46,7 @@ async function openAtRest(page: Page, path: string) {
   await expect
     .poll(() =>
       page
-        .locator("main > section")
+        .locator(PAGE_SECTIONS)
         .evaluateAll((sections) =>
           sections.every((section) => getComputedStyle(section).display !== ""),
         ),
@@ -58,7 +64,11 @@ async function openAtRest(page: Page, path: string) {
  */
 const sectionSpaces = (page: Page) =>
   page.evaluate(() => {
-    const sections = [...document.querySelectorAll("main > section")];
+    const sections = [
+      ...document.querySelectorAll(
+        "main > section, main [data-page-change] > section",
+      ),
+    ];
     return sections.slice(1).map((section, index) => {
       const style = getComputedStyle(section);
       const isBand = (element: Element) => element.hasAttribute("data-band");
@@ -146,18 +156,28 @@ test.describe("the rhythm at 1440 px", () => {
     });
   }
 
-  test("the request band uses both halves of the row", async ({ page }) => {
+  test("the footer uses the whole row: the pages on the left, the contact and the request in the columns beside them", async ({
+    page,
+  }) => {
+    // Until session 79 the band «Erzählen Sie uns von Ihrem Projekt» at the
+    // foot of the pages had the request on the right half; the footer asks
+    // for the project since decision 15.
     await openAtRest(page, "/referenzen");
-    const band = page.getByRole("region", {
-      name: "Erzählen Sie uns von Ihrem Projekt",
-    });
-    const title = await band.getByRole("heading").boundingBox();
-    const button = await band
+    const footer = page.locator("body > footer");
+    const pages = await footer
+      .getByRole("navigation", { name: "Seiten" })
+      .boundingBox();
+    const request = await footer
       .getByRole("link", { name: "Projekt anfragen" })
       .boundingBox();
+    const contact = await footer.getByText("85999 Wendelfing").boundingBox();
 
-    expect(title?.x).toBeLessThan(DESKTOP.width / 2);
-    expect(button?.x).toBeGreaterThan(DESKTOP.width / 2);
+    // Five columns of twelve for the pages, seven for the rest.
+    const pagesEnd = (pages?.x ?? 0) + (pages?.width ?? 0);
+    expect(pages?.x).toBeLessThan(DESKTOP.width / 4);
+    expect(contact?.x).toBeGreaterThan(pagesEnd);
+    expect(request?.x).toBeGreaterThan(pagesEnd);
+    expect(contact?.x).toBeGreaterThan(DESKTOP.width * 0.4);
   });
 });
 
@@ -217,6 +237,23 @@ test.describe("forms", () => {
   });
 });
 
+/*
+ * The menu opens over the whole window from "Menü" at every width since
+ * decision 15 (session 79); until then the header of a computer had the
+ * row of links that these tests read.
+ */
+const openMenu = async (page: Page, english = false) => {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: english ? "Menu" : "Menü", exact: true })
+    .click();
+  const menu = page.getByRole("dialog");
+  await expect(menu).toBeVisible();
+  return menu.getByRole("navigation", {
+    name: english ? "Main menu" : "Hauptmenü",
+  });
+};
+
 test.describe("the menu marks the current page", () => {
   for (const [path, name, current] of [
     ["/leistungen", "Leistungen", "page"],
@@ -227,9 +264,7 @@ test.describe("the menu marks the current page", () => {
     test(`${path}: ${name}`, async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await page.goto(path);
-      const menu = page.getByRole("navigation", {
-        name: path.startsWith("/en") ? "Main menu" : "Hauptmenü",
-      });
+      const menu = await openMenu(page, path.startsWith("/en"));
 
       const marked = menu.locator("[aria-current]");
       await expect(marked).toHaveCount(1);
@@ -266,11 +301,12 @@ test.describe("the menu marks the current page", () => {
   }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
-    const menu = page.getByRole("navigation", { name: "Hauptmenü" });
+    const menu = await openMenu(page);
     await expect(menu.locator("[aria-current]")).toHaveCount(0);
 
     await menu.getByRole("link", { name: "Kontakt" }).click();
     await expect(page).toHaveURL(/\/kontakt$/);
-    await expect(menu.locator("[aria-current]")).toHaveText("Kontakt");
+    const again = await openMenu(page);
+    await expect(again.locator("[aria-current]")).toHaveText("Kontakt");
   });
 });

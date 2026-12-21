@@ -22,6 +22,7 @@ import type {
   ServiceCard,
   TestimonialItem,
 } from "@/lib/content";
+import { measureTitle, WORD_SPACE } from "@/lib/display-type";
 import { sceneStep } from "@/lib/text";
 import type { VisualMotif } from "@/lib/visuals";
 import de from "../../messages/de.json";
@@ -335,9 +336,33 @@ describe("Hero", () => {
     expect(tagWithId(html, "hero-titel")).toContain(
       'data-motion="enter-words"',
     );
-    expect(count(html, /<span class="word">/g)).toBe(
+    expect(count(html, /<span class="word word-end"/g)).toBe(
       hero.title.split(" ").length,
     );
+  });
+
+  it("gives each word of the title its width, so a late font moves nothing", () => {
+    // Decision 16: the words keep the widths of Big Shoulders whatever
+    // font draws them (SizedWords, src/lib/display-type.ts).
+    const measure = measureTitle(hero.title);
+    expect(measure).not.toBeNull();
+    expect(html).toContain(
+      `<span aria-hidden="true" class="words-sized" style="--space:${WORD_SPACE}">`,
+    );
+    const widths = [
+      ...html.matchAll(/<span class="word word-end" style="--em:([\d.]+)">/g),
+    ].map((match) => Number(match[1]));
+    expect(widths).toEqual(measure?.words.map((parts) => parts[0]?.em));
+    // The space stays in the text, between the words, without a width.
+    expect(count(html, /<span class="word-space"> <\/span>/g)).toBe(
+      widths.length - 1,
+    );
+    // The display size with its close lines: the only umlaut of the title
+    // is in its first word.
+    expect(classesOf(tagWithId(html, "hero-titel"))).toEqual([
+      "text-display",
+      "lg:max-w-[7.5em]",
+    ]);
   });
 
   it("lists the facts with the first words in the serif italic", () => {
@@ -515,6 +540,10 @@ describe("WardrobeStill", () => {
     expect(html.indexOf("Animation überspringen")).toBeLessThan(
       html.indexOf("<h2"),
     );
+  });
+
+  it("has the heading of the scene's panel, in its size", () => {
+    expect(html).toMatch(/<h2 id="szene-titel" class="scene-title"/);
   });
 
   it("shows the frame of the scene in the scene's frame and the intro from messages", () => {
@@ -826,8 +855,29 @@ describe("Process", () => {
   it("shows the wall of tools across the window, on a dark ground", () => {
     expect(photos(html)).toEqual([18]);
     expect(altOf(images(html)[0] ?? "")).toBe(de.Photos["18"]);
-    expect(images(html)[0]).toContain('sizes="100vw"');
+    // From md the margin of the page beside it holds the mark (decision 15).
+    expect(images(html)[0]).toContain('sizes="(min-width: 48rem) 96vw, 100vw"');
     expect(html).toMatch(/data-motion="open"[^>]*data-photo="18"/);
+  });
+
+  it("has GEBAUT IN WENDELFING upright along the photo, under a thin line, from md, standing still", () => {
+    // Decision 15 (session 79): a line of text in the margin beside the
+    // photo, read from the bottom up, no word on the photo; the text from
+    // the messages, the capitals from the CSS.
+    const mark = html.match(/<div data-process-mark=""[^>]*>/)?.[0] ?? "";
+    expect(classesOf(mark)).toContain("max-md:hidden");
+    expect(html).toMatch(
+      /<span aria-hidden="true" class="w-px flex-1 bg-feldrand-nacht"><\/span><p class="[^"]*text-upright[^"]*uppercase[^"]*">Gebaut in Wendelfing<\/p>/,
+    );
+    expect(html.indexOf("data-process-mark")).toBeLessThan(
+      html.indexOf('data-photo="18"'),
+    );
+    expect(mark).not.toContain("data-motion");
+    expect(en.Process.mark).toBe("Built in Wendelfing");
+    const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
+    expect(css).toMatch(
+      /@utility text-upright \{\s*writing-mode: vertical-rl;\s*rotate: 180deg;\s*\}/,
+    );
   });
 
   it("lists four steps, each a number with a dimension line, an h3 and a text", () => {

@@ -18,6 +18,8 @@ export const THEME_COLORS = {
   "feldrand-nacht": "#6e655b",
   tannengruen: "#1f4537",
   "tannengruen-dunkel": "#15332a",
+  salbei: "#b9c4bc",
+  "linie-gruen": "#3d6052",
   moos: "#ece8df",
   fehler: "#b42318",
 } as const;

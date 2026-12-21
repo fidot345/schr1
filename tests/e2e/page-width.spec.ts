@@ -118,7 +118,15 @@ for (const { name, ...screen } of SCREENS) {
  * has "Tannrieder", so the test puts the longer words in itself: the
  * fallback, which takes two lines, and a single word of 30 letters, the
  * most the field takes, which breaks where it has to.
+ *
+ * Until session 81 the test looked for the word by a class the logo no
+ * longer has (`.font-display`), replaced nothing and passed on the short
+ * word. It finds the word by its text now, fails when it replaces nothing,
+ * and checks what its name promises: the word wraps in the space left of
+ * "Anfrage" and "Menü", in as many lines as it needs, and nothing leaves
+ * the window.
  */
+const LOGO_WORD = "Tannrieder";
 const LOGO_WORDS = [
   { word: "Schreinerei Tannrieder", lines: 2 },
   { word: "Tannriederschreinereiwerkstatt", lines: 3 },
@@ -133,18 +141,62 @@ test.describe("a long logo word at 360 px", () => {
   for (const { word, lines } of LOGO_WORDS) {
     test(`"${word}" wraps next to "Menü"`, async ({ page }) => {
       await page.goto("/");
-      await page.evaluate((word) => {
-        for (const name of document.querySelectorAll(
-          'body > header a[href="/"] .font-display',
-        )) {
-          name.textContent = word;
-        }
-      }, word);
+      // Every place of the word in the links home of the header (the bar
+      // and the open menu): the innermost element that holds it alone.
+      const replaced = await page.evaluate(
+        ({ from, to }) => {
+          let count = 0;
+          for (const link of document.querySelectorAll(
+            'body > header a[href="/"]',
+          )) {
+            for (const element of link.querySelectorAll("*")) {
+              if (
+                element.childElementCount === 0 &&
+                element.textContent?.trim() === from
+              ) {
+                element.textContent = to;
+                count += 1;
+              }
+            }
+          }
+          return count;
+        },
+        { from: LOGO_WORD, to: word },
+      );
+      expect(replaced, "places of the logo word replaced").toBeGreaterThan(0);
+
+      const name = page
+        .locator('body > header a[href="/"]')
+        .getByText(word, { exact: true })
+        .locator("visible=true");
+      await expect(name).toHaveCount(1);
+      // As many lines as the word needs at 360 px, no more.
+      expect(
+        await name.evaluate((element) => {
+          const lineHeight = Number.parseFloat(
+            getComputedStyle(element).lineHeight,
+          );
+          return Math.round(
+            element.getBoundingClientRect().height / lineHeight,
+          );
+        }),
+      ).toBe(lines);
 
       await expectNoSidewaysScroll(page, 360, "with the long word");
-      await expect(page.getByRole("button", { name: "Menü" })).toBeInViewport({
-        ratio: 1,
-      });
+      const menu = page.getByRole("button", { name: "Menü" });
+      const request = page
+        .locator("body > header")
+        .getByRole("link", { name: "Anfrage", exact: true });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await expect(request).toBeInViewport({ ratio: 1 });
+      // The word stays left of the button: it wraps, it does not run under it.
+      const nameBox = await name.boundingBox();
+      const requestBox = await request.boundingBox();
+      expect(nameBox).not.toBeNull();
+      expect(requestBox).not.toBeNull();
+      if (nameBox && requestBox) {
+        expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(requestBox.x);
+      }
       const header = await page
         .locator("body > header")
         .evaluate((element) => element.getBoundingClientRect().height);

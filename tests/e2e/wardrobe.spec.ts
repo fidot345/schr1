@@ -1648,6 +1648,70 @@ test.describe("captions on a low screen", () => {
     );
   });
 
+  /*
+   * Fedor's window (session 80, decision 16). At the size of an h2 the
+   * heading in Big Shoulders took three lines of this narrow column and
+   * pushed the current caption, the button and the scale under the scene
+   * out of the window (the caption of step 6 by 116 px). scene-title keeps
+   * the heading in two lines and the whole panel in the window.
+   */
+  test.describe("1265 x 667 at 150 %", () => {
+    test.use({
+      viewport: { width: 1265, height: 667 },
+      deviceScaleFactor: 1.5,
+    });
+
+    test("the heading in two lines, every name, the current text, the scale and the button in the window", async ({
+      page,
+    }) => {
+      await comeNear(page);
+      const start = await pinStart(page);
+      const heading = page.locator(SECTION).getByRole("heading", { level: 2 });
+
+      for (const [progress, marked] of [
+        [0.02, 1],
+        [0.48, 3],
+        [0.98, 6],
+      ]) {
+        await page.evaluate(
+          (y) => window.scrollTo(0, y),
+          start + progress * 3 * 667,
+        );
+        await expect.poll(() => markedStep(page)).toBe(marked);
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        expect(
+          await heading.evaluate(
+            (element) =>
+              new Set(
+                [...element.querySelectorAll(".word")].map((word) =>
+                  Math.round(word.getBoundingClientRect().top),
+                ),
+              ).size,
+          ),
+        ).toBe(2);
+        for (const item of await page.locator(`${SECTION} ol > li`).all()) {
+          await expect(item).toBeInViewport({ ratio: 1 });
+        }
+        await expect(page.locator(`${SECTION} .scene-scale`)).toBeInViewport({
+          ratio: 1,
+        });
+      }
+      await expect(button(page)).toBeInViewport({ ratio: 1 });
+      // Big Shoulders in capitals, as every large heading.
+      expect(
+        await heading.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [style.textTransform, style.fontWeight];
+        }),
+      ).toEqual(["uppercase", "800"]);
+      expect(
+        await heading.evaluate(
+          (element) => getComputedStyle(element).fontFamily,
+        ),
+      ).toContain("Big Shoulders");
+    });
+  });
+
   test("1440 x 900: every text", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await comeNear(page);
@@ -1655,6 +1719,63 @@ test.describe("captions on a low screen", () => {
     expect(await shownTexts(page)).toEqual(Array(6).fill(true));
   });
 });
+
+/*
+ * The six windows of decision 17 (session 81): the whole panel in the
+ * window at every step — the heading, the name of every step, the current
+ * text, the scale under the scene and, with the finished wardrobe, the
+ * button. Until session 81 the last caption was cut by 15 px at 1536 x 864
+ * (a 1920 x 1080 screen at 125 %): the panel needs about 880 px for every
+ * text, and below 900 px it shows the current text only (low-screen).
+ */
+const PANEL_WINDOWS = [
+  { width: 1536, height: 864, scale: 1.25, every: false },
+  { width: 1265, height: 667, scale: 1.5, every: false },
+  { width: 1280, height: 720, scale: 1, every: false },
+  { width: 1366, height: 768, scale: 1, every: false },
+  { width: 1440, height: 900, scale: 1, every: true },
+  { width: 1920, height: 1080, scale: 1, every: true },
+] as const;
+
+for (const { width, height, scale, every } of PANEL_WINDOWS) {
+  test.describe(`the whole panel at ${width} x ${height}`, () => {
+    test.use({ viewport: { width, height }, deviceScaleFactor: scale });
+
+    test("the heading, every name, the current text, the scale and the button in the window", async ({
+      page,
+    }) => {
+      await comeNear(page);
+      const start = await pinStart(page);
+      const heading = page.locator(SECTION).getByRole("heading", { level: 2 });
+
+      for (const [progress, marked] of [
+        [0.02, 1],
+        [0.25, 2],
+        [0.48, 3],
+        [0.65, 4],
+        [0.82, 5],
+        [0.98, 6],
+      ]) {
+        await page.evaluate(
+          (y) => window.scrollTo(0, y),
+          start + progress * 3 * height,
+        );
+        await expect.poll(() => markedStep(page)).toBe(marked);
+        await expect
+          .poll(() => shownTexts(page))
+          .toEqual([1, 2, 3, 4, 5, 6].map((step) => every || step === marked));
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        for (const item of await page.locator(`${SECTION} ol > li`).all()) {
+          await expect(item).toBeInViewport({ ratio: 1 });
+        }
+        await expect(page.locator(`${SECTION} .scene-scale`)).toBeInViewport({
+          ratio: 1,
+        });
+      }
+      await expect(button(page)).toBeInViewport({ ratio: 1 });
+    });
+  });
+}
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });

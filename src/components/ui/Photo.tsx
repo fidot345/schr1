@@ -30,8 +30,11 @@ type PhotoProps = {
    */
   first?: boolean;
   /**
-   * The photo opens once as it comes into the window (src/lib/motion.ts,
-   * "open"). Not for a photo in a card: there the card opens.
+   * The photo is a block of its own that the reveal script watches
+   * (src/lib/motion.ts, "open"). On the site it stands as it comes into
+   * the window (decision 17); the lab panel can fade it in, as decision
+   * 16 had it. Not for a photo in a card: there the card is the block.
+   * And not for the photo of a first screen.
    */
   opens?: boolean;
   /** On a dark band: the ground of the frame is dark, too. */

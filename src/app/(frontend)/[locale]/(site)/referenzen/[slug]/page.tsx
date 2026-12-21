@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { ProjectFacts } from "@/components/projects/ProjectFacts";
 import { ProjectIntro } from "@/components/projects/ProjectIntro";
 import { ProjectNeighbors } from "@/components/projects/ProjectNeighbors";
 import { ProjectStory } from "@/components/projects/ProjectStory";
-import { RequestCta } from "@/components/sections/RequestCta";
 import { DetailStrip, type StripItem } from "@/components/ui/DetailStrip";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
@@ -87,10 +86,7 @@ export default async function ProjectPage({ params }: PageProps) {
   }
   setRequestLocale(locale);
 
-  const [project, t] = await Promise.all([
-    getProject(locale, slug),
-    getTranslations({ locale, namespace: "ProjectPage" }),
-  ]);
+  const project = await getProject(locale, slug);
   if (!project) {
     notFound();
   }
@@ -107,12 +103,12 @@ export default async function ProjectPage({ params }: PageProps) {
         facts={project.facts}
         service={project.service}
         visual={project.visual}
+        slug={slug}
       />
       <ProjectStory challenge={project.challenge} solution={project.solution} />
       <ProjectFacts facts={project.facts} />
       <DetailStrip items={projectStrip(project.visual)} />
       <ProjectNeighbors previous={project.previous} next={project.next} />
-      <RequestCta link={{ href: "/referenzen", label: t("allProjects") }} />
     </>
   );
 }

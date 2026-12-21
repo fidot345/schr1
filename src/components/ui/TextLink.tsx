@@ -11,7 +11,11 @@ import { ArrowIcon } from "./icons";
  *         paper, paper on a dark band), a hair line under it at rest and a
  *         full line that draws over it on hover (globals.css, .link-line);
  *         44px high. With `arrow` the thin arrow follows the label, to the
- *         right or `down` for a jump further down the page.
+ *         right or `down` for a jump further down the page; `back` puts
+ *         it before the label, pointing left: the way back to a list. Such
+ *         a link stands beside a text (a project's line of facts), so its
+ *         baseline is its word's, not its arrow's: the word says so
+ *         (self-baseline), and padding keeps it in the middle of the 44px.
  * plain:  a link in a text, the e-mail address: the colour, the thin
  *         underline and the hover colour of the base styles for `a`, so a
  *         link on a dark surface can still set its own colour with className.
@@ -28,8 +32,11 @@ const TONE: Record<TextLinkTone, string | undefined> = {
 
 type TextLinkProps = ComponentProps<typeof AppLink> & {
   tone?: TextLinkTone;
-  /** The thin arrow after the label; only the strong tone has it. */
-  arrow?: boolean | "down";
+  /**
+   * The thin arrow after the label, or before it for "back"; only the
+   * strong tone has it.
+   */
+  arrow?: boolean | "down" | "back";
 };
 
 export function TextLink({
@@ -48,10 +55,14 @@ export function TextLink({
     );
   }
 
+  const back = arrow === "back";
   return (
-    <AppLink className={cn(TONE.strong, className)} {...rest}>
-      <span className="link-line">{children}</span>
-      {arrow ? <ArrowIcon down={arrow === "down"} /> : null}
+    <AppLink className={cn(TONE.strong, back && "py-2.5", className)} {...rest}>
+      {back ? <ArrowIcon className="rotate-180" /> : null}
+      <span className={cn("link-line", back && "self-baseline")}>
+        {children}
+      </span>
+      {arrow && !back ? <ArrowIcon down={arrow === "down"} /> : null}
     </AppLink>
   );
 }

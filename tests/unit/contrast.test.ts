@@ -36,9 +36,13 @@ describe("contrast of token pairs (docs/upgrade-brief.md, the look)", () => {
     ["graphit", "moos"],
     // the filled button
     ["papier", "graphit"],
-    // text on the dark bands: the first screen, the way of working, the footer
+    // text on the dark bands: the first screen, the way of working
     ["papier", "nacht"],
     ["stein", "nacht"],
+    // text on Tannengrün (decision 15): the primary button, the footer, the
+    // open menu, and the primary button under the mouse
+    ["papier", "tannengruen"],
+    ["papier", "tannengruen-dunkel"],
   ])("body text %s on %s passes AAA (7:1)", (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(7);
   });
@@ -66,6 +70,12 @@ describe("contrast of token pairs (docs/upgrade-brief.md, the look)", () => {
     ["schiefer", "linie"],
     // the light button on the dark bands
     ["graphit", "papier"],
+    // the second text and the links of the footer and the open menu on
+    // Tannengrün (decision 15), and the request button of the open menu:
+    // Tannengrün on paper, the darker green on Moos under the mouse
+    ["salbei", "tannengruen"],
+    ["tannengruen", "papier"],
+    ["tannengruen-dunkel", "moos"],
   ])("text %s on %s passes AA (4.5:1)", (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   });

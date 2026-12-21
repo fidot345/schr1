@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { titleWords } from "@/lib/title-words";
 
 type WordsProps = {
   /** The text of a heading. */
@@ -20,9 +21,13 @@ type WordsProps = {
  * the words are hidden from it, and the heading around them carries the
  * whole text as its name — give it `{...wordsLabel(text)}`. The text on
  * the page, its copy and its search stay as they were.
+ *
+ * Client code uses it too (the heading beside the 3D scene), so it knows
+ * nothing of the display font's widths: the title of a first screen,
+ * whose words keep the widths the font gives them, is SizedWords.
  */
 export function Words({ text }: WordsProps) {
-  const words = text.split(/[ \t\n\r]+/).filter(Boolean);
+  const words = titleWords(text);
 
   return (
     <span aria-hidden="true">

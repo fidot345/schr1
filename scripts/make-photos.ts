@@ -6,8 +6,9 @@
  *   node scripts/make-photos.ts --download   fetch the originals that are missing first
  *   node scripts/make-photos.ts --plain DIR  also write every master without the grade into DIR
  *
- * The originals come from Unsplash (photo-originals/, ignored by git); the
- * masters go to src/assets/photos/ and are committed. Not part of the
+ * The originals come from Unsplash and, since session 80 (decision 16),
+ * from Pexels (photo-originals/, ignored by git); the masters go to
+ * src/assets/photos/ and are committed. Not part of the
  * build: run it after a change here and commit the files.
  *
  * A master is the original
@@ -37,14 +38,23 @@ export const JPEG_QUALITY = 90;
 /** A part of the original, in fractions of its width and height. */
 type Crop = { left: number; top: number; right: number; bottom: number };
 
-type Source = {
+/** Where the original is fetched from, docs/photos.md "Download". */
+type Origin =
+  | {
+      /** `photo-<image>` on images.unsplash.com. */
+      image: string;
+      /** The Imgix size of the download; none for the file as it was uploaded. */
+      size: "w=3200" | "h=3200" | "";
+    }
+  | {
+      /** The number at the end of the photo's page on pexels.com. */
+      pexels: number;
+    };
+
+type Source = Origin & {
   number: number;
   /** The file name without ".jpg", the same for the original and the master. */
   name: string;
-  /** `photo-<image>` on images.unsplash.com. */
-  image: string;
-  /** The Imgix size of the download, docs/photos.md "Download". */
-  size: "w=3200" | "h=3200" | "";
   /** Interiors are balanced to a warm white and kept light; the workshop is left warm and dark. */
   scene: "interior" | "workshop";
   crop?: Crop;
@@ -98,11 +108,11 @@ export const SOURCES: readonly Source[] = [
     size: "h=3200",
     scene: "interior",
   },
+  /* Since session 80 (decision 16): Pexels, Curtis Adams. */
   {
     number: 7,
-    name: "07-regalwand-tuer",
-    image: "1594026112499-ac6e20b2c480",
-    size: "w=3200",
+    name: "07-einbauwand-schreibtisch",
+    pexels: 24245782,
     scene: "interior",
   },
   {
@@ -112,24 +122,18 @@ export const SOURCES: readonly Source[] = [
     size: "",
     scene: "interior",
   },
+  /* Since session 80: Pexels, Alan ("Алан" on his page). */
   {
     number: 9,
-    name: "09-dachschraege",
-    image: "1593498208655-b1f7ddabaffa",
-    size: "w=3200",
+    name: "09-ankleide-dachschraege",
+    pexels: 20705883,
     scene: "interior",
   },
-  /*
-   * The whole frame: the wardrobe fills its height, and the bag with the
-   * pattern stands in the middle of it, so no cut takes the bag out and
-   * keeps the wardrobe. A place that shows the photo large takes the upper
-   * half instead ("10-garderobe-oben" in EXTRA_CUTS below).
-   */
+  /* Since session 80: Pexels, Max Vakhtbovych. */
   {
     number: 10,
-    name: "10-garderobe",
-    image: "1683181181300-44c0c991a2cf",
-    size: "w=3200",
+    name: "10-garderobe-sitzbank",
+    pexels: 6312075,
     scene: "interior",
   },
   {
@@ -139,18 +143,20 @@ export const SOURCES: readonly Source[] = [
     size: "",
     scene: "interior",
   },
+  /* Since session 80: Unsplash, Pickawood. */
   {
     number: 12,
-    name: "12-buecherwand",
-    image: "1641910531704-c64ea00273c2",
-    size: "w=3200",
+    name: "12-buecherwand-eiche",
+    image: "1594620302200-9a762244a156",
+    size: "",
     scene: "interior",
   },
+  /* Since session 80: Unsplash, Point3D Commercial Imaging Ltd. */
   {
     number: 13,
-    name: "13-badmoebel",
-    image: "1593069384905-41d812985992",
-    size: "w=3200",
+    name: "13-waschtisch-wanne",
+    image: "1668911491644-5d17f116a5b0",
+    size: "",
     scene: "interior",
   },
   {
@@ -226,20 +232,6 @@ export const SOURCES: readonly Source[] = [
     image: "1593068658336-4588efd97854",
     size: "w=3200",
     scene: "interior",
-  },
-];
-
-/*
- * A second cut of a photo for a place the master does not suit. Photo 10:
- * the upper doors with their oak handles and the niche with the mirrors,
- * without the shelf of bags (docs/photos.md: "crop out the bag with a
- * recognisable pattern where the layout allows").
- */
-export const EXTRA_CUTS: readonly { name: string; of: number; crop: Crop }[] = [
-  {
-    name: "10-garderobe-oben",
-    of: 10,
-    crop: { left: 0.13, top: 0, right: 0.73, bottom: 0.515 },
   },
 ];
 
@@ -414,9 +406,11 @@ const originalOf = (source: Source) =>
   path.join(ORIGINALS, `${source.name}.jpg`);
 
 const urlOf = (source: Source) =>
-  `https://images.unsplash.com/photo-${source.image}?fm=jpg&q=90${
-    source.size ? `&${source.size}` : ""
-  }`;
+  "pexels" in source
+    ? `https://images.pexels.com/photos/${source.pexels}/pexels-photo-${source.pexels}.jpeg`
+    : `https://images.unsplash.com/photo-${source.image}?fm=jpg&q=90${
+        source.size ? `&${source.size}` : ""
+      }`;
 
 async function download(source: Source): Promise<void> {
   const response = await fetch(urlOf(source));
@@ -477,20 +471,9 @@ async function main(): Promise<void> {
   if (plainDir) await mkdir(plainDir, { recursive: true });
 
   let bytes = 0;
-  const jobs = [
-    ...SOURCES.map((source) => ({
-      source,
-      name: source.name,
-      crop: source.crop,
-    })),
-    ...EXTRA_CUTS.map((extra) => {
-      const source = SOURCES.find((entry) => entry.number === extra.of);
-      if (!source) throw new Error(`No photo ${extra.of}`);
-      return { source, name: extra.name, crop: extra.crop };
-    }),
-  ];
 
-  for (const { source, name, crop } of jobs) {
+  for (const source of SOURCES) {
+    const { name, crop } = source;
     if (!existsSync(originalOf(source))) {
       if (!args.includes("--download")) {
         throw new Error(

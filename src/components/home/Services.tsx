@@ -16,8 +16,8 @@ type ServicesProps = {
  * "Was wir bauen": a row of tall photographs (4:5), every second one a
  * step lower from lg, each with the service's name and its one line; the
  * whole card is the link to the service. The photo of a service comes from
- * its `visual` key (src/lib/photos.ts). Each card opens once as it comes
- * into the window: the photo from the bottom, the text after it.
+ * its `visual` key (src/lib/photos.ts). As a card comes into the window
+ * its photo stands and its text follows, once (decision 17).
  */
 export function Services({ services }: ServicesProps) {
   const t = useTranslations("HomePage");

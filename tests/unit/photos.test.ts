@@ -4,20 +4,20 @@ import { describe, expect, it } from "vitest";
 import {
   blockPhoto,
   DETAIL_PHOTOS,
+  detailCropsOf,
   detailPhotoFor,
   PHOTO_BLOCKS,
   PHOTO_NUMBERS,
+  PHOTO_SOURCES,
   PHOTOS,
   photoFor,
   photoOf,
   SPARE_PHOTOS,
-  unsplashPage,
 } from "@/lib/photos";
 import { VISUAL_MOTIFS } from "@/lib/visuals";
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
 import {
-  EXTRA_CUTS,
   grade,
   LONG_SIDE,
   SOURCES,
@@ -43,7 +43,67 @@ describe("the registry of photos", () => {
     expect(PHOTOS.map((photo) => photo.number)).toEqual([...PHOTO_NUMBERS]);
     expect(PHOTO_NUMBERS).toHaveLength(22);
     expect(new Set(PHOTOS.map((photo) => photo.file)).size).toBe(22);
-    expect(new Set(PHOTOS.map((photo) => photo.unsplashId)).size).toBe(22);
+    expect(new Set(PHOTOS.map((photo) => photo.page)).size).toBe(22);
+  });
+
+  it("takes them from Unsplash and, since decision 16, three from Pexels", () => {
+    const from = (source: string) =>
+      PHOTOS.filter((photo) => photo.source === source).map(
+        (photo) => photo.number,
+      );
+    expect(from("pexels")).toEqual([7, 9, 10]);
+    expect(from("unsplash")).toHaveLength(19);
+    for (const photo of PHOTOS) {
+      if (photo.source === "unsplash") {
+        expect(photo.page).toMatch(
+          /^https:\/\/unsplash\.com\/photos\/[\w-]{11}$/,
+        );
+        expect(photo.handle).toMatch(/^\w+$/);
+      } else {
+        expect(photo.page).toMatch(
+          /^https:\/\/www\.pexels\.com\/photo\/[a-z-]+-\d+\/$/,
+        );
+        expect(photo.handle).toBeUndefined();
+      }
+    }
+  });
+
+  it("sets every credit in letters the site's fonts carry", () => {
+    // Latin with its accents (Minh Đức): a Cyrillic name would fall out
+    // into a fallback font, so the name of the Pexels account that posted
+    // photo 9 is written "Alan".
+    for (const photo of PHOTOS) {
+      expect(photo.photographer).toMatch(/^[\p{Script=Latin}\d .]+$/u);
+      if (photo.uploader !== undefined) {
+        expect(photo.uploader).toMatch(/^[\p{Script=Latin}\d .]+$/u);
+      }
+    }
+  });
+
+  it("credits photo 9 to its author and to the one who posted it (decision 17)", () => {
+    // The file's data name Danila Leonov; on Pexels Alan posted it.
+    expect(photoOf(9).photographer).toBe("Danila Leonov");
+    expect(photoOf(9).uploader).toBe("Alan");
+    // Every other photo was posted by its photographer.
+    expect(
+      PHOTOS.filter((photo) => photo.uploader !== undefined).map(
+        (photo) => photo.number,
+      ),
+    ).toEqual([9]);
+  });
+
+  it("has the five frames of decision 16 at their numbers", () => {
+    expect(
+      ([7, 9, 10, 12, 13] as const).map((number) => photoOf(number).file),
+    ).toEqual([
+      "07-einbauwand-schreibtisch.jpg",
+      "09-ankleide-dachschraege.jpg",
+      "10-garderobe-sitzbank.jpg",
+      "12-buecherwand-eiche.jpg",
+      "13-waschtisch-wanne.jpg",
+    ]);
+    expect(photoOf(12).photographer).toBe("Pickawood");
+    expect(photoOf(13).photographer).toBe("Point3D Commercial Imaging Ltd.");
   });
 
   it("keeps the number of the sheet in every file name", () => {
@@ -154,6 +214,22 @@ describe("the registry of photos", () => {
       }
     }
   });
+
+  it("has two close details of every project photo, each inside the picture", () => {
+    for (const number of [8, 9, 10, 11, 12, 13] as const) {
+      const crops = detailCropsOf(photoOf(number));
+      expect(crops, `photo ${number}`).toHaveLength(2);
+      for (const { zoom, focus } of crops) {
+        expect(zoom).toBeGreaterThanOrEqual(2);
+        expect(zoom).toBeLessThanOrEqual(3.2);
+        for (const percent of focus) {
+          expect(percent).toBeGreaterThanOrEqual(0);
+          expect(percent).toBeLessThanOrEqual(100);
+        }
+      }
+    }
+    expect(detailCropsOf(photoOf(7))).toEqual([]);
+  });
 });
 
 describe("the photos of the seed", () => {
@@ -193,13 +269,11 @@ describe("the photos of the seed", () => {
 describe("the web masters", () => {
   const files = readdirSync(MASTERS).sort();
 
-  it("are the 22 photos of the registry and the extra cuts, nothing else", () => {
-    expect(files).toEqual(
-      [
-        ...PHOTOS.map((photo) => photo.file),
-        ...EXTRA_CUTS.map((extra) => `${extra.name}.jpg`),
-      ].sort(),
-    );
+  it("are the 22 photos of the registry, nothing else", () => {
+    // The old frames of 7, 9, 10, 12 and 13 and the second cut of the old
+    // photo 10 went with decision 16 (session 80).
+    expect(files).toEqual(PHOTOS.map((photo) => photo.file).sort());
+    expect(files).toHaveLength(22);
   });
 
   it("have the size the registry says, the long side at most 2560 px", async () => {
@@ -235,8 +309,15 @@ describe("the web masters", () => {
     expect(SOURCES.map((source) => source.scene)).toEqual(
       PHOTOS.map((photo) => photo.scene),
     );
-    for (const extra of EXTRA_CUTS) {
-      expect(PHOTO_NUMBERS).toContain(extra.of);
+  });
+
+  it("are wide enough for the first screen across a large window", () => {
+    // Decision 16: the long side of an original at least 3000 px, so a
+    // master is 2560 px. Photo 8 is the one smaller original (maxWidth).
+    for (const number of [7, 9, 10, 12, 13] as const) {
+      const photo = photoOf(number);
+      expect(Math.max(photo.width, photo.height)).toBe(LONG_SIDE);
+      expect(photo.maxWidth).toBeUndefined();
     }
   });
 
@@ -327,10 +408,24 @@ describe("the credits and the alt texts", () => {
         .find((line) => line.includes(`| ${photo.file} |`));
       expect(row, photo.file).toBeDefined();
       expect(row).toContain(photo.photographer);
-      expect(row).toContain(`@${photo.handle}`);
-      expect(row).toContain(unsplashPage(photo));
-      expect(row).toContain("Unsplash License");
+      if (photo.handle) {
+        expect(row).toContain(`@${photo.handle}`);
+      }
+      if (photo.uploader) {
+        expect(row).toContain(photo.uploader);
+      }
+      expect(row).toContain(photo.page);
+      expect(row).toContain(PHOTO_SOURCES[photo.source].license);
     }
+    // Both licences are named with their pages; photo 9's row names its
+    // author with his mark and the account that posted it (decision 17).
+    expect(credits).toContain(PHOTO_SOURCES.unsplash.licensePage);
+    expect(credits).toContain(PHOTO_SOURCES.pexels.licensePage);
+    const row9 = credits
+      .split("\n")
+      .find((line) => line.includes(`| ${photoOf(9).file} |`));
+    expect(row9).toContain("Danila Leonov (автор, © danilaleonov)");
+    expect(row9).toContain("Alan (@albeg)");
   });
 
   it("has an alt text for every photo in both languages", () => {

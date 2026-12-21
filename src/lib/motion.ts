@@ -19,8 +19,10 @@
  * each:     its children appear each on its own (one under the other);
  * lines:    the lines of a heading rise in from behind their mask
  *           (ui/Words.tsx);
- * open:     the photograph in the block opens from the bottom, and what
- *           is marked data-follows in the block follows it (ui/Photo.tsx).
+ * open:     the photograph in the block stands (decision 17, session 81:
+ *           its fade of decision 16 is a switch of the lab panel now), and
+ *           what is marked data-follows in the block follows it, appearing
+ *           (ui/Photo.tsx). Never the photo of a first screen.
  *
  * Not on the header, the mobile bar, the wardrobe, the messages of a form
  * (errors, a failed sending) and the admin panel. SectionHeading takes it

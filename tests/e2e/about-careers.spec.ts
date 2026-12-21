@@ -1,5 +1,6 @@
 import de from "../../messages/de.json" with { type: "json" };
 import en from "../../messages/en.json" with { type: "json" };
+import { followMenuLink } from "./support/menu";
 import {
   axeViolations,
   openAndScroll,
@@ -229,7 +230,9 @@ test.describe("the about page", () => {
     await page.goto("/ueber-uns");
 
     await page
-      .getByRole("region", { name: "Erzählen Sie uns von Ihrem Projekt" })
+      // The head of the team since decision 15 (the band at the foot of
+      // the page went).
+      .getByRole("region", { name: "Das Team" })
       .getByRole("link", { name: "Offene Stellen ansehen" })
       .click();
     await expect(page).toHaveURL(/\/karriere$/);
@@ -401,6 +404,70 @@ test.describe("a job page", () => {
         .getByRole("radio", { name: "Joiner (m/f/d)", exact: true }),
     ).toBeChecked();
   });
+
+  /*
+   * The review of session 81: set as running text, the title of a job
+   * moved when Big Shoulders came after the first paint — "(m/f/d)" went
+   * sideways behind the wider or narrower fallback (0.02 of layout shift
+   * at 1265 px, 0.08 at 360). Its words now stand in boxes as wide as the
+   * font makes them (SizedWords). The text under the title is Albert Sans
+   * and may still reflow by a hair: only the shifts of the title count.
+   */
+  for (const [path, width, height] of [
+    ["/karriere/monteur", 360, 800],
+    ["/karriere/schreiner", 1265, 667],
+    ["/en/careers/joiner", 1265, 667],
+    ["/en/careers/apprenticeship-joiner", 390, 844],
+  ] as const) {
+    test(`${path} at ${width} px: the title does not move when the fonts come late`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.route(/\.woff2(\?|$)/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      await page.addInitScript(() => {
+        const moved: string[] = [];
+        Object.assign(window, { titleShifts: moved });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const { sources = [] } = entry as unknown as {
+              sources?: { node: Node | null }[];
+            };
+            for (const { node } of sources) {
+              const element =
+                node instanceof Element ? node : (node?.parentElement ?? null);
+              if (element?.closest("h1")) {
+                moved.push(element.textContent?.trim() ?? "");
+              }
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      // The display font has come, and a moment after it.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.fonts].some(
+              (face) =>
+                face.family.includes("Big Shoulders") &&
+                face.status === "loaded",
+            ),
+          ),
+        )
+        .toBe(true);
+      await page.waitForTimeout(500);
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { titleShifts: string[] }).titleShifts,
+        ),
+      ).toEqual([]);
+      // One phrase for a screen reader, the words in boxes for the eye.
+      await expect(page.locator("h1 .words-sized")).toHaveCount(1);
+    });
+  }
 });
 
 test.describe("the JobPosting markup", () => {
@@ -469,12 +536,12 @@ test.describe("language switch at 1440 px", () => {
 
   test("goes to the same job with the other slug", async ({ page }) => {
     await page.goto("/karriere/schreiner");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/careers\/joiner$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Joiner/);
 
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/karriere\/schreiner$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -484,15 +551,15 @@ test.describe("language switch at 1440 px", () => {
 
   test("keeps the apprenticeship and the other two pages", async ({ page }) => {
     await page.goto("/en/careers/apprenticeship-joiner");
-    await page.getByRole("link", { name: "DE – Deutsch" }).click();
+    await followMenuLink(page, "DE – Deutsch");
     await expect(page).toHaveURL(/\/karriere\/ausbildung-schreiner$/);
 
     await page.goto("/karriere");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/careers$/);
 
     await page.goto("/ueber-uns");
-    await page.getByRole("link", { name: "EN – English" }).click();
+    await followMenuLink(page, "EN – English");
     await expect(page).toHaveURL(/\/en\/about$/);
   });
 });

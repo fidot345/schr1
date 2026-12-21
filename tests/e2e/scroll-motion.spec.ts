@@ -5,8 +5,10 @@ import { expect, type Page, test } from "./support/test";
  * page opens, the blocks below once as they come into the window
  * (src/lib/reveal.ts) and then stay as they are. A block fades in and
  * rises; the lines of a section's heading rise from behind their mask; a
- * photograph opens from below, its frame cutting it (the look of session
- * 75). Every block is seen in the end and never fades again,
+ * photograph appears by its opacity alone, in 300 ms (decision 16, session
+ * 80; it opened from below, cut by its frame, since session 75), and the
+ * photo of a first screen does not appear at all: it stands. Every block
+ * is seen in the end and never fades again,
  * with reduced motion nothing moves, without JavaScript every block
  * stands, the layout never shifts, and in a form the focus and the errors
  * are never faded.
@@ -49,15 +51,15 @@ const SHIFT = 24;
 const AT_REST = 1000;
 
 /**
- * The lines of a heading and a photograph take longer, AGENTS.md rule 13:
- * a line --motion-rise (900 ms) and each next one --motion-line-delay
- * later, a photo --motion-open (1100 ms) and its picture a third longer
- * to settle. All of it stands within two seconds.
+ * The lines of a heading take longer, AGENTS.md rule 13: a line
+ * --motion-rise (900 ms) and each next one --motion-line-delay later. A
+ * photo stands (decision 17), and what stands under it follows 300 ms
+ * later. All of it stands within two seconds.
  */
 const SETTLED = 2000;
 
 /** The parts of a heading or a photo that move inside it, in its place. */
-const PARTS = ".word > span, .photo-clip, .photo-inner, [data-follows]";
+const PARTS = ".word > span, .photo-clip, [data-follows]";
 
 /** A block that fades in and rises as a whole, as it waits. */
 const BLOCK_WAITING =
@@ -81,11 +83,17 @@ type Block = {
   /** data-motion-state, set by the script while a block waits or appears. */
   state: string | null;
   /**
-   * A heading that appears line by line and a photo that opens stand in
-   * their place themselves; their parts move: the words of the lines, the
-   * two layers of the photo, what stands under it. How many there are.
+   * A heading that appears line by line and a block with a photo stand in
+   * their place themselves; their parts do it: the words of the lines, the
+   * layer of the photo, what stands under it. How many there are.
    */
   parts: number;
+  /**
+   * How many of the parts wait unseen below the window: the words of the
+   * lines and what stands under a photo — not the photo's layer, which
+   * stands (decision 17, session 81).
+   */
+  waiting: number;
   /** How many of them are out of their place or not seen in full now. */
   hiddenParts: number;
 };
@@ -132,6 +140,9 @@ function readBlocks(page: Page): Promise<Block[]> {
               ).length,
             state: element.getAttribute("data-motion-state"),
             parts: parts.length,
+            waiting: parts.filter((part) =>
+              part.matches(".word > span, [data-follows]"),
+            ).length,
             hiddenParts: parts.filter((part) => {
               const look = getComputedStyle(part);
               return look.transform !== "none" || look.opacity !== "1";
@@ -255,8 +266,9 @@ test.describe("with motion", () => {
       }
 
       // Below the window a block waits, not seen and a little lower; a
-      // heading and a photo wait behind their masks, every part of them.
-      // Once the script has looked, none is left there as it stood.
+      // heading waits behind its mask, every word of it, and the text
+      // under a photo unseen — the photo itself is there in full (decision
+      // 17). Once the script has looked, none is left there as it stood.
       const below = async () =>
         (await readBlocks(page)).filter(
           (block) => appears(block) && block.top > height + SHIFT,
@@ -271,7 +283,7 @@ test.describe("with motion", () => {
           expect(block).toMatchObject({
             opacity: 1,
             shift: 0,
-            hiddenParts: block.parts,
+            hiddenParts: block.waiting,
           });
         } else {
           expect(block).toMatchObject({ opacity: 0, shift: SHIFT });
@@ -402,10 +414,10 @@ test.describe("with motion", () => {
       900,
     ],
     [
-      "a photograph opens from below, cut by its frame",
+      "a photograph stands and its text follows",
       'section[aria-labelledby="leistungen-titel"] [data-motion="open"][data-motion-state="waiting"]',
-      ["motion-follow", "motion-open", "motion-open-stay", "motion-settle"],
-      1100,
+      ["motion-follow"],
+      600,
     ],
   ] as const) {
     test(`the home page: ${what}, once, and then stand`, async ({ page }) => {
@@ -500,6 +512,196 @@ test.describe("with motion", () => {
         PARTS,
       );
       expect(hidden).toBe(0);
+    });
+  }
+
+  test("a photograph below the first screen stands as it comes into the window: nothing hides or moves it, only its text follows, once (decision 17)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    const selector =
+      'section[aria-labelledby="leistungen-titel"] [data-motion="open"][data-motion-state="waiting"]';
+    await expect.poll(() => page.locator(selector).count()).toBeGreaterThan(0);
+    const card = await page.locator(selector).first().elementHandle();
+    if (!card) throw new Error("nothing waits");
+
+    /** How the layers of the card's photo look: always the same. */
+    const look = () =>
+      card.evaluate((element) =>
+        [".photo", ".photo-clip", ".photo-inner", "img"].map((part) => {
+          const style = getComputedStyle(
+            element.querySelector(part) ?? element,
+          );
+          return {
+            part,
+            opacity: style.opacity,
+            transform: style.transform,
+            translate: style.translate,
+            scale: style.scale,
+            clipPath: style.clipPath,
+            mask: style.maskImage,
+          };
+        }),
+      );
+    const still = (part: string, opacity: string) => ({
+      part,
+      opacity,
+      transform: "none",
+      translate: "none",
+      scale: "none",
+      clipPath: "none",
+      mask: "none",
+    });
+    // While the card waits, its photo is there in full; only the text
+    // under it waits unseen (decision 17: the fade of decision 16 is a
+    // switch of the lab panel now).
+    expect(await look()).toEqual([
+      still(".photo", "1"),
+      still(".photo-clip", "1"),
+      still(".photo-inner", "1"),
+      still("img", "1"),
+    ]);
+    expect(
+      await card.evaluate(
+        (element) =>
+          getComputedStyle(element.querySelector("[data-follows]") ?? element)
+            .opacity,
+      ),
+    ).toBe("0");
+
+    await card.evaluate((element) => {
+      const seen: unknown[] = [];
+      const photo = element.querySelector(".photo") ?? element;
+      new MutationObserver(() => {
+        seen.push({
+          state: element.getAttribute("data-motion-state"),
+          moving: photo.getAnimations({ subtree: true }).map((animation) => {
+            const effect = animation.effect as KeyframeEffect;
+            return {
+              on: (effect.target as Element | null)?.className ?? "",
+              name: (animation as CSSAnimation).animationName ?? "",
+              duration: Number(effect.getTiming().duration ?? 0),
+              properties: [
+                ...new Set(
+                  effect
+                    .getKeyframes()
+                    .flatMap((frame) =>
+                      Object.keys(frame).filter(
+                        (key) =>
+                          ![
+                            "offset",
+                            "easing",
+                            "composite",
+                            "computedOffset",
+                          ].includes(key),
+                      ),
+                    ),
+                ),
+              ],
+            };
+          }),
+        });
+      }).observe(element, {
+        attributes: true,
+        attributeFilter: ["data-motion-state"],
+      });
+      Object.assign(window, { photoChanges: seen });
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    type Moving = {
+      on: string;
+      name: string;
+      duration: number;
+      properties: string[];
+    };
+    type Seen = { state: string | null; moving: Moving[] };
+    const seen = () =>
+      page.evaluate(
+        () => (window as unknown as { photoChanges: Seen[] }).photoChanges,
+      );
+    await expect
+      .poll(async () => (await seen()).map(({ state }) => state))
+      .toEqual(["appearing", null]);
+    const [appearing, stands] = await seen();
+    // Nothing animates the photo or a part of it; the text follows.
+    expect(appearing.moving).toEqual([]);
+    expect(stands.moving).toEqual([]);
+    expect(
+      await card.evaluate(
+        (element) =>
+          getComputedStyle(element.querySelector("[data-follows]") ?? element)
+            .opacity,
+      ),
+    ).toBe("1");
+    // It stands, seen in full, as it lay there all along.
+    expect(await look()).toEqual([
+      still(".photo", "1"),
+      still(".photo-clip", "1"),
+      still(".photo-inner", "1"),
+      still("img", "1"),
+    ]);
+
+    // Once: away and back again, and nothing plays or hides it.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    await card.evaluate((element) =>
+      element.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await page.waitForTimeout(200);
+    expect((await seen()).map(({ state }) => state)).toEqual([
+      "appearing",
+      null,
+    ]);
+    expect((await look())[1]).toEqual(still(".photo-clip", "1"));
+  });
+
+  for (const path of [
+    "/",
+    "/ueber-uns",
+    "/leistungen/kuechen",
+    "/referenzen/wohnkueche-in-eiche",
+    "/kontakt",
+  ]) {
+    test(`${path}: the photo of the first screen does not appear, it stands from the start (decision 16)`, async ({
+      page,
+    }) => {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      const photo = page.locator("main [data-photo]").first();
+      await expect(photo).toBeAttached();
+      const seen = await photo.evaluate((frame) => ({
+        // Neither a block that appears nor inside one, of any kind.
+        block: frame.closest("[data-motion]") !== null,
+        state: frame.closest("[data-motion-state]") !== null,
+        // Nothing animates it, a part of it, or anything around it.
+        moving: document
+          .getAnimations()
+          .filter((animation) => {
+            const target = (animation.effect as KeyframeEffect | null)?.target;
+            return (
+              target != null &&
+              (target.contains(frame) || frame.contains(target))
+            );
+          })
+          .map(
+            (animation) =>
+              (animation as CSSAnimation).animationName ?? "a transition",
+          ),
+        opacity: [
+          frame,
+          ...frame.querySelectorAll(".photo-clip, .photo-inner, img"),
+        ]
+          .map((part) => getComputedStyle(part))
+          .map((style) => `${style.opacity} ${style.transform}`),
+      }));
+      expect(seen).toEqual({
+        block: false,
+        state: false,
+        moving: [],
+        opacity: ["1 none", "1 none", "1 none", "1 none"],
+      });
+      // It is in the first window, where the page opens.
+      await expect(photo).toBeInViewport();
     });
   }
 
@@ -828,10 +1030,20 @@ test.describe("the first screen", () => {
   test("a page shorter than the window shows everything at once", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 1800 });
+    // 3000 px since decision 16 (session 80): with the large headings and
+    // the footer's word in Big Shoulders /kontakt is 2670 px long at this
+    // width; 1800 px held it before.
+    await page.setViewportSize({ width: 1280, height: 3000 });
     for (const path of [NOT_FOUND, "/kontakt", "/anfrage/danke"]) {
       await page.goto(path);
       await expect(page.locator("h1")).toBeVisible();
+      // The page is shorter than the window: there is nothing to scroll.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight <= window.innerHeight,
+        ),
+        path,
+      ).toBe(true);
       await expect
         .poll(async () =>
           (await readBlocks(page)).filter(

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ProjectList } from "@/components/projects/ProjectList";
-import { RequestCta } from "@/components/sections/RequestCta";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbs } from "@/i18n/json-ld";
 import { pageMetadata } from "@/i18n/metadata";
@@ -72,7 +71,6 @@ export default async function ProjectsPage({
         selected={selected?.slug ?? null}
         filterParam={PROJECT_FILTER_PARAM[locale]}
       />
-      <RequestCta />
     </>
   );
 }

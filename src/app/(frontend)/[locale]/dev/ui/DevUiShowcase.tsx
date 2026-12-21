@@ -62,6 +62,8 @@ const COLORS: readonly ColorSwatch[] = [
     hex: "#15332A",
     swatchClass: "bg-tannengruen-dunkel",
   },
+  { name: "Salbei", hex: "#B9C4BC", swatchClass: "bg-salbei" },
+  { name: "Linie Grün", hex: "#3D6052", swatchClass: "bg-linie-gruen" },
   { name: "Moos", hex: "#ECE8DF", swatchClass: "bg-moos" },
   { name: "Fehler", hex: "#B42318", swatchClass: "bg-fehler" },
 ];
@@ -78,6 +80,8 @@ type TextStep = {
 };
 
 const ALBERT = "Albert Sans";
+/** The large headings since decision 16: capitals, optical size 72. */
+const SHOULDERS = "Big Shoulders";
 
 /**
  * The scale of text, all 14 steps: the size on a phone and on a large
@@ -86,20 +90,20 @@ const ALBERT = "Albert Sans";
 const TEXT_SCALE: readonly TextStep[] = [
   {
     token: "display",
-    font: ALBERT,
-    spec: "46–120px · 1 · 300",
+    font: SHOULDERS,
+    spec: "40–144px · 0.88 · 800",
     className: "text-display",
   },
   {
     token: "h1",
-    font: ALBERT,
-    spec: "40–80px · 1.05 · 300",
+    font: SHOULDERS,
+    spec: "49–112px · 1 · 800",
     className: "text-h1",
   },
   {
     token: "h2",
-    font: ALBERT,
-    spec: "32–56px · 1.1 · 300",
+    font: SHOULDERS,
+    spec: "44–104px · 1 · 800",
     className: "text-h2",
   },
   {
