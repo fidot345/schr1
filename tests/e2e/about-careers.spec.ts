@@ -404,6 +404,70 @@ test.describe("a job page", () => {
         .getByRole("radio", { name: "Joiner (m/f/d)", exact: true }),
     ).toBeChecked();
   });
+
+  /*
+   * The review of session 81: set as running text, the title of a job
+   * moved when Big Shoulders came after the first paint — "(m/f/d)" went
+   * sideways behind the wider or narrower fallback (0.02 of layout shift
+   * at 1265 px, 0.08 at 360). Its words now stand in boxes as wide as the
+   * font makes them (SizedWords). The text under the title is Albert Sans
+   * and may still reflow by a hair: only the shifts of the title count.
+   */
+  for (const [path, width, height] of [
+    ["/karriere/monteur", 360, 800],
+    ["/karriere/schreiner", 1265, 667],
+    ["/en/careers/joiner", 1265, 667],
+    ["/en/careers/apprenticeship-joiner", 390, 844],
+  ] as const) {
+    test(`${path} at ${width} px: the title does not move when the fonts come late`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.route(/\.woff2(\?|$)/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      await page.addInitScript(() => {
+        const moved: string[] = [];
+        Object.assign(window, { titleShifts: moved });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const { sources = [] } = entry as unknown as {
+              sources?: { node: Node | null }[];
+            };
+            for (const { node } of sources) {
+              const element =
+                node instanceof Element ? node : (node?.parentElement ?? null);
+              if (element?.closest("h1")) {
+                moved.push(element.textContent?.trim() ?? "");
+              }
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      // The display font has come, and a moment after it.
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.fonts].some(
+              (face) =>
+                face.family.includes("Big Shoulders") &&
+                face.status === "loaded",
+            ),
+          ),
+        )
+        .toBe(true);
+      await page.waitForTimeout(500);
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { titleShifts: string[] }).titleShifts,
+        ),
+      ).toEqual([]);
+      // One phrase for a screen reader, the words in boxes for the eye.
+      await expect(page.locator("h1 .words-sized")).toHaveCount(1);
+    });
+  }
 });
 
 test.describe("the JobPosting markup", () => {

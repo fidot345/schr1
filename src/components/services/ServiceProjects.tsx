@@ -14,7 +14,8 @@ type ServiceProjectsProps = {
  * Projects of this service from "Referenzen", BRIEF.md section 2. The
  * cards have the project's photo (session 77: on a service page "the
  * photo of a matching project", docs/photos.md), the title and the line
- * of facts; the whole card is the link and opens on its own. The row is always full: one project is a wide card, two stand in
+ * of facts; the whole card is the link, its text follows its photo on
+ * its own (decision 17: the photo stands). The row is always full: one project is a wide card, two stand in
  * two columns, more of them up to three in a row. No section when the
  * service has no projects yet.
  */

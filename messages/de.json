@@ -430,7 +430,7 @@
     "notice": "Konzeptprojekt – die Schreinerei Tannrieder ist ein fiktives Unternehmen."
   },
   "Photos": {
-    "10": "Garderobe im Flur: eine Wand aus senkrechten Holzlamellen mit schwarzen Haken, davor eine gepolsterte Sitzbank mit zwei grauen Schubladen, daneben die Wohnungstür",
+    "10": "Garderobe im Flur: eine Wand aus senkrechten Holzlamellen mit schwarzen Haken, davor eine gepolsterte Sitzbank mit zwei grauen Schubladen, daneben die Haustür",
     "11": "Weiße zweiflügelige Kassettentür in einem Altbau, davor Fischgrätparkett aus Eiche",
     "12": "Bücherwand aus Eiche vom Boden bis zur Decke mit Fächern in verschiedenen Breiten und roter Rückwand, daneben ein großes Fenster",
     "13": "Bad mit langem Waschtisch: Schubladenfronten in dunklem Holz unter einer weißen Platte mit zwei Becken, darüber ein großer Spiegel, daneben eine frei stehende Badewanne am Fenster",
@@ -554,7 +554,7 @@
       }
     },
     "photos": {
-      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Wenn es zum ersten Mal ins Fenster kommt, blendet es kurz ein; unter der Maus kommt es in einer Karte etwas näher.",
+      "note": "Ein Foto steht in einem Rahmen mit festem Seitenverhältnis. Es steht, wenn es ins Fenster kommt; unter der Maus kommt es in einer Karte etwas näher.",
       "wide": "Quer 3:2",
       "upright": "Hoch 4:5",
       "dark": "Auf dunklem Band",

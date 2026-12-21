@@ -33,8 +33,8 @@ type ProjectCardProps = {
  * A project card in «Werkstatt im Licht» (session 77), as on the home
  * page: a photograph (the project's `visual` key, src/lib/photos.ts), the
  * title and the line of facts over a dimension line; the whole card is the
- * link to the project, and the card opens once as it comes into the window
- * (the photo from the bottom, the text after it). The photo says what it
+ * link to the project; as it comes into the window its photo stands and
+ * its text follows, once (decision 17). The photo says what it
  * shows; the heading names the project. A wide card has the whole row:
  * from md the photo takes the left half and the text the right one.
  */

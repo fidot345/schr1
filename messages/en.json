@@ -430,7 +430,7 @@
     "notice": "Concept project – Schreinerei Tannrieder is a fictitious company."
   },
   "Photos": {
-    "10": "Hallway wardrobe: a wall of vertical wooden slats with black hooks, an upholstered bench with two grey drawers in front of it, the front door of the flat beside it",
+    "10": "Hallway wardrobe: a wall of vertical wooden slats with black hooks, an upholstered bench with two grey drawers in front of it, the front door beside it",
     "11": "White panelled double door in an old building, with oak herringbone parquet in front of it",
     "12": "Oak bookcase wall from floor to ceiling with compartments of different widths and a red back panel, beside a large window",
     "13": "Bathroom with a long vanity: drawer fronts in dark wood under a white top with two basins, a large mirror above it and a freestanding bathtub at the window beside it",
@@ -554,7 +554,7 @@
       }
     },
     "photos": {
-      "note": "A photo stands in a frame of a fixed shape. The first time it comes into the window it fades in briefly; under the mouse it comes a little closer in a card.",
+      "note": "A photo stands in a frame of a fixed shape. It stands as it comes into the window; under the mouse it comes a little closer in a card.",
       "wide": "Wide 3:2",
       "upright": "Upright 4:5",
       "dark": "On a dark band",

@@ -19,8 +19,8 @@ type ServiceListProps = {
  * services larger than on the home page — two columns from md, every
  * second card a step lower, each a tall photograph (its `visual` key,
  * src/lib/photos.ts), its number on a dimension line, the title and one
- * line; the whole card is the link. Each card opens once as it comes into
- * the window: the photo from the bottom, the text after it. The photo
+ * line; the whole card is the link. As a card comes into the window its
+ * photo stands and its text follows, once (decision 17). The photo
  * says what it shows; the card's heading names the service.
  */
 export function ServiceList({ services }: ServiceListProps) {

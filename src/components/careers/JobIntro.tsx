@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Mass } from "@/components/ui/Mass";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { SlashWords } from "@/components/ui/SlashWords";
 import type { JobDetail } from "@/lib/content";
 import { blockPhoto } from "@/lib/photos";
 import { useJobPay } from "./useJobPay";
@@ -17,8 +16,11 @@ type JobIntroProps = Pick<
  * working hours, pay), each value over a dimension line; under them hands
  * marking a board across the window (photo 3, by block: docs/photos.md;
  * decision 15). The pay is
- * left out when the job has none to show. The title keeps "(m/w/d)" whole
- * (SlashWords), so it rises in as one.
+ * left out when the job has none to show. The title is set word by word
+ * in boxes as wide as the display font makes each word, like every other
+ * first screen (PageIntro, SizedWords; session 81): with a font that came
+ * late, "(m/w/d)" moved sideways behind a title set as running text. The
+ * box keeps "(m/w/d)" whole, so Firefox does not break it after a slash.
  */
 export function JobIntro({
   title,
@@ -46,7 +48,6 @@ export function JobIntro({
     <PageIntro
       id="stelle-titel"
       title={title}
-      heading={<SlashWords>{title}</SlashWords>}
       lead={intro}
       photo={blockPhoto("job")}
     >

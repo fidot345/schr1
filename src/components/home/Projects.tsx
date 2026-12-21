@@ -75,7 +75,8 @@ function compose(projects: FeaturedProject[]): Placed[] {
  * "Ausgewählte Projekte": the chosen projects as a composition, each a
  * photograph (from the project's `visual` key, src/lib/photos.ts), the
  * title and the line of facts over a dimension line; the whole card is the
- * link. Each card opens once as it comes into the window. The id
+ * link. As a card comes into the window its text follows its photo, once
+ * (decision 17: the photo stands). The id
  * "projekte" is the target of "Animation überspringen", so the section
  * stays even without projects.
  */
