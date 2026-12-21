@@ -348,6 +348,75 @@ for (const { name, width, height, scale } of [
   });
 }
 
+/*
+ * The one large link of the footer in Big Shoulders (decision 16): at the
+ * size of an h2 «Projekt anfragen» with its arrow took the row of a phone
+ * of 390 px to within 2 px and stood in two lines on a narrower one. Its
+ * size now follows its row (footer-ask): one line at every width, in both
+ * languages, never larger than an h2 and never out of the row.
+ */
+test.describe("the footer's large link stands in one line of its row", () => {
+  for (const width of [320, 360, 375, 390, 768, 1265]) {
+    test(`at ${width} px, in German and in English`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      for (const [path, name] of [
+        ["/kontakt", "Projekt anfragen"],
+        ["/en/contact", "Request a project"],
+      ] as const) {
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const footer = page.locator("body > footer");
+        const link = footer.getByRole("link", { name });
+        await link.scrollIntoViewIfNeeded();
+        const fit = await link.evaluate((element) => {
+          const words = element.querySelector(".link-line") ?? element;
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          const row = (
+            element.parentElement as HTMLElement
+          ).getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          const probe = document.createElement("h2");
+          probe.className = "text-h2";
+          document.body.append(probe);
+          const h2 = Number.parseFloat(getComputedStyle(probe).fontSize);
+          probe.remove();
+          const style = getComputedStyle(element);
+          return {
+            lines: range.getClientRects().length,
+            size: Number.parseFloat(style.fontSize),
+            h2,
+            family: style.fontFamily,
+            capitals: style.textTransform,
+            weight: style.fontWeight,
+            left: box.left - row.left,
+            right: row.right - box.right,
+          };
+        });
+        expect(fit.lines, `${path}: lines`).toBe(1);
+        expect(fit.family, path).toContain("Big Shoulders");
+        expect(fit.capitals, path).toBe("uppercase");
+        expect(fit.weight, path).toBe("800");
+        // Inside its row, arrow and all.
+        expect(fit.left, `${path}: left`).toBeGreaterThanOrEqual(-0.5);
+        expect(fit.right, `${path}: right`).toBeGreaterThanOrEqual(-0.5);
+        // An h2 where the row has room for it, smaller only on a phone.
+        expect(fit.size, path).toBeLessThanOrEqual(fit.h2 + 0.01);
+        if (width >= 768) expect(fit.size, path).toBeCloseTo(fit.h2, 1);
+        else expect(fit.size, path).toBeGreaterThan(32);
+        expect(
+          await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth <=
+              document.documentElement.clientWidth,
+          ),
+          path,
+        ).toBe(true);
+      }
+    });
+  }
+});
+
 test("the band «Erzählen Sie uns von Ihrem Projekt» is gone, its ways on stand in their places", async ({
   page,
 }) => {

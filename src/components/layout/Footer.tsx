@@ -4,6 +4,7 @@ import { AppLink } from "@/components/ui/AppLink";
 import { Container } from "@/components/ui/Container";
 import { ArrowIcon } from "@/components/ui/icons";
 import { TextLink } from "@/components/ui/TextLink";
+import { cn } from "@/lib/cn";
 import type { CompanyData, OpeningHoursRow } from "@/lib/content";
 import { displayEm } from "@/lib/display-type";
 import { telHref } from "@/lib/phone";
@@ -20,9 +21,10 @@ type FooterProps = {
 const HEADING_CLASS = "font-sans text-label tracking-[0.01em] text-salbei";
 
 /**
- * The width of the company's word in ems of the display font, for
- * footer-word; with a letter the table does not know, the width of
- * TANNRIEDER stands (the default in globals.css).
+ * The width of a line in ems of the display font: of the company's word
+ * for footer-word, of the large link for footer-ask. With a letter the
+ * table does not know the default of globals.css stands: the width of
+ * TANNRIEDER for the word, the size of an h2 for the link.
  */
 const wordWidth = (word: string): CSSProperties | undefined => {
   const em = displayEm(word);
@@ -51,7 +53,8 @@ const LINK_CLASS =
  * one line and moves nothing when the font arrives; under
  * it the pages as large links, the address in Wendelfing with the line of
  * SiteSettings ("… seit 1989"), the phone and the e-mail, the opening
- * hours, and one large link to the request. Under a thin line the concept
+ * hours, and one large link to the request, in one line of its row at
+ * every width (footer-ask). Under a thin line the concept
  * note and the legal pages. The band «Erzählen Sie uns von Ihrem Projekt»
  * at the foot of the pages went with it: the footer asks for the project.
  * Text in the colour of paper, the second text Salbei (6:1);
@@ -66,6 +69,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
   const tel = telHref(company.phone);
   const address = addressLines(company);
   const contact = address.length > 0 || tagline || tel || company.email;
+  const ask = wordWidth(t("request"));
 
   return (
     <footer className="focus-ring-light bg-tannengruen pt-16 pb-8 text-small text-salbei md:pt-24">
@@ -155,10 +159,14 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
               </div>
             ) : null}
 
-            <p className="sm:col-span-2 sm:mt-4">
+            <p className="@container sm:col-span-2 sm:mt-4">
               <AppLink
                 href="/anfrage"
-                className="inline-flex items-center gap-4 text-h2 text-papier no-underline hover:text-papier"
+                className={cn(
+                  "footer-ask inline-flex items-center gap-4 text-papier no-underline hover:text-papier",
+                  ask && "whitespace-nowrap",
+                )}
+                style={ask}
               >
                 <span className="link-line [--link-rest:var(--color-salbei)]">
                   {t("request")}

@@ -600,6 +600,10 @@ describe("Footer", () => {
     expect(htmlEn).toContain("Fri 7:00–12:00<");
     expect(htmlEn).not.toContain("Uhr");
     expect(htmlEn).toMatch(/>Request a project<\/span>/);
+    // The width of the English words, for the size of the large link.
+    expect(htmlEn).toContain(
+      `style="--title-em:${displayEm("Request a project")}"`,
+    );
   });
 
   it("has the pages as a named navigation of large links", () => {
@@ -618,11 +622,32 @@ describe("Footer", () => {
   it("asks for the project with one large link, where the band at the foot of the pages did until session 79", () => {
     const links = [...html.matchAll(/<a href="\/anfrage"[^>]*>/g)];
     expect(links).toHaveLength(1);
+    // An h2 that never outgrows its row (footer-ask, session 80): the
+    // server gives the width of the words in ems, the row is a container.
     expect(classesOf(links[0][0])).toEqual(
-      expect.arrayContaining(["text-h2", "text-papier"]),
+      expect.arrayContaining(["footer-ask", "text-papier"]),
     );
+    expect(classesOf(links[0][0])).not.toContain("text-h2");
+    // With a known width the words never break: the size keeps them in.
+    expect(classesOf(links[0][0])).toContain("whitespace-nowrap");
+    expect(links[0][0]).toContain(
+      `style="--title-em:${displayEm("Projekt anfragen")}"`,
+    );
+    expect(html).toMatch(/<p class="@container [^"]*"><a href="\/anfrage"/);
     expect(html).toMatch(/>Projekt anfragen<\/span><svg/);
     expect(html).not.toContain("Erzählen Sie uns von Ihrem Projekt");
+  });
+
+  it("keeps the large link in one line of its row: the size of an h2, or what the row allows", () => {
+    const css = readFileSync("src/app/(frontend)/globals.css", "utf8");
+    const rule = css.slice(css.indexOf("@utility footer-ask"));
+    const body = rule.slice(0, rule.indexOf("}")).replace(/\s+/g, " ");
+    // The row less the gap, divided by the words and the arrow in ems.
+    expect(body).toContain(
+      "font-size: min( var(--text-h2), calc((100cqi - 1rem) / (var(--title-em, 1) + 0.66)) );",
+    );
+    expect(body).toContain("font-weight: var(--text-h2--font-weight);");
+    expect(body).toContain("line-height: var(--text-h2--line-height);");
   });
 
   it("ends with the concept note and the legal pages under a line of the green", () => {

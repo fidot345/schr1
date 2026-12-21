@@ -341,7 +341,8 @@
   .text-h1,
   .text-h2,
   .title-fit,
-  .footer-word {
+  .footer-word,
+  .footer-ask {
     font-family: var(--font-display);
     font-variation-settings: "opsz" 72;
     text-transform: uppercase;
@@ -562,6 +563,28 @@
   font-weight: 800;
   line-height: 0.8;
   letter-spacing: 0;
+}
+
+/*
+ * The footer's one large link (decision 15; in Big Shoulders since
+ * decision 16): an h2, but no larger than what keeps its words, the gap
+ * (1rem) and the arrow in one line of its own row — the row's width (cqi
+ * of the @container around the link) divided by the width of the words in
+ * ems (--title-em, from the server) and of the arrow (0.6 em; 0.66 leaves
+ * 2 to 3 px for the browsers' own rounding: WebKit sets the words 0.7 px
+ * wider than Chromium). At the 44 px of an h2 «Projekt anfragen» took the
+ * row of a phone of 390 px to within 2 px and broke in two on a narrower
+ * one, «Request a project» in WebKit at 390 px too. With words the table
+ * does not know the link is an h2 and may wrap.
+ */
+@utility footer-ask {
+  font-size: min(
+    var(--text-h2),
+    calc((100cqi - 1rem) / (var(--title-em, 1) + 0.66))
+  );
+  font-weight: var(--text-h2--font-weight);
+  line-height: var(--text-h2--line-height);
+  letter-spacing: var(--text-h2--letter-spacing);
 }
 
 /*

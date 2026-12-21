@@ -196,7 +196,7 @@ describe("design tokens (docs/upgrade-brief.md, the look)", () => {
     // Big Shoulders by the size of a heading, in capitals, in its display
     // cut (optical size 72) at every size; nothing else takes the family.
     const large = css.match(
-      /:is\(h1, h2\):not\(\[class\]\),\s*\.text-display,\s*\.text-h1,\s*\.text-h2,\s*\.title-fit,\s*\.footer-word \{([^}]*)\}/,
+      /:is\(h1, h2\):not\(\[class\]\),\s*\.text-display,\s*\.text-h1,\s*\.text-h2,\s*\.title-fit,\s*\.footer-word,\s*\.footer-ask \{([^}]*)\}/,
     )?.[1];
     expect(large).toContain("font-family: var(--font-display);");
     expect(large).toContain('font-variation-settings: "opsz" 72;');
