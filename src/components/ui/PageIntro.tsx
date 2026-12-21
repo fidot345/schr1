@@ -6,7 +6,8 @@ import { Container } from "./Container";
 import { Photo } from "./Photo";
 import { Section } from "./Section";
 import { SharedPhoto } from "./SharedPhoto";
-import { Words, wordsLabel } from "./Words";
+import { SizedWords } from "./SizedWords";
+import { wordsLabel } from "./Words";
 
 type PageIntroProps = {
   /** The id of the h1, which names the section. */
@@ -126,7 +127,7 @@ export function PageIntro({
               style={titleStyle}
               {...wordsLabel(title)}
             >
-              <Words text={title} sized />
+              <SizedWords text={title} />
             </h1>
           )}
           {paragraphs.length > 0 || children ? (

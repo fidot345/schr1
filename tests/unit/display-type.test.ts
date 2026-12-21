@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   displayEm,
@@ -17,8 +18,8 @@ import { homePage, jobs, projects, services } from "../../seed/data";
  * The width of a title in the display font, known on the server (decision
  * 16, session 80): the table of letters scripts/display-widths.mjs writes
  * and what src/lib/display-type.ts makes of it — the size of an inner
- * page's title (title-fit) and the widths of a first screen's words (Words
- * `sized`).
+ * page's title (title-fit) and the widths of a first screen's words
+ * (SizedWords).
  */
 
 const CSS = readFileSync("src/app/(frontend)/globals.css", "utf8");
@@ -242,5 +243,87 @@ describe("the rules that use the widths", () => {
     const rule = CSS.match(/@utility footer-word \{[\s\S]*?\n\}/)?.[0] ?? "";
     const width = rule.match(/var\(--title-em, ([\d.]+)\)/)?.[1];
     expect(Number(width)).toBeCloseTo(displayEm("Tannrieder") ?? 0, 2);
+  });
+});
+
+/*
+ * The table of widths is for the server. Words — the heading of every
+ * section, and of the 3D scene's panel, which is client code — imported
+ * it in session 80, and 1.9 KB of gzip went to the browser with the home
+ * page. Since then the sized words are a component of their own, and
+ * nothing a "use client" file reaches imports the table.
+ */
+describe("the table of widths stays on the server", () => {
+  const source = (path: string) => readFileSync(path, "utf8");
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map((path) => join("src", path).replaceAll("\\", "/"))
+    .filter((path) => /\.tsx?$/.test(path) && !path.includes("(payload)"));
+
+  /** The file an import of the project leads to; undefined for a package. */
+  const resolve = (from: string, name: string) => {
+    const base = name.startsWith("@/")
+      ? join("src", name.slice(2))
+      : name.startsWith(".")
+        ? join(dirname(from), name)
+        : null;
+    if (!base) return undefined;
+    return [".ts", ".tsx", "/index.ts", "/index.tsx"]
+      .map((end) => `${base}${end}`.replaceAll("\\", "/"))
+      .find((path) => existsSync(path));
+  };
+
+  /** Every file of the project a file imports, itself included. */
+  const reached = (start: string) => {
+    const seen = new Set<string>();
+    const queue = [start];
+    while (queue.length > 0) {
+      const path = queue.pop() as string;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      const imports = source(path).matchAll(
+        /(?:import|export)\s+(?!type\s)[^;]*?from\s+"([^"]+)"|import\("([^"]+)"\)/g,
+      );
+      for (const match of imports) {
+        const next = resolve(path, match[1] ?? match[2] ?? "");
+        if (next) queue.push(next);
+      }
+    }
+    return seen;
+  };
+
+  it("no client code reaches the table", () => {
+    const clients = files.filter((path) =>
+      /^\s*(?:\/\*[\s\S]*?\*\/\s*)?"use client";/.test(source(path)),
+    );
+    expect(clients.length).toBeGreaterThan(10);
+    for (const client of clients) {
+      const all = reached(client);
+      expect(all.has("src/lib/display-widths.ts"), client).toBe(false);
+      expect(all.has("src/lib/display-type.ts"), client).toBe(false);
+    }
+    // The scene's panel sets its heading with Words: the check has teeth.
+    expect(
+      reached("src/components/wardrobe/WardrobeSection.tsx").has(
+        "src/components/ui/Words.tsx",
+      ),
+    ).toBe(true);
+  });
+
+  it("Words parts a title without the table; SizedWords brings it", () => {
+    expect(reached("src/components/ui/Words.tsx")).toEqual(
+      new Set(["src/components/ui/Words.tsx", "src/lib/title-words.ts"]),
+    );
+    expect(
+      reached("src/components/ui/SizedWords.tsx").has(
+        "src/lib/display-widths.ts",
+      ),
+    ).toBe(true);
+    for (const user of [
+      "src/components/home/Hero.tsx",
+      "src/components/ui/PageIntro.tsx",
+    ]) {
+      expect(source(user), user).toContain("<SizedWords text={title} />");
+      expect(source(user), user).not.toContain(`"use client"`);
+    }
   });
 });

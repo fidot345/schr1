@@ -2,8 +2,9 @@ import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Photo } from "@/components/ui/Photo";
+import { SizedWords } from "@/components/ui/SizedWords";
 import { TextLink } from "@/components/ui/TextLink";
-import { Words, wordsLabel } from "@/components/ui/Words";
+import { wordsLabel } from "@/components/ui/Words";
 import { cn } from "@/lib/cn";
 import type { HomeContent } from "@/lib/content";
 import { hasLateUmlaut } from "@/lib/display-type";
@@ -20,7 +21,7 @@ type HeroProps = Pick<HomeContent["hero"], "title" | "text" | "facts">;
  * the page's largest picture: fetched first, never lazily. The title is
  * Big Shoulders in capitals (decision 16), its lines close; its words keep
  * their widths, so it breaks into the same lines and nothing moves when
- * the font arrives late (Words `sized`).
+ * the font arrives late (SizedWords).
  *
  * Under the field, on paper again, the line of facts; the first words of
  * each fact are one of the two places of the serif italic. Without facts
@@ -49,7 +50,7 @@ export function Hero({ title, text, facts }: HeroProps) {
             )}
             {...wordsLabel(title)}
           >
-            <Words text={title} sized />
+            <SizedWords text={title} />
           </h1>
           <div
             data-motion="enter"

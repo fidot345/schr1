@@ -343,7 +343,7 @@ describe("Hero", () => {
 
   it("gives each word of the title its width, so a late font moves nothing", () => {
     // Decision 16: the words keep the widths of Big Shoulders whatever
-    // font draws them (Words `sized`, src/lib/display-type.ts).
+    // font draws them (SizedWords, src/lib/display-type.ts).
     const measure = measureTitle(hero.title);
     expect(measure).not.toBeNull();
     expect(html).toContain(

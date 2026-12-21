@@ -10,10 +10,17 @@
  *   it fits (PageIntro, `title-fit` in globals.css): its size is the
  *   column's width divided by the title's width in ems;
  * - the words of a first screen's title keep their widths whatever font
- *   draws them (Words `sized`): when the font arrives after the first
+ *   draws them (SizedWords): when the font arrives after the first
  *   paint, no word moves and no line breaks anew — no layout shift.
+ *
+ * For server components only: the table of widths is 2 KB of gzip that no
+ * browser needs. What client code needs of a title — its words — is in
+ * src/lib/title-words.ts (tests/unit/display-type.test.ts keeps it so).
  */
 import { ADVANCES, KERNING } from "./display-widths";
+import { titleWords, wordParts } from "./title-words";
+
+export { titleWords, wordParts };
 
 /**
  * A place where a word may be broken with a hyphen, typed by an editor
@@ -43,16 +50,6 @@ export function displayEm(text: string): number | null {
   }
   return width / 1000;
 }
-
-/** The words of a title, as Words splits them. */
-export const titleWords = (text: string) =>
-  text.split(/[ \t\n\r]+/).filter(Boolean);
-
-/**
- * A word in the parts a line may break it into: after each hyphen that has
- * a letter behind it, as a browser does. "Made-to-measure" is three.
- */
-export const wordParts = (word: string) => word.split(/(?<=-)(?=[^-])/);
 
 export type TitleMeasure = {
   /** Each word, part by part: the text of a part and its width in ems. */
