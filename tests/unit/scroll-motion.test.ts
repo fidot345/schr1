@@ -233,7 +233,8 @@ describe("motion on a page", () => {
     expect(token("--motion-rise")).toMatch(/^\d+ms$/);
     expect(Number.parseFloat(token("--motion-rise"))).toBeGreaterThan(duration);
     expect(Number.parseFloat(token("--motion-rise"))).toBeLessThanOrEqual(1200);
-    // A photograph only appears, and quickly: 300 ms at most (decision 16;
+    // The fade of a photograph, a switch of the lab since decision 17,
+    // stays quick: 300 ms at most (decision 16;
     // it opened from behind a mask in 1100 ms before).
     expect(token("--motion-open")).toMatch(/^\d+ms$/);
     expect(Number.parseFloat(token("--motion-open"))).toBeGreaterThan(0);
@@ -325,8 +326,8 @@ describe("motion on a page", () => {
   });
 });
 
-describe("a photograph that appears (decision 16, session 80)", () => {
-  /** The rules of the motion for a block whose photo appears. */
+describe("a photograph below the first screen stands (decision 17, session 81)", () => {
+  /** The rules of the motion for a block with a photo. */
   const rules = [
     ...motionCss
       .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -334,43 +335,59 @@ describe("a photograph that appears (decision 16, session 80)", () => {
   ]
     .map(([, selector, body]) => ({ selector: selector.trim(), body }))
     .filter(({ selector }) => selector.includes('[data-motion="open"]'));
+  const panel = readFileSync("src/components/lab/PerfLab.tsx", "utf8");
 
-  it("appears by its opacity alone, once: no mask, no shift, no scale", () => {
-    // It opened from the bottom by two transforms, its picture settling
-    // from a scale, until session 80.
-    expect(motionCss).toMatch(
-      /@keyframes motion-open \{\s*from \{\s*opacity: 0;\s*\}\s*\}/,
-    );
+  it("neither hides nor moves the photo: only what follows it waits and appears", () => {
+    // It opened from the bottom by two transforms until session 80, then
+    // faded in by its opacity (decision 16); the measurement of session 81
+    // found the fade worse in the first pass down, and it went (decision
+    // 17). No rule of the site touches the photo's layers.
+    expect(css).not.toMatch(/@keyframes motion-open\b/);
     expect(css).not.toMatch(/motion-open-stay|motion-settle/);
     expect(script).not.toMatch(/motion-open-stay|motion-settle/);
-
-    const photo = rules.filter(({ selector }) => selector.includes(".photo"));
-    expect(photo.length).toBeGreaterThan(0);
-    for (const { selector, body } of photo) {
-      expect(body, selector).not.toMatch(
-        /transform|translate|scale|rotate|clip-path|mask|inset/,
-      );
-    }
-    // One animation, on the layer inside the photo: so it goes for a photo
-    // in a card and for a photo that is the block itself (review of
-    // session 75). Filled only backwards: nothing of it stays.
-    const appearing = photo.filter(({ body }) => body.includes("animation:"));
-    expect(appearing.map(({ selector }) => selector)).toEqual([
-      '[data-motion="open"][data-motion-state="appearing"] .photo-clip',
-    ]);
-    expect(appearing[0]?.body.replace(/\s+/g, " ")).toContain(
-      "animation: motion-open var(--motion-open) ease-out calc(var(--motion-index, 0) * var(--motion-delay)) backwards;",
-    );
-    // It waits unseen, in its place.
     expect(
-      photo.filter(({ selector }) => selector.includes('"waiting"')),
+      rules.filter(({ selector }) => /\.photo|\bimg\b/.test(selector)),
+    ).toEqual([]);
+    expect(motionCss.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain(
+      ".photo-clip",
+    );
+    // The text of a card waits unseen and follows, filled only backwards.
+    expect(
+      rules
+        .filter(({ selector }) => selector.includes('"waiting"'))
+        .map(({ selector }) => selector),
     ).toEqual([
-      {
-        selector:
-          '[data-motion="open"][data-motion-state="waiting"] .photo-clip,\n    [data-motion="open"][data-motion-state="waiting"] [data-follows]',
-        body: "\n      opacity: 0;\n    ",
-      },
+      '[data-motion="open"][data-motion-state="waiting"] [data-follows]',
     ]);
+    const follows = rules.filter(({ body }) => body.includes("animation:"));
+    expect(follows.map(({ selector }) => selector)).toEqual([
+      '[data-motion="open"][data-motion-state="appearing"] [data-follows]',
+    ]);
+    expect(follows[0]?.body).toMatch(/motion-follow .*backwards;/s);
+  });
+
+  it("keeps the fade of session 80 as a switch of the lab panel, off by default", () => {
+    // The switch the measurement used (decision 16): on, a photo appears by
+    // its opacity alone in --motion-open, once; nothing else moves it.
+    expect(panel).toMatch(
+      /@keyframes motion-open \{ from \{ opacity: 0; \} \}/,
+    );
+    expect(panel).toContain(
+      '[data-motion="open"][data-motion-state="appearing"] .photo-clip { animation: motion-open var(--motion-open) ease-out calc(var(--motion-index, 0) * var(--motion-delay)) backwards; }',
+    );
+    expect(panel).toContain(
+      '[data-motion="open"][data-motion-state="waiting"] .photo-clip { opacity: 0; }',
+    );
+    // Without motion the switch does nothing either.
+    expect(panel).toMatch(
+      /photos: `@keyframes[^`]*@media screen and \(prefers-reduced-motion: no-preference\)/s,
+    );
+    const fade = panel.slice(
+      panel.indexOf("photos: `"),
+      panel.indexOf("`,", panel.indexOf("photos: `")),
+    );
+    expect(fade).not.toMatch(/transform|translate|scale|clip-path|mask/);
+    expect(panel).toMatch(/choice\.photos \? RULES\.photos : ""/);
   });
 
   it("is never the photo of a first screen: PageIntro and the home page's first screen let theirs stand", () => {

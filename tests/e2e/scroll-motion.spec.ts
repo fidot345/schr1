@@ -53,8 +53,8 @@ const AT_REST = 1000;
 /**
  * The lines of a heading take longer, AGENTS.md rule 13: a line
  * --motion-rise (900 ms) and each next one --motion-line-delay later. A
- * photo takes --motion-open (300 ms since decision 16), and what stands
- * under it follows 300 ms later. All of it stands within two seconds.
+ * photo stands (decision 17), and what stands under it follows 300 ms
+ * later. All of it stands within two seconds.
  */
 const SETTLED = 2000;
 
@@ -83,11 +83,17 @@ type Block = {
   /** data-motion-state, set by the script while a block waits or appears. */
   state: string | null;
   /**
-   * A heading that appears line by line and a photo that appears stand in
+   * A heading that appears line by line and a block with a photo stand in
    * their place themselves; their parts do it: the words of the lines, the
    * layer of the photo, what stands under it. How many there are.
    */
   parts: number;
+  /**
+   * How many of the parts wait unseen below the window: the words of the
+   * lines and what stands under a photo — not the photo's layer, which
+   * stands (decision 17, session 81).
+   */
+  waiting: number;
   /** How many of them are out of their place or not seen in full now. */
   hiddenParts: number;
 };
@@ -134,6 +140,9 @@ function readBlocks(page: Page): Promise<Block[]> {
               ).length,
             state: element.getAttribute("data-motion-state"),
             parts: parts.length,
+            waiting: parts.filter((part) =>
+              part.matches(".word > span, [data-follows]"),
+            ).length,
             hiddenParts: parts.filter((part) => {
               const look = getComputedStyle(part);
               return look.transform !== "none" || look.opacity !== "1";
@@ -257,8 +266,9 @@ test.describe("with motion", () => {
       }
 
       // Below the window a block waits, not seen and a little lower; a
-      // heading and a photo wait behind their masks, every part of them.
-      // Once the script has looked, none is left there as it stood.
+      // heading waits behind its mask, every word of it, and the text
+      // under a photo unseen — the photo itself is there in full (decision
+      // 17). Once the script has looked, none is left there as it stood.
       const below = async () =>
         (await readBlocks(page)).filter(
           (block) => appears(block) && block.top > height + SHIFT,
@@ -273,7 +283,7 @@ test.describe("with motion", () => {
           expect(block).toMatchObject({
             opacity: 1,
             shift: 0,
-            hiddenParts: block.parts,
+            hiddenParts: block.waiting,
           });
         } else {
           expect(block).toMatchObject({ opacity: 0, shift: SHIFT });
@@ -404,10 +414,10 @@ test.describe("with motion", () => {
       900,
     ],
     [
-      "a photograph appears and its text follows",
+      "a photograph stands and its text follows",
       'section[aria-labelledby="leistungen-titel"] [data-motion="open"][data-motion-state="waiting"]',
-      ["motion-follow", "motion-open"],
-      300,
+      ["motion-follow"],
+      600,
     ],
   ] as const) {
     test(`the home page: ${what}, once, and then stand`, async ({ page }) => {
@@ -505,7 +515,7 @@ test.describe("with motion", () => {
     });
   }
 
-  test("a photograph appears by its opacity alone within 300 ms, once: no mask, no shift, no scale (decision 16)", async ({
+  test("a photograph below the first screen stands as it comes into the window: nothing hides or moves it, only its text follows, once (decision 17)", async ({
     page,
   }) => {
     await page.goto("/");
@@ -516,7 +526,7 @@ test.describe("with motion", () => {
     const card = await page.locator(selector).first().elementHandle();
     if (!card) throw new Error("nothing waits");
 
-    /** How the layers of the card's photo look: only opacity may differ. */
+    /** How the layers of the card's photo look: always the same. */
     const look = () =>
       card.evaluate((element) =>
         [".photo", ".photo-clip", ".photo-inner", "img"].map((part) => {
@@ -543,13 +553,22 @@ test.describe("with motion", () => {
       clipPath: "none",
       mask: "none",
     });
-    // It waits unseen, in its place and at its size.
+    // While the card waits, its photo is there in full; only the text
+    // under it waits unseen (decision 17: the fade of decision 16 is a
+    // switch of the lab panel now).
     expect(await look()).toEqual([
       still(".photo", "1"),
-      still(".photo-clip", "0"),
+      still(".photo-clip", "1"),
       still(".photo-inner", "1"),
       still("img", "1"),
     ]);
+    expect(
+      await card.evaluate(
+        (element) =>
+          getComputedStyle(element.querySelector("[data-follows]") ?? element)
+            .opacity,
+      ),
+    ).toBe("0");
 
     await card.evaluate((element) => {
       const seen: unknown[] = [];
@@ -605,16 +624,16 @@ test.describe("with motion", () => {
       .poll(async () => (await seen()).map(({ state }) => state))
       .toEqual(["appearing", null]);
     const [appearing, stands] = await seen();
-    // One animation in the photo: the opacity of its layer, 300 ms.
-    expect(appearing.moving).toEqual([
-      {
-        on: "photo-clip",
-        name: "motion-open",
-        duration: 300,
-        properties: ["opacity"],
-      },
-    ]);
+    // Nothing animates the photo or a part of it; the text follows.
+    expect(appearing.moving).toEqual([]);
     expect(stands.moving).toEqual([]);
+    expect(
+      await card.evaluate(
+        (element) =>
+          getComputedStyle(element.querySelector("[data-follows]") ?? element)
+            .opacity,
+      ),
+    ).toBe("1");
     // It stands, seen in full, as it lay there all along.
     expect(await look()).toEqual([
       still(".photo", "1"),

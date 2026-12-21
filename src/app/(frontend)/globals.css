@@ -203,10 +203,12 @@
    * the clock too: a block in --motion-duration, rising by --motion-shift,
    * each next item of a row --motion-delay later; the lines of a heading
    * from behind their mask in --motion-rise, each next line
-   * --motion-line-delay later; a photograph appears in --motion-open, by
-   * its opacity alone (decision 16, session 80: no mask, no shift, no
-   * scale), and what stands under it comes --motion-follow-delay later,
-   * rising by --motion-follow. The words of
+   * --motion-line-delay later; a photograph stands (decision 17, session
+   * 81: its fade measured worse in the first pass down than none), and
+   * what stands under it comes --motion-follow-delay later, rising by
+   * --motion-follow. --motion-open is the fade the lab panel can still
+   * switch on (`?lab=photos-on`, src/components/lab/PerfLab.tsx), opacity
+   * alone, as in session 80. The words of
    * the first screen's title arrive from --motion-arrive below their line,
    * each --motion-word-delay after the one before. --motion-answer is how
    * long a card, a button or a link takes to answer the mouse.
@@ -858,10 +860,9 @@
   /*
    * A photograph in its frame (src/components/ui/Photo.tsx): the frame
    * keeps the place and cuts the photo around its focus. Inside it two
-   * parts, one in the other: .photo-clip is what appears as a photo comes
-   * into the window ("Motion on a page": by its opacity alone), and
-   * .photo-inner the ground the photo lies on, Linie until the file is
-   * there.
+   * parts, one in the other: .photo-clip is what the lab panel's fade
+   * moves (on the site a photo stands, decision 17), and .photo-inner the
+   * ground the photo lies on, Linie until the file is there.
    */
   .photo {
     position: relative;
@@ -1169,9 +1170,11 @@
  * stagger:  each child of the element does so, one after the other in a row;
  * each:     each child does so on its own, for items one under the other;
  * lines:    the lines of a heading rise in from behind their mask;
- * open:     the photograph in the block appears, by its opacity alone
- *           (decision 16); what is marked data-follows in the block (the
- *           text of a card) follows it, appearing.
+ * open:     the photograph in the block stands (decision 17, session 81:
+ *           the fade of decision 16 measured worse with the real wheel in
+ *           the first pass down; the lab panel keeps it); what is marked
+ *           data-follows in the block (the text of a card) follows it,
+ *           appearing.
  *
  * The first screen is only CSS. A block further down appears once and then
  * stays as it is: a script (src/lib/reveal.ts) says where it stands with
@@ -1214,17 +1217,10 @@
 }
 
 /*
- * A photograph appears: its opacity alone, in --motion-open, once
- * (decision 16, session 80). No mask, no shift and no scale: the opening
- * from the bottom, with its two transforms and the picture that settled,
- * went. The photo of a first screen does not appear at all, it stands.
+ * A photograph does not appear: it stands, as the photo of a first screen
+ * does (decision 17, session 81). Its fade of session 80 (opacity alone,
+ * --motion-open) lives in the lab panel's switch, src/components/lab.
  */
-@keyframes motion-open {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes motion-follow {
   from {
     opacity: 0;
@@ -1291,8 +1287,7 @@
         backwards;
     }
 
-    /* A photograph waits unseen, in its place, and so does what follows it. */
-    [data-motion="open"][data-motion-state="waiting"] .photo-clip,
+    /* What follows a photograph waits unseen; the photograph stands. */
     [data-motion="open"][data-motion-state="waiting"] [data-follows] {
       opacity: 0;
     }
@@ -1306,20 +1301,6 @@
     [data-motion="lines"][data-motion-soon] .word > span,
     [data-motion="open"][data-motion-soon] [data-follows] {
       will-change: transform;
-    }
-
-    [data-motion="open"][data-motion-soon] .photo-clip {
-      will-change: opacity;
-    }
-
-    /*
-     * By .photo-clip, not by .photo: a photo that appears by itself is the
-     * block, a photo in a card stands inside it. An even fade: the curve
-     * of the other motions is nearly over after a third of its time.
-     */
-    [data-motion="open"][data-motion-state="appearing"] .photo-clip {
-      animation: motion-open var(--motion-open) ease-out
-        calc(var(--motion-index, 0) * var(--motion-delay)) backwards;
     }
 
     [data-motion="open"][data-motion-state="appearing"] [data-follows] {
@@ -1419,7 +1400,7 @@
     }
 
     [data-motion-state]:is(:focus-visible, :has(:focus-visible))
-      :is(.word > span, .photo-clip, [data-follows]) {
+      :is(.word > span, [data-follows]) {
       opacity: 1;
       transform: none;
       animation: none;

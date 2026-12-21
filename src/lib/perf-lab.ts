@@ -37,9 +37,11 @@ export type LabChoice = {
   /** will-change on the blocks that wait to appear. */
   layers: boolean;
   /**
-   * A photograph appears as it comes into the window, by its opacity in
-   * 300 ms (decision 16, session 80); off, it stands there without
-   * appearing. The measurement of session 81 decides which stays.
+   * On, a photograph appears as it comes into the window, by its opacity
+   * in 300 ms, as session 80 built it (decision 16). Off, it stands there
+   * without appearing — the site's way since the measurement of session
+   * 81 (decision 17: the fade was worse in the first pass down in four
+   * rounds of four).
    */
   photos: boolean;
 };
@@ -49,7 +51,7 @@ export const LAB_DEFAULTS: LabChoice = {
   hover: true,
   scene: "rest",
   layers: true,
-  photos: true,
+  photos: false,
 };
 
 /** The name of the choice in the address. */

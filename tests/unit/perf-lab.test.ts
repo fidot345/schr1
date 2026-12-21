@@ -77,23 +77,23 @@ describe("the choice in the address", () => {
     expect(writeLab({ ...LAB_DEFAULTS, hover: false })).toBe("hover-off");
   });
 
-  it("switches the appearance of the photographs off: the simple one, or none (session 80, decision 16)", () => {
-    // The site has the simple appearance; the measurement of session 81
-    // says whether it stays.
-    expect(LAB_DEFAULTS.photos).toBe(true);
-    expect(readLab("?lab=photos-off")).toEqual({
+  it("switches the fade of the photographs on: none on the site, the simple one of session 80 in the lab (decision 17)", () => {
+    // The measurement of session 81 found the fade worse in the first pass
+    // down: the site lets a photo stand, and so does the lab by default.
+    expect(LAB_DEFAULTS.photos).toBe(false);
+    expect(readLab("?lab=photos-on")).toEqual({
       ...LAB_DEFAULTS,
-      photos: false,
+      photos: true,
     });
-    expect(writeLab({ ...LAB_DEFAULTS, photos: false })).toBe("photos-off");
-    expect(writeLab({ ...LAB_DEFAULTS, layers: false, photos: false })).toBe(
-      "layers-off.photos-off",
+    expect(writeLab({ ...LAB_DEFAULTS, photos: true })).toBe("photos-on");
+    expect(writeLab({ ...LAB_DEFAULTS, layers: false, photos: true })).toBe(
+      "layers-off.photos-on",
     );
-    // Off, a photo stands seen in full wherever it is: the panel's rule.
+    // An address of session 80 with photos-off is the site as it is now.
+    expect(readLab("?lab=photos-off")).toEqual(LAB_DEFAULTS);
+    // On, the panel adds the fade's rules; its sides are still named.
     const panel = readFileSync("src/components/lab/PerfLab.tsx", "utf8");
-    expect(panel.replace(/\s+/g, " ")).toContain(
-      `photos: '[data-motion="open"] .photo-clip { opacity: 1 !important; animation: none !important; will-change: auto !important; }'`,
-    );
+    expect(panel).toMatch(/choice\.photos \? RULES\.photos : ""/);
     expect(panel).toMatch(/photos: \["fade", "none"\]/);
   });
 });

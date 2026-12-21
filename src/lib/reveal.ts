@@ -39,7 +39,7 @@ const BLOCKS =
 const LINES = '[data-motion="lines"]';
 const WORD = ".word";
 
-/** A block whose photograph appears (ui/Photo.tsx). */
+/** A block with a photograph (ui/Photo.tsx): it stands, what follows it appears (decision 17). */
 const OPEN = '[data-motion="open"]';
 
 /** How many blocks start to appear in one frame, and how many photographs. */

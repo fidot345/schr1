@@ -14,11 +14,17 @@ import { LAB_PARAM, type LabChoice, labChoice, writeLab } from "@/lib/perf-lab";
 
 /** What the switches without code of their own do: rules for the page. */
 const RULES = {
-  // No layer kept ready for a block that waits to appear.
+  // No layer kept ready for a block that waits to appear (switch off).
   layers: "[data-motion], [data-motion] * { will-change: auto !important; }",
-  // A photograph stands where it is, seen in full: it does not appear.
-  photos:
-    '[data-motion="open"] .photo-clip { opacity: 1 !important; animation: none !important; will-change: auto !important; }',
+  // The fade of a photograph as session 80 built it, opacity alone in
+  // --motion-open (switch on). On the site a photo stands (decision 17).
+  photos: `@keyframes motion-open { from { opacity: 0; } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-motion="open"][data-motion-state="waiting"] .photo-clip { opacity: 0; }
+  [data-motion="open"][data-motion-soon] .photo-clip { will-change: opacity; }
+  [data-motion="open"][data-motion-state="appearing"] .photo-clip { animation: motion-open var(--motion-open) ease-out calc(var(--motion-index, 0) * var(--motion-delay)) backwards; }
+  [data-motion-state]:is(:focus-visible, :has(:focus-visible)) .photo-clip { opacity: 1; animation: none; }
+}`,
 } as const;
 
 const SCENE: LabChoice["scene"][] = ["rest", "once", "off"];
@@ -91,7 +97,7 @@ export function PerfLab() {
     if (!choice) return;
     const rules = [
       choice.layers ? "" : RULES.layers,
-      choice.photos ? "" : RULES.photos,
+      choice.photos ? RULES.photos : "",
     ]
       .filter(Boolean)
       .join("\n");
