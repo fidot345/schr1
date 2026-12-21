@@ -100,38 +100,122 @@ for (const { name, width, height } of [
 test.describe("headings at Fedor's window, 1265 × 667 at 150 %", () => {
   test.use({ viewport: { width: 1265, height: 667 }, deviceScaleFactor: 1.5 });
 
-  test("the h1 of an inner page in the display size and h2 larger, both at 400, set tighter; nothing cut", async ({
+  /** How a heading is set: its font, its size and what it takes. */
+  const setOf = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((heading) => {
+        const computed = getComputedStyle(heading);
+        const box = heading.getBoundingClientRect();
+        // Where its letters stand: the words of a title (ui/Words.tsx), or
+        // its text as a whole.
+        const words = [...heading.querySelectorAll(".word > span")];
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const ink =
+          words.length > 0
+            ? words.map((word) => word.getBoundingClientRect())
+            : [range.getBoundingClientRect()];
+        const left = Math.min(...ink.map((rect) => rect.left));
+        const right = Math.max(...ink.map((rect) => rect.right));
+        return {
+          family: computed.fontFamily.split(",")[0].replaceAll('"', ""),
+          size: Number.parseFloat(computed.fontSize),
+          weight: computed.fontWeight,
+          tracking: computed.letterSpacing,
+          capitals: computed.textTransform,
+          optical: computed.fontVariationSettings,
+          lines: Math.round(
+            box.height / Number.parseFloat(computed.lineHeight),
+          ),
+          lineHeight:
+            Number.parseFloat(computed.lineHeight) /
+            Number.parseFloat(computed.fontSize),
+          // The share of the heading's width its letters take.
+          fills: (right - left) / box.width,
+          // No letter outside the heading, and the page does not scroll
+          // sideways. (Not scrollWidth: the row of a title's words is a
+          // word space wider than the title, so a full line still fits
+          // with the gap after its last word; nothing stands there.)
+          cut:
+            left < box.left - 1 ||
+            right > box.right + 1 ||
+            document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+
+  /** Big Shoulders as decision 16 sets it: capitals, 800, optical size 72. */
+  const SHOULDERS = {
+    family: "Big Shoulders",
+    weight: "800",
+    tracking: "normal",
+    capitals: "uppercase",
+    optical: '"opsz" 72',
+    cut: false,
+  };
+
+  // Decision 16 (session 80): Big Shoulders for the large headings. Until
+  // then both were Albert Sans at 400, set tighter: the h1 88 px (the
+  // display step), the h2 57 px.
+  for (const [path, size] of [
+    // Fedor's sample: about 122 px and about 155 px in a column of 1177 px.
+    ["/ueber-uns", 121.9],
+    ["/referenzen/wohnkueche-in-eiche", 154.5],
+  ] as const) {
+    test(`${path}: the h1 in Big Shoulders, one line across the column; the h2 larger than before and smaller than the h1; nothing cut`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const h1 = await setOf(page, "h1");
+      expect(h1).toMatchObject(SHOULDERS);
+      expect(h1.size).toBeCloseTo(size, 0);
+      expect(h1.lines).toBe(1);
+      expect(h1.lineHeight).toBeCloseTo(1, 2);
+      // From edge to edge of the column, and not a pixel over it.
+      expect(h1.fills).toBeGreaterThan(0.985);
+      expect(h1.fills).toBeLessThanOrEqual(1);
+
+      const h2 = await setOf(page, "main h2");
+      expect(h2).toMatchObject(SHOULDERS);
+      // 44 to 104 px: 76 px at 1265 px.
+      expect(h2.size).toBeCloseTo(76, 0);
+      expect(h2.size).toBeGreaterThan(57);
+      expect(h2.size).toBeLessThan(h1.size);
+      // An umlaut in a second line never touches the line above.
+      expect(h2.lineHeight).toBeCloseTo(1, 2);
+    });
+  }
+
+  test("the home page's title in Big Shoulders: about 100 px, four lines 0.88 apart", async ({
     page,
   }) => {
-    for (const path of ["/ueber-uns", "/referenzen/wohnkueche-in-eiche"]) {
-      await page.goto(path);
-      const h1 = page.locator("h1");
-      const style = await h1.evaluate((heading) => {
-        const computed = getComputedStyle(heading);
-        return {
-          size: Number.parseFloat(computed.fontSize),
-          weight: computed.fontWeight,
-          tracking: Number.parseFloat(computed.letterSpacing),
-          cut: heading.scrollWidth > heading.clientWidth + 1,
-        };
-      });
-      // The display step at 1265 px: 27.1 px + 4.837vw = 88 px.
-      expect(style.size, path).toBeCloseTo(88.3, 0);
-      expect(style.weight, path).toBe("400");
-      expect(style.tracking / style.size, path).toBeCloseTo(-0.045, 3);
-      expect(style.cut, path).toBe(false);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const h1 = await setOf(page, "h1");
+    expect(h1).toMatchObject(SHOULDERS);
+    expect(h1.size).toBeCloseTo(99.4, 0);
+    expect(h1.lineHeight).toBeCloseTo(0.88, 2);
+    expect(h1.lines).toBe(4);
+  });
 
-      const h2 = page.locator("main h2").first();
-      const second = await h2.evaluate((heading) => {
-        const computed = getComputedStyle(heading);
-        return {
-          size: Number.parseFloat(computed.fontSize),
-          weight: computed.fontWeight,
-        };
-      });
-      // 36 to 72 px: 56.6 px at 1265 px (45.7 before decision 15).
-      expect(second.size, path).toBeGreaterThan(55);
-      expect(second.weight, path).toBe("400");
+  test("a title too long for one line keeps the display size and wraps; h3 and the text stay Albert Sans", async ({
+    page,
+  }) => {
+    await page.goto("/referenzen/einbauschrank-unter-der-dachschraege");
+    await page.evaluate(() => document.fonts.ready);
+    const h1 = await setOf(page, "h1");
+    expect(h1).toMatchObject(SHOULDERS);
+    expect(h1.size).toBeCloseTo(99.4, 0);
+    expect(h1.lines).toBe(2);
+    // «Dachschräge» stands in the second line: its Ä is clear of the first.
+    expect(h1.lineHeight).toBeCloseTo(1, 2);
+
+    for (const selector of ["main h3", "main p", "main a[href]"]) {
+      const set = await setOf(page, selector);
+      expect(set.family, selector).toBe("Albert Sans");
+      expect(set.capitals, selector).toBe("none");
     }
   });
 });

@@ -33,6 +33,11 @@ const wordWidth = (word: string): CSSProperties | undefined => {
  * Links on Tannengrün: paper, with a Linie Grün hair line that turns paper
  * on hover. inline-block makes each link as high as its line, so it is a
  * target of at least 24px (WCAG 2.5.8) and the lines stay where they are.
+ * The pages stand 12px apart (gap-3; 4px until session 80): at the end of
+ * a page the sticky header lies over the top of the footer, and a link it
+ * covers in part is a smaller target for that moment — with 12px around
+ * it, it still has the 24px of room the rule asks for (axe at every
+ * scroll offset near the end of a page, tests/e2e/motion-axe.spec.ts).
  */
 const LINK_CLASS =
   "inline-block text-papier decoration-salbei hover:text-papier hover:decoration-current";
@@ -80,7 +85,7 @@ export function Footer({ company, openingHours, tagline }: FooterProps) {
             <h2 id="footer-pages" className={HEADING_CLASS}>
               {t("pagesHeading")}
             </h2>
-            <ul className="mt-4 grid gap-1">
+            <ul className="mt-4 grid gap-3">
               {MAIN_NAVIGATION.map((item) => (
                 <li key={item.href}>
                   <TextLink
